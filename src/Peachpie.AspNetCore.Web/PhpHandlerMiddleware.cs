@@ -370,30 +370,24 @@ namespace Peachpie.AspNetCore.Web
         {
             Debug.Assert(script.IsValid);
 
-            Exception exception = null;
-
             using var phpctx = new RequestContextCore(context, _rootPath, _options.StringEncoding);
 
             OnContextCreated(phpctx);
 
             // run the script, dispose phpctx when finished
             // using threadpool since we have to be able to end the request and keep script running
-            var task = Task.Run(() =>
+            _ = Task.Run(() =>
             {
                 try
                 {
                     phpctx.ProcessScript(script, path_info);
+                    phpctx.RequestCompletionSource.TrySetResult(RequestCompletionReason.Finished);
                 }
                 catch (Exception e)
                 {
-                    // unhandled exception
-                    // note: task.Exception won't be populated yet, so we can't use it
-                    // ref https://github.com/iolevel/wpdotnet-sdk/issues/122
-                    exception = e;
-                }
-                finally
-                {
-                    phpctx.RequestCompletionSource.TrySetResult(RequestCompletionReason.Finished);
+                    // Awaiting the faulted request preserves the script's original stack.
+                    // A timeout or explicit flush may already have completed the request.
+                    phpctx.RequestCompletionSource.TrySetException(e);
                 }
             });
 
@@ -401,12 +395,7 @@ namespace Peachpie.AspNetCore.Web
             // do not block current thread
             var reason = await phpctx.RequestCompletionSource.Task;
 
-            if (exception != null)
-            {
-                // rethrow script exception
-                throw exception;
-            }
-            else if (reason == RequestCompletionReason.Timeout)
+            if (reason == RequestCompletionReason.Timeout)
             {
                 throw RequestTimeoutException();
             }
