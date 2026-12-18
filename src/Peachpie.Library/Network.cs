@@ -80,7 +80,7 @@ namespace Pchp.Library
         public const int DNS_AAAA = (int)DnsRecordType.Ip6Address;
         public const int DNS_A6 = (int)DnsRecordType.A6;
         public const int DNS_ANY = (int)DnsRecordType.Any;
-        public const int DNS_ALL = DNS_A | DNS_NS | DNS_CNAME | DNS_SOA | DNS_PTR | DNS_HINFO | DNS_CAA | DNS_MX | DNS_TXT | DNS_SRV | DNS_NAPTR | DNS_AAAA | DNS_A6 | DNS_ANY;
+        public const int DNS_ALL = DNS_A | DNS_NS | DNS_CNAME | DNS_SOA | DNS_PTR | DNS_HINFO | DNS_CAA | DNS_MX | DNS_TXT | DNS_SRV | DNS_NAPTR | DNS_AAAA | DNS_A6;
 
         #endregion
 
@@ -269,7 +269,7 @@ namespace Pchp.Library
 
     /// <summary>Functions working with DNS.</summary>
     [PhpExtension(PhpExtensionAttribute.KnownExtensionNames.Standard)]
-    public static class PhpDns
+    public static partial class PhpDns
     {
         #region dns_check_record, checkdnsrr
 
@@ -283,30 +283,6 @@ namespace Pchp.Library
         /// </summary>
         public static bool dns_check_record(string host, string type = "MX")
         {
-            throw new NotImplementedException();
-        }
-
-        #endregion
-
-        #region dns_get_record
-
-        /// <summary>
-        /// Not supported.
-        /// </summary>
-        [return: CastToFalse]
-        public static PhpArray dns_get_record(string host, DnsRecordType type = DnsRecordType.Any)
-        {
-            throw new NotImplementedException();
-        }
-
-        /// <summary>
-        /// Not supported.
-        /// </summary>
-        [return: CastToFalse]
-        public static PhpArray dns_get_record(string host, DnsRecordType type, out PhpArray authNS, out PhpArray additional)
-        {
-            authNS = null;
-            additional = null;
             throw new NotImplementedException();
         }
 
