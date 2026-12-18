@@ -86,6 +86,9 @@ namespace Peachpie.NET.Sdk.Tools
         /// <summary></summary>
         public bool ShortOpenTags { get; set; }
 
+        /// <summary>Defer missing base types to execution of the declaration.</summary>
+        public bool DeferMissingBases { get; set; }
+
         /// <summary></summary>
         public string NoWarn { get; set; }
 
@@ -162,6 +165,8 @@ namespace Peachpie.NET.Sdk.Tools
                 "/o:" + Optimization,
                 "/fullpaths:" + GenerateFullPaths.ToString(),
             };
+
+            if (DeferMissingBases) args.Add("/defermissingbases");
 
             if (HasDebugPlus)
             {

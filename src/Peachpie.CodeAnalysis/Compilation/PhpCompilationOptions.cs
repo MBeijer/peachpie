@@ -56,6 +56,12 @@ namespace Pchp.CodeAnalysis
         public bool DeferMissingConditionalBases { get; private set; }
 
         /// <summary>
+        /// For applications with conditionally included scripts, report missing
+        /// parents and interfaces when the declaration is executed.
+        /// </summary>
+        public bool DeferMissingBases { get; private set; }
+
+        /// <summary>
         /// Source language options.
         /// </summary>
         public PhpParseOptions ParseOptions { get; private set; }
@@ -291,9 +297,14 @@ namespace Pchp.CodeAnalysis
             Autoload_PSR4 = other.Autoload_PSR4;
             AssemblyAttributes = other.AssemblyAttributes;
             DeferMissingConditionalBases = other.DeferMissingConditionalBases;
+            DeferMissingBases = other.DeferMissingBases;
         }
 
         public override string Language => Constants.PhpLanguageName;
+
+        public PhpCompilationOptions WithDeferredMissingBases(bool enabled) =>
+            enabled == DeferMissingBases ? this :
+            new PhpCompilationOptions(this) { DeferMissingBases = enabled };
 
         public PhpCompilationOptions WithDeferredConditionalBases(bool enabled) =>
             enabled == DeferMissingConditionalBases ? this :
@@ -748,7 +759,8 @@ namespace Pchp.CodeAnalysis
                 return true;
             }
 
-            if (!base.EqualsHelper(other) || DeferMissingConditionalBases != other.DeferMissingConditionalBases)
+            if (!base.EqualsHelper(other) || DeferMissingConditionalBases != other.DeferMissingConditionalBases ||
+                DeferMissingBases != other.DeferMissingBases)
             {
                 return false;
             }
@@ -763,7 +775,7 @@ namespace Pchp.CodeAnalysis
 
         public override int GetHashCode()
         {
-            return Hash.Combine(DeferMissingConditionalBases, base.GetHashCodeHelper());
+            return Hash.Combine(DeferMissingBases, Hash.Combine(DeferMissingConditionalBases, base.GetHashCodeHelper()));
         }
 
         internal override Diagnostic FilterDiagnostic(Diagnostic diagnostic)

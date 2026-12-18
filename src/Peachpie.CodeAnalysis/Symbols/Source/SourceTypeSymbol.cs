@@ -392,8 +392,8 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public bool IsMarkedUnreachable { get; set; }
 
-        /// <summary>A conditional class that cannot have a CLR definition in this compilation.</summary>
-        internal string MissingConditionalBase { get; private set; }
+        /// <summary>The first unavailable parent or interface preventing a CLR definition.</summary>
+        internal string MissingBase { get; private set; }
 
         /// <summary>
         /// Whether this declarations or any of the ancestors is unreachable.
@@ -410,7 +410,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         bool IsUnreachableChecked(ref HashSet<QualifiedName> visited)
         {
-            if (IsMarkedUnreachable || MissingConditionalBase != null)
+            if (IsMarkedUnreachable || MissingBase != null)
             {
                 return true;
             }
@@ -612,7 +612,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                             ResolveBaseTypesNoLock(tsignature, diagnostics);
 
-                            if (IsConditional && MissingConditionalBase == null)
+                            if (IsConditional && MissingBase == null)
                             {
                                 // the type is declared conditionally,
                                 // and might get ignored eventually the full analysis.
@@ -688,13 +688,16 @@ namespace Pchp.CodeAnalysis.Symbols
                     }
                     if (t.Symbol is ErrorTypeSymbol err && err.CandidateReason != CandidateReason.Ambiguous)
                     {
-                        if (t.TypeRef == _syntax.BaseClass && IsConditional && !IsAnonymousType &&
-                            DeclaringCompilation.Options.DeferMissingConditionalBases &&
-                            err is MissingMetadataTypeSymbol &&
-                            !DeclaringCompilation.SourceSymbolCollection.GetDeclaredTypes(t.TypeRef.ClassName).Any())
+                        var options = DeclaringCompilation.Options;
+                        if (!IsAnonymousType && err is MissingMetadataTypeSymbol && t.TypeRef != null &&
+                            ((options.DeferMissingBases && (t.TypeRef == _syntax.BaseClass || t.Attributes.IsInterface())) ||
+                             (options.DeferMissingConditionalBases && IsConditional && t.TypeRef == _syntax.BaseClass)) &&
+                            DeclaringCompilation.SourceSymbolCollection.GetDeclaredTypes(t.TypeRef.ClassName)
+                                .All(candidate => candidate.MissingBase != null))
                         {
-                            MissingConditionalBase = t.TypeRef.ClassName.ToString();
-                            diagnostics.Add(CreateLocation(t.TypeRef.Span), ErrorCode.WRN_MissingConditionalBase, FullNameString, MissingConditionalBase);
+                            var missing = t.TypeRef.ClassName.ToString();
+                            MissingBase ??= missing;
+                            diagnostics.Add(CreateLocation(t.TypeRef.Span), ErrorCode.WRN_MissingConditionalBase, FullNameString, missing);
                             continue;
                         }
 
@@ -703,7 +706,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            if (MissingConditionalBase == null && !diagnostics.HasAnyErrors())
+            if (MissingBase == null && !diagnostics.HasAnyErrors())
             {
                 var tmperrors = new List<Diagnostic>();
 
@@ -769,7 +772,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            if (MissingConditionalBase != null || diagnostics.HasAnyErrors())
+            if (MissingBase != null || diagnostics.HasAnyErrors())
             {
                 // default with unbound error types:
                 _lazyBaseType = tsignature[0].Symbol;

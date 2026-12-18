@@ -3367,9 +3367,11 @@ namespace Pchp.CodeAnalysis.CodeGen
         {
             Contract.ThrowIfNull(t);
 
-            if (t.MissingConditionalBase is string parent)
+            if (t.MissingBase is string parent)
             {
-                Debug.Assert(t.IsConditional && !parsePhase);
+                // An early return or an include guard may bypass the declaration.
+                if (parsePhase) return false;
+
                 // Preserve the surrounding control flow and PHP's autoload attempt.
                 // A parent supplied only at runtime cannot change CLR inheritance.
                 EmitLoadContext();

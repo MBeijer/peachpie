@@ -190,6 +190,7 @@ namespace Pchp.CodeAnalysis.CommandLine
             string compilationName = null;
             string versionString = null;
             Encoding codepage = null;
+            bool deferMissingBases = false;
             bool embedAllSourceFiles = false;
             PhpOptimizationLevel optimization = PhpOptimizationLevel.Debug;
             bool concurrentBuild = true;
@@ -233,6 +234,17 @@ namespace Pchp.CodeAnalysis.CommandLine
                     case "?":
                     case "help":
                         displayHelp = true;
+                        continue;
+
+                    case "defermissingbases":
+                        if (string.IsNullOrEmpty(value))
+                        {
+                            deferMissingBases = true;
+                        }
+                        else if (!bool.TryParse(RemoveQuotesAndSlashes(value), out deferMissingBases))
+                        {
+                            diagnostics.Add(Errors.MessageProvider.Instance.CreateDiagnostic(Errors.ErrorCode.ERR_BadCompilationOptionValue, Location.None, name, value));
+                        }
                         continue;
 
                     case "attach":
@@ -894,6 +906,11 @@ namespace Pchp.CodeAnalysis.CommandLine
                 Autoload_Files = autoload_files,
                 AssemblyAttributes = assemblyAttributes,
             };
+
+            if (deferMissingBases)
+            {
+                options = options.WithDeferredMissingBases(true);
+            }
 
             if (debugPlus)
             {

@@ -440,7 +440,7 @@
     <value>Cannot instantiate abstract class {0}</value>
   </data>
   <data name="WRN_MissingConditionalBase" xml:space="preserve">
-    <value>Conditional class {0} will fail if declared because its base class {1} is unavailable.</value>
+    <value>Declaration of {0} requires missing base type {1} and will fail if executed.</value>
   </data>
   <data name="WRN_AttributeBindError" xml:space="preserve">
     <value>Couldn't bind attribute '{0}'. Either its arguments don't match any constructor or the type don't extend 'Attribute' class.</value>

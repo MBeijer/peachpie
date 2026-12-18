@@ -772,7 +772,7 @@ namespace Peachpie.CodeAnalysis.Errors {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Conditional class {0} will fail if declared because its base class {1} is unavailable..
+        ///   Looks up a localized string similar to Declaration of {0} requires missing base type {1} and will fail if executed..
         /// </summary>
         internal static string WRN_MissingConditionalBase {
             get {

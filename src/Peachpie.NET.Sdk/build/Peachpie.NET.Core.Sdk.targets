@@ -260,6 +260,7 @@
                EntryPoint="$(StartupObject)"
                LangVersion="$(LangVersion)"
                PhpDocTypes="$(PhpDocTypes)"
+               DeferMissingBases="$(DeferMissingBases)"
                ShortOpenTags="$(ShortOpenTag)"
                NoWarn="$(NoWarn.Replace('\n', ';'))"
                KeyFile="$(_KeyFile)"
