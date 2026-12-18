@@ -232,6 +232,8 @@ namespace Pchp.CodeAnalysis.Errors
         WRN_AttributeBindError,
         /// <summary>Cannot instantiate abstract class {0}</summary>
         WRN_AbstractClassInstantiation,
+        /// <summary>Conditional class {0} cannot be declared without base class {1}.</summary>
+        WRN_MissingConditionalBase,
 
         //
         // Visible information

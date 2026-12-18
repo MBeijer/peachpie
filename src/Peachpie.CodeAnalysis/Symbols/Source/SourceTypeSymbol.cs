@@ -392,6 +392,9 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public bool IsMarkedUnreachable { get; set; }
 
+        /// <summary>A conditional class that cannot have a CLR definition in this compilation.</summary>
+        internal string MissingConditionalBase { get; private set; }
+
         /// <summary>
         /// Whether this declarations or any of the ancestors is unreachable.
         /// </summary>
@@ -407,7 +410,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         bool IsUnreachableChecked(ref HashSet<QualifiedName> visited)
         {
-            if (IsMarkedUnreachable)
+            if (IsMarkedUnreachable || MissingConditionalBase != null)
             {
                 return true;
             }
@@ -609,7 +612,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                             ResolveBaseTypesNoLock(tsignature, diagnostics);
 
-                            if (IsConditional)
+                            if (IsConditional && MissingConditionalBase == null)
                             {
                                 // the type is declared conditionally,
                                 // and might get ignored eventually the full analysis.
@@ -685,12 +688,22 @@ namespace Pchp.CodeAnalysis.Symbols
                     }
                     if (t.Symbol is ErrorTypeSymbol err && err.CandidateReason != CandidateReason.Ambiguous)
                     {
+                        if (t.TypeRef == _syntax.BaseClass && IsConditional && !IsAnonymousType &&
+                            DeclaringCompilation.Options.DeferMissingConditionalBases &&
+                            err is MissingMetadataTypeSymbol &&
+                            !DeclaringCompilation.SourceSymbolCollection.GetDeclaredTypes(t.TypeRef.ClassName).Any())
+                        {
+                            MissingConditionalBase = t.TypeRef.ClassName.ToString();
+                            diagnostics.Add(CreateLocation(t.TypeRef.Span), ErrorCode.WRN_MissingConditionalBase, FullNameString, MissingConditionalBase);
+                            continue;
+                        }
+
                         diagnostics.Add(CreateLocation(t.TypeRef.Span), ErrorCode.ERR_TypeNameCannotBeResolved, t.TypeRef.ClassName.ToString());
                     }
                 }
             }
 
-            if (!diagnostics.HasAnyErrors())
+            if (MissingConditionalBase == null && !diagnostics.HasAnyErrors())
             {
                 var tmperrors = new List<Diagnostic>();
 
@@ -756,7 +769,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            if (diagnostics.HasAnyErrors())
+            if (MissingConditionalBase != null || diagnostics.HasAnyErrors())
             {
                 // default with unbound error types:
                 _lazyBaseType = tsignature[0].Symbol;

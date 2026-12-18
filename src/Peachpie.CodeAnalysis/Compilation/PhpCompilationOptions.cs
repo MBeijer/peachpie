@@ -50,6 +50,12 @@ namespace Pchp.CodeAnalysis
         public bool EmbedSourceMetadata { get; private set; }
 
         /// <summary>
+        /// Report a missing parent of a conditional class when execution reaches
+        /// its declaration. The default is to reject it at compile time.
+        /// </summary>
+        public bool DeferMissingConditionalBases { get; private set; }
+
+        /// <summary>
         /// Source language options.
         /// </summary>
         public PhpParseOptions ParseOptions { get; private set; }
@@ -284,9 +290,14 @@ namespace Pchp.CodeAnalysis
             Autoload_Files = other.Autoload_Files;
             Autoload_PSR4 = other.Autoload_PSR4;
             AssemblyAttributes = other.AssemblyAttributes;
+            DeferMissingConditionalBases = other.DeferMissingConditionalBases;
         }
 
         public override string Language => Constants.PhpLanguageName;
+
+        public PhpCompilationOptions WithDeferredConditionalBases(bool enabled) =>
+            enabled == DeferMissingConditionalBases ? this :
+            new PhpCompilationOptions(this) { DeferMissingConditionalBases = enabled };
 
         internal override ImmutableArray<string> GetImports() => ImmutableArray<string>.Empty; // Usings;
 
@@ -737,7 +748,7 @@ namespace Pchp.CodeAnalysis
                 return true;
             }
 
-            if (!base.EqualsHelper(other))
+            if (!base.EqualsHelper(other) || DeferMissingConditionalBases != other.DeferMissingConditionalBases)
             {
                 return false;
             }
@@ -752,7 +763,7 @@ namespace Pchp.CodeAnalysis
 
         public override int GetHashCode()
         {
-            return base.GetHashCodeHelper();
+            return Hash.Combine(DeferMissingConditionalBases, base.GetHashCodeHelper());
         }
 
         internal override Diagnostic FilterDiagnostic(Diagnostic diagnostic)

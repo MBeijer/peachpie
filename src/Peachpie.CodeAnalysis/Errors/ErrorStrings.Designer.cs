@@ -772,6 +772,15 @@ namespace Peachpie.CodeAnalysis.Errors {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Conditional class {0} will fail if declared because its base class {1} is unavailable..
+        /// </summary>
+        internal static string WRN_MissingConditionalBase {
+            get {
+                return ResourceManager.GetString("WRN_MissingConditionalBase", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Couldn&apos;t bind attribute &apos;{0}&apos;. Either its arguments don&apos;t match any constructor or the type don&apos;t extend &apos;Attribute&apos; class..
         /// </summary>
         internal static string WRN_AttributeBindError {

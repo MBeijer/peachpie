@@ -3367,6 +3367,21 @@ namespace Pchp.CodeAnalysis.CodeGen
         {
             Contract.ThrowIfNull(t);
 
+            if (t.MissingConditionalBase is string parent)
+            {
+                Debug.Assert(t.IsConditional && !parsePhase);
+                // Preserve the surrounding control flow and PHP's autoload attempt.
+                // A parent supplied only at runtime cannot change CLR inheritance.
+                EmitLoadContext();
+                _il.EmitStringConstant(parent);
+                _il.EmitBoolConstant(true);
+                EmitPop(EmitCall(ILOpCode.Call, CoreMethods.Context.GetDeclaredTypeOrThrow_string_bool));
+                _il.EmitStringConstant($"Cannot declare {t.FullNameString}. Recompile with a reference to {parent}.");
+                EmitCall(ILOpCode.Call, CoreTypes.PhpException.Method("ErrorException", CoreTypes.String));
+                _il.EmitThrow(false);
+                return false;
+            }
+
             if (t.IsErrorType())
             {
                 throw new InvalidOperationException("Attempt to declare an error type at " + ExceptionUtilities.GuessSourceLocation(this));
