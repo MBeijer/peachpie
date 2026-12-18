@@ -17,7 +17,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Map of type names to their slot index.
         /// Negative number is an app type,
-        /// Positive number is a context function.
+        /// Positive number is a context type or alias.
         /// Zero is not used.
         /// </summary>
         static readonly Dictionary<string, int> s_nameToIndex = new Dictionary<string, int>(512, StringComparer.OrdinalIgnoreCase);
@@ -31,20 +31,23 @@ namespace Pchp.Core.Reflection
         /// </summary>
         public static void DeclareAppType(PhpTypeInfo info)
         {
-            if (info.Index == 0)
+            s_rwLock.EnterWriteLock();
+            try
             {
-                if (s_nameToIndex.TryGetValue(info.Name, out var index))
+                if (info.Index != 0) return;
+                if (s_nameToIndex.ContainsKey(info.Name))
                 {
                     RedeclarationError(info);
                 }
-                else
-                {
-                    index = -s_appTypes.Count - 1;
-                    s_appTypes.Add(info);
-                    s_nameToIndex[info.Name] = index;
-                }
 
+                int index = -s_appTypes.Count - 1;
+                s_appTypes.Add(info);
+                s_nameToIndex.Add(info.Name, index);
                 info.Index = index;
+            }
+            finally
+            {
+                s_rwLock.ExitWriteLock();
             }
         }
 
@@ -83,32 +86,34 @@ namespace Pchp.Core.Reflection
             throw new InvalidOperationException($"Type {type.Name} redeclared!");
         }
 
-        int EnsureTypeIndex(PhpTypeInfo info)
+        // A name has one slot across requests. The class bound to a positive
+        // slot is local to the request, including when the name is an alias.
+        static int GetOrCreateContextSlot(string name, PhpTypeInfo info)
+        {
+            Debug.Assert(s_rwLock.IsWriteLockHeld);
+            if (!s_nameToIndex.TryGetValue(name, out int index))
+            {
+                index = s_contextTypesCounter.GetNewIndex();
+                s_nameToIndex.Add(name, index);
+            }
+            else if (index < 0)
+            {
+                RedeclarationError(info);
+            }
+
+            return index;
+        }
+
+        public void DeclareType(PhpTypeInfo info)
         {
             if (info.Index == 0)
             {
                 s_rwLock.EnterWriteLock();
                 try
                 {
-                    // double checked lock
                     if (info.Index == 0)
                     {
-                        if (s_nameToIndex.TryGetValue(info.Name, out var index))
-                        {
-                            if (index < 0)  // redeclaring over an app context type
-                            {
-                                RedeclarationError(info);
-                            }
-
-                            info.Index = index;
-                        }
-                        else
-                        {
-                            index = s_contextTypesCounter.GetNewIndex();
-                            s_nameToIndex[info.Name] = index;
-                        }
-
-                        info.Index = index;
+                        info.Index = GetOrCreateContextSlot(info.Name, info);
                     }
                 }
                 finally
@@ -117,41 +122,30 @@ namespace Pchp.Core.Reflection
                 }
             }
 
-            Debug.Assert(info.Index != 0);
-
-            return info.Index;
-        }
-
-        public void DeclareType(PhpTypeInfo info)
-        {
-            var index = EnsureTypeIndex(info);
-            if (index > 0)
+            if (info.Index > 0)
             {
-                if (_contextTypes.Length < index)
-                {
-                    Array.Resize(ref _contextTypes, index * 2);
-                }
-
-                DeclareType(ref _contextTypes[index - 1], info);
+                BindContextSlot(info.Index, info);
             }
         }
 
         public void DeclareTypeAlias(PhpTypeInfo info, string name)
         {
-            if (s_nameToIndex.TryGetValue(name, out var index))
+            int index;
+            s_rwLock.EnterWriteLock();
+            try
             {
-                if (index < 0)  // redeclaring over an app context type
-                {
-                    RedeclarationError(info);
-                }
+                index = GetOrCreateContextSlot(name, info);
             }
-            else
+            finally
             {
-                index = s_contextTypesCounter.GetNewIndex();
-                s_nameToIndex[name] = index;
+                s_rwLock.ExitWriteLock();
             }
 
-            //
+            BindContextSlot(index, info);
+        }
+
+        void BindContextSlot(int index, PhpTypeInfo info)
+        {
             if (_contextTypes.Length < index)
             {
                 Array.Resize(ref _contextTypes, index * 2);
@@ -196,6 +190,10 @@ namespace Pchp.Core.Reflection
             try
             {
                 s_nameToIndex.TryGetValue(name, out index);
+                if (index < 0)
+                {
+                    return s_appTypes[-index - 1];
+                }
             }
             finally
             {
@@ -210,10 +208,6 @@ namespace Pchp.Core.Reflection
                     return types[index - 1];
                 }
             }
-            else if (index < 0)
-            {
-                return s_appTypes[-index - 1];
-            }
 
             return null;
         }
@@ -221,7 +215,18 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Gets enumeration of types visible in current context.
         /// </summary>
-        public IEnumerable<PhpTypeInfo> GetDeclaredTypes() => s_appTypes.Concat(_contextTypes.WhereNotNull());
+        public IEnumerable<PhpTypeInfo> GetDeclaredTypes()
+        {
+            s_rwLock.EnterReadLock();
+            try
+            {
+                return s_appTypes.ToArray().Concat(_contextTypes.WhereNotNull());
+            }
+            finally
+            {
+                s_rwLock.ExitReadLock();
+            }
+        }
 
         /// <summary>
         /// Checks the given user type is declared in the current state.
