@@ -1644,18 +1644,16 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         protected override void Visit(BoundIsSetEx x, ConditionBranch branch)
         {
             Accept(x.VarReference);
+            x.ConstantValue = default;
 
-            // try to get resulting value and type of the variable
+            // A script can inherit its caller's variables through include/require.
+            // Only routine locals have a flow state that can prove isset at compile time.
             var localname = AsVariableName(x.VarReference);
-            if (localname.IsValid())
+            if (localname.IsValid() && !Routine.IsGlobalScope && !localname.IsAutoGlobal)
             {
                 var handle = State.GetLocalHandle(localname);
                 Debug.Assert(handle.IsValid);
 
-                // Remove any constant value of isset()
-                x.ConstantValue = default;
-
-                //
                 if (State.IsLocalSet(handle))
                 {
                     // If the variable is always defined, isset() behaves like !is_null()
@@ -1692,10 +1690,6 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                         //
                         State.SetLocalType(handle, newtype);
                     }
-                }
-                else if (localname.IsAutoGlobal)
-                {
-                    // nothing
                 }
                 else
                 {
