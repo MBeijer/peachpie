@@ -1826,46 +1826,35 @@ namespace Pchp.Library.Streams
                     return SeekInternal(offset, current, whence);
 
                 case FileAccess.Read:
-                    // Maybe we will be able to seek inside the buffers.
-                    if ((newpos >= readOffset) && (newpos < readOffset + ReadBufferLength))
+                    // ReadBufferLength counts only unread bytes. The head buffer also
+                    // retains the bytes before the current position.
+                    int bufferStart = current - readPosition;
+                    if (readBuffers?.Count > 0 && newpos >= bufferStart && newpos < readFilteredCount)
                     {
-                        int streamPosition = readOffset + ReadPosition;
-                        if (newpos > streamPosition)
+                        int position = newpos - bufferStart;
+                        while (position >= readBuffers.Peek().Length)
                         {
-                            // Seek forward
-                            // This asserts that ReadBufferLength > 0.
-                            int len = readBuffers.Peek().Length;
-                            while (newpos - readOffset >= len)
-                            {
-                                DropReadBuffer();
-                                len = readBuffers.Peek().Length;
-                            }
-                            Debug.Assert(readBuffers.Count > 0);
+                            position -= readBuffers.Peek().Length;
+                            DropReadBuffer();
+                        }
 
-                            // All superfluous buffers are dropped, seek in the head one.
-                            readPosition = newpos - readOffset;
-                        }
-                        else if (newpos < streamPosition)
-                        {
-                            // The required position is still in the first buffer
-                            //. Debug.Assert(streamPosition == readOffset + readPosition);
-                            readPosition = newpos - readOffset;
-                        }
+                        readPosition = position;
+                        return true;
                     }
-                    else
+
+                    if (IsReadFiltered)
                     {
-                        // Drop all the read buffers and proceed to the actual seeking.
-                        readBuffers = null;
-
-                        // Notice that for a filtered stream, seeking is not a good idea
-                        if (IsReadFiltered)
-                        {
-                            PhpException.Throw(PhpError.Notice,
-                                ErrResources.stream_seek_filtered, (textReadFilter != null) ? "text" : "filtered");
-                        }
-                        return SeekInternal(offset, current, whence);
+                        PhpException.Throw(PhpError.Notice,
+                            ErrResources.stream_seek_filtered, (textReadFilter != null) ? "text" : "filtered");
                     }
-                    break;
+
+                    // Read-ahead advances the underlying stream past the logical position.
+                    if (whence == SeekOrigin.Current && current != readFilteredCount)
+                    {
+                        return newpos >= 0 && SeekInternal(newpos, current, SeekOrigin.Begin);
+                    }
+
+                    return SeekInternal(offset, current, whence);
 
                 case FileAccess.Write:
                     // The following does not currently work since other methods do not take unempty writebuffer into account
@@ -1933,8 +1922,8 @@ namespace Pchp.Library.Streams
 
                 readOffset = writeOffset = absoluteOffset;
 
-                // No data should be buffered when seeking the underlying stream!
-                Debug.Assert(readBuffers == null);
+                // Preserve pending reads until the underlying seek succeeds.
+                readBuffers = null;
                 Debug.Assert(writeBuffer == null || writePosition == 0);
                 readPosition = writePosition = 0;
 

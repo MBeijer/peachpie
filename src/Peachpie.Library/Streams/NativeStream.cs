@@ -113,11 +113,12 @@ namespace Pchp.Library.Streams
         {
             get
             {
-                return stream.CanSeek
-                    ? stream.Position == stream.Length
-                    : reportEof;
+                if (!stream.CanSeek) return reportEof;
 
-                // Otherwise there is no apriori information - will be revealed at next read...
+                // A seek can place the cursor beyond the end without extending the file.
+                // A subsequent empty read there must also signal EOF.
+                long position = stream.Position, length = stream.Length;
+                return position == length || (position > length && reportEof);
             }
         }
 
@@ -139,8 +140,13 @@ namespace Pchp.Library.Streams
         {
             // Store the current position to be able to check for seek()'s success.
             long position = stream.Position;
-            return stream.Seek(offset, (SeekOrigin)whence)
-                == SeekExpects(position, stream.Length, offset, whence);
+            if (stream.Seek(offset, whence) != SeekExpects(position, stream.Length, offset, whence))
+            {
+                return false;
+            }
+
+            reportEof = false;
+            return true;
         }
 
         /// <summary>
