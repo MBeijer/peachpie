@@ -182,6 +182,20 @@ namespace Peachpie.Library.MySql.MySqli
             return link.query(query, resultmode);
         }
 
+        /// <summary>Execute a query without fetching the result set.</summary>
+        public static bool mysqli_real_query(mysqli mysql, PhpString query)
+        {
+            PhpException.ThrowIfArgumentNull(mysql, 1);
+            return mysql.real_query(query);
+        }
+
+        /// <summary>Retrieve the buffered result set from the preceding query.</summary>
+        public static PhpValue mysqli_store_result(mysqli mysql, int mode = 0)
+        {
+            PhpException.ThrowIfArgumentNull(mysql, 1);
+            return mysql.store_result(mode);
+        }
+
         /// <summary>
         /// Returns the number of columns for the most recent query on the connection.
         /// </summary>

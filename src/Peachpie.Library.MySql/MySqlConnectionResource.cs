@@ -105,9 +105,9 @@ namespace Peachpie.Library.MySql
             command.CommandText = commandText;
             command.CommandType = commandType;
 
-            // 
+            // A .NET host can supply an open connection without loading PHP extensions.
             var config = Context.Configuration.Get<MySqlConfiguration>();
-            if (config.DefaultCommandTimeout >= 0)
+            if (config?.DefaultCommandTimeout >= 0)
             {
                 command.CommandTimeout = config.DefaultCommandTimeout;
             }
@@ -169,6 +169,12 @@ namespace Peachpie.Library.MySql
             }
         }
 
+        internal void ReportCommandsOutOfSync()
+        {
+            LastException = new MySqli.mysqli_sql_exception("Commands out of sync; you can't run this command now", 2014);
+            ReportException(LastException, LastException.Message);
+        }
+
         public override int GetLastErrorNumber()
         {
             if (LastException == null)
@@ -178,6 +184,10 @@ namespace Peachpie.Library.MySql
             else if (LastException is MySqlException me)
             {
                 return (int)me.ErrorCode;
+            }
+            else if (LastException is MySqli.mysqli_sql_exception clientError)
+            {
+                return clientError.getCode();
             }
             else
             {

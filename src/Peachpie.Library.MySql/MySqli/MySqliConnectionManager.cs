@@ -33,6 +33,8 @@ namespace Peachpie.Library.MySql.MySqli
             {
                 if ((ReportMode & ReportMode.Strict) != 0)
                 {
+                    if (exception is mysqli_sql_exception clientError) throw clientError;
+
                     var errcode = exception is MySqlException me ? me.ErrorCode : MySqlErrorCode.UnknownError;
 
                     throw new mysqli_sql_exception(exceptionMessage, (int)errcode);

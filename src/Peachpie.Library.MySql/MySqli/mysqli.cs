@@ -20,6 +20,10 @@ namespace Peachpie.Library.MySql.MySqli
         [PhpHidden]
         internal MySqlConnectionResource/*!*/Connection { get; private set; }
 
+        // The provider buffers rows when executing the command. Only real_query
+        // leaves that buffer available for a subsequent store_result call.
+        MySqlResultResource _pendingResult;
+
         [PhpHidden]
         List<(int option, PhpValue value)> _lazyoptions;
 
@@ -88,7 +92,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// <summary>
         /// Returns the number of columns for the most recent query.
         /// </summary>
-        public int field_count => Connection.LastResult?.FieldCount ?? 0;
+        public int field_count => Connection.LastException == null ? Connection.LastResult?.FieldCount ?? 0 : 0;
 
         /// <summary>
         /// Get MySQL client info.
@@ -160,7 +164,18 @@ namespace Peachpie.Library.MySql.MySqli
         /// <summary>
         /// Closes a previously opened database connection.
         /// </summary>
-        public bool close() { Connection.Dispose(); return true; }
+        public bool close()
+        {
+            DiscardPendingResult();
+            Connection.Dispose();
+            return true;
+        }
+
+        void DiscardPendingResult()
+        {
+            _pendingResult?.Dispose();
+            _pendingResult = null;
+        }
 
         //bool commit([ int $flags[, string $name]] )
 
@@ -265,6 +280,21 @@ namespace Peachpie.Library.MySql.MySqli
         /// For other successful queries mysqli_query() will return TRUE</returns>
         public PhpValue query(PhpString query, int resultmode = Constants.MYSQLI_STORE_RESULT)
         {
+            if (!real_query(query)) return PhpValue.False;
+
+            // TODO: resultmode
+            return _pendingResult == null ? PhpValue.True : store_result();
+        }
+
+        /// <summary>Execute a query and leave any result set for store_result.</summary>
+        public bool real_query(PhpString query)
+        {
+            if (_pendingResult != null)
+            {
+                Connection.ReportCommandsOutOfSync();
+                return false;
+            }
+
             MySqlResultResource result;
 
             if (query.ContainsBinaryData)
@@ -280,24 +310,18 @@ namespace Peachpie.Library.MySql.MySqli
                 result = (MySqlResultResource)Connection.ExecuteQuery(query.ToString(Encoding.UTF8/*not used*/), true);
             }
 
+            if (result == null) return false;
+            if (result.FieldCount == 0) result.Dispose();
+            else _pendingResult = result;
+            return true;
+        }
 
-            if (result != null)
-            {
-                if (result.FieldCount == 0)
-                {
-                    // no result set => not a SELECT
-                    result.Dispose();
-                    return PhpValue.True;
-                }
-
-                // TODO: resultmode
-
-                return PhpValue.FromClass(new mysqli_result(result));
-            }
-            else
-            {
-                return PhpValue.False;
-            }
+        /// <summary>Transfer ownership of the buffered result to the caller. PHP 8.1 ignores mode.</summary>
+        public PhpValue store_result(int mode = 0)
+        {
+            var result = _pendingResult;
+            _pendingResult = null;
+            return result == null ? PhpValue.False : PhpValue.FromClass(new mysqli_result(result));
         }
 
         /// <summary>
@@ -347,6 +371,7 @@ namespace Peachpie.Library.MySql.MySqli
                 }
             }
 
+            DiscardPendingResult();
             Connection = manager.CreateConnection(connection_string.ToString(), true, -1, out bool success);
 
             if (success)
@@ -378,7 +403,6 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public PhpString real_escape_string(PhpString escapestr) => MySql.mysql_escape_string(Connection.Context, escapestr);
 
-        //bool real_query(string $query )
         //public mysqli_result reap_async_query(void )
         //public bool refresh(int $options )
         //bool rollback([ int $flags[, string $name]] )
@@ -455,7 +479,6 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public mysqli_stmt stmt_init() => new mysqli_stmt(this);
 
-        //mysqli_result store_result([ int $option ] )
         //mysqli_result use_result(void )
 
         /// <summary>
