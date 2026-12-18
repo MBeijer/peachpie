@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);1591;1574</NoWarn>
+    <Description>PHP tokenizer and source highlighting for hosts without runtime PHP compilation.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="Pchp.Core.PhpExtensionAttribute" />
+    <Compile Include="../Peachpie.Library.Scripting/Tokenizer.cs" Link="Tokenizer.cs" />
+    <Compile Include="../Peachpie.Library.Scripting/Standard.cs" Link="Standard.cs" />
+    <Compile Include="../Peachpie.Library.Scripting/Highlight.cs" Link="Highlight.cs" />
+    <PackageReference Include="Devsense.Php.Parser" Version="$(ParserVersion)" />
+    <ProjectReference Include="../Peachpie.Library/Peachpie.Library.csproj" />
+  </ItemGroup>
+</Project>
