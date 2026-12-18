@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -6,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Pchp.Core;
+using Pchp.Library.Streams;
 
 namespace Peachpie.Library.Graphics
 {
@@ -192,6 +194,47 @@ namespace Peachpie.Library.Graphics
                 return ImageType.PNG;
             }
 
+            // The first WebP chunk contains either the canvas or a frame header.
+            // Read just the fixed fields, regardless of the advertised payload size.
+            static ImageType handle_webp(Stream stream, uint riffSize, ref ImageInfo info)
+            {
+                using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+                var chunk = reader.ReadUInt32();
+                var size = reader.ReadUInt32();
+                if (riffSize < 12 || size > riffSize - 12) return ImageType.Unknown;
+
+                switch (chunk)
+                {
+                    case 0x58385056: // VP8X
+                        if (size != 10) return ImageType.Unknown;
+                        reader.ReadUInt32(); // flags and reserved bytes
+                        info.width = ReadUInt24() + 1;
+                        info.height = ReadUInt24() + 1;
+                        break;
+                    case 0x4c385056: // VP8L
+                        if (size < 5 || reader.ReadByte() != 0x2f) return ImageType.Unknown;
+                        var packed = reader.ReadUInt32();
+                        if ((packed >> 29) != 0) return ImageType.Unknown;
+                        info.width = (packed & 0x3fff) + 1;
+                        info.height = ((packed >> 14) & 0x3fff) + 1;
+                        break;
+                    case 0x20385056: // VP8 key frame
+                        if (size < 10 || (ReadUInt24() & 1) != 0 || ReadUInt24() != 0x2a019d)
+                            return ImageType.Unknown;
+                        info.width = reader.ReadUInt16() & 0x3fffu;
+                        info.height = reader.ReadUInt16() & 0x3fffu;
+                        if (info.width == 0 || info.height == 0) return ImageType.Unknown;
+                        break;
+                    default:
+                        return ImageType.Unknown;
+                }
+
+                info.bits = 8;
+                return ImageType.WEBP;
+
+                uint ReadUInt24() => reader.ReadUInt16() | ((uint)reader.ReadByte() << 16);
+            }
+
             static ImageType handle_jpg(Stream/*!*/stream, ref ImageInfo info, bool exif)
             {
                 GetExif(stream, ref info, exif);
@@ -296,7 +339,7 @@ namespace Peachpie.Library.Graphics
                         return ImageType.Unknown;
                     }
 
-                    if (Utils.ByteArrayCompare(buffer, jp2c_box_id, 4))
+                    if (Equals(buffer, jp2c_box_id, 4))
                     {
                         /* Skip the first 3 bytes to emulate the file type examination */
                         stream.Seek(3, SeekOrigin.Current);
@@ -1071,7 +1114,7 @@ namespace Peachpie.Library.Graphics
 
             private static bool Equals(byte[] a, byte[] b, int length)
             {
-                return Utils.ByteArrayCompare(a, b, length);
+                return a.AsSpan(0, length).SequenceEqual(b.AsSpan(0, length));
             }
 
             private static bool Equals(byte[]/*!*/a, int offset, byte[]/*!*/b, int length)
@@ -1088,7 +1131,7 @@ namespace Peachpie.Library.Graphics
 
             private static ImageType ReadError(bool quiet)
             {
-                if (!quiet) PhpException.Throw(PhpError.Notice, Resources.read_error);
+                if (!quiet) PhpException.Throw(PhpError.Notice, "Read error!");
                 return ImageType.Unknown;
             }
 
@@ -1118,7 +1161,7 @@ namespace Peachpie.Library.Graphics
                     if (stream.Read(filetype, 3, 5) != 5) return ReadError(quiet);
                     if (Equals(filetype, sig_png, 8)) return collectInfo ? handle_png(stream, ref info) : ImageType.PNG;
 
-                    if (!quiet) PhpException.Throw(PhpError.Warning, Resources.png_corrupted);
+                    if (!quiet) PhpException.Throw(PhpError.Warning, "PNG file corrupted by ASCII conversion");
                     return ImageType.Unknown;
                 }
                 if (Equals(filetype, sig_swf, 3)) return collectInfo ? handle_swf(stream, ref info, false) : ImageType.SWF;
@@ -1138,6 +1181,8 @@ namespace Peachpie.Library.Graphics
 
                 if (stream.Read(filetype, 4, 8) != 8) return ReadError(quiet);
                 // 12 byte headers:
+                if (filetype.AsSpan(0, 4).SequenceEqual("RIFF"u8) && filetype.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+                    return collectInfo ? handle_webp(stream, BinaryPrimitives.ReadUInt32LittleEndian(filetype.AsSpan(4)), ref info) : ImageType.WEBP;
                 if (Equals(filetype, sig_jp2, 12)) return collectInfo ? handle_jp2(stream, ref info) : ImageType.JP2;
 
                 // remaining cases:
@@ -1161,6 +1206,11 @@ namespace Peachpie.Library.Graphics
         #endregion
 
         #region getimagesize, getimagesizefromstring
+
+        /// <summary>Identify an image by its signature without decoding it.</summary>
+        [PhpHidden]
+        public static ImageType DetectImageType(Stream stream) =>
+            ImageSignature.ProcessImageType(stream, true, out _, false, false);
 
         static PhpArray getimagesize(Stream stream, PhpAlias imageinfo)
         {
@@ -1196,11 +1246,6 @@ namespace Peachpie.Library.Graphics
                 info.width = info.height = info.bits = info.channels = 0;
                 info.exif = null;
             }
-            finally
-            {
-                stream.Dispose();
-            }
-
             if (type != ImageType.Unknown)
             {
                 var result = new PhpArray(7);
@@ -1234,11 +1279,12 @@ namespace Peachpie.Library.Graphics
         {
             if (string.IsNullOrEmpty(filename))
             {
-                PhpException.Throw(PhpError.Warning, Resources.filename_cannot_be_empty);
+                PhpException.Throw(PhpError.Warning, "Filename cannot be empty");
                 return null;
             }
 
-            return getimagesize(Utils.OpenStream(ctx, filename), imageinfo);
+            using var stream = PhpStream.Open(ctx, filename, "rb");
+            return getimagesize(stream?.RawStream, imageinfo);
         }
 
         /// <summary>
@@ -1252,7 +1298,8 @@ namespace Peachpie.Library.Graphics
             if (bytes == null)
                 return null;
 
-            return getimagesize(new MemoryStream(bytes), imageinfo);
+            using var stream = new MemoryStream(bytes, writable: false);
+            return getimagesize(stream, imageinfo);
         }
 
         #endregion

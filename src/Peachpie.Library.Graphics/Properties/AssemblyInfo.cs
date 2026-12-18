@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 // associated with an assembly.
 [assembly: AssemblyProduct("Peachpie.Library.Graphics")]
 [assembly: AssemblyTrademark("")]
+[assembly: TypeForwardedTo(typeof(Peachpie.Library.Graphics.PhpImage))]
 
 // annotates this library as a php extension,
 // all its public static methods with compatible signatures will be seen as global functions to php scope

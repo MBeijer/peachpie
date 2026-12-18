@@ -323,7 +323,7 @@ namespace Peachpie.Library.Graphics
             PhpImage.ImageType type;
             try
             {
-                type = PhpImage.ImageSignature.ProcessImageType(stream, true, out _, false, false);
+                type = PhpImage.DetectImageType(stream);
             }
             catch
             {

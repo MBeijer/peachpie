@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using Pchp.Core;
 using Pchp.Library.Streams;
 
@@ -46,41 +45,6 @@ namespace Peachpie.Library.Graphics
             }
 
             return bytes;
-        }
-
-        /// <summary>
-        /// Tests if specified portions of two byte arrays are equal
-        /// </summary>
-        /// <param name="array1">First array. Cannot be <c>null</c> reference.</param>
-        /// <param name="array2">Second array. Cannot be <c>null</c> reference.</param>
-        /// <param name="length">Amount of bytes to compare.</param>
-        /// <returns>returns true if both arrays are equal</returns>
-        internal static bool ByteArrayCompare(byte[]/*!*/array1, byte[]/*!*/array2, int length)
-        {
-            //int max = (array1.Length > array2.Length) ? array1.Length : array2.Length;
-
-            Debug.Assert(array1 != null);
-            Debug.Assert(array2 != null);
-
-            if (array1.Length < length || array2.Length < length)
-            {
-                return false;
-            }
-
-            try
-            {
-                for (int i = 0; i < length; i++)
-                {
-                    if (array1[i] != array2[i])
-                        return false;
-                }
-            }
-            catch
-            {
-                return false;
-            }
-
-            return true;
         }
     }
 }
