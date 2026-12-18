@@ -91,8 +91,8 @@ namespace Pchp.CodeAnalysis.Symbols
             if (_single != null)
             {
                 return IsAccessible(_single, scope)
-                    ? scope.ScopeIsDynamic && IsNonPublic(_single)
-                        ? new AmbiguousMethodSymbol(ImmutableArray.Create(_single), false) // TODO: find a way on how to disable this check in CLR
+                    ? RequiresRuntimeBinding(_single, scope)
+                        ? new AmbiguousMethodSymbol(ImmutableArray.Create(_single), false)
                         : _single
                     : new InaccessibleMethodSymbol(ImmutableArray.Create(_single));
             }
@@ -153,11 +153,12 @@ namespace Pchp.CodeAnalysis.Symbols
                 // let the compiler to deal with it
             }
 
-            //
-            if (scope.ScopeIsDynamic && result.Any(IsNonPublic))
+            foreach (var method in result)
             {
-                // we have to postpone the resolution to runtime:
-                return new AmbiguousMethodSymbol(result.AsImmutable(), false);
+                if (RequiresRuntimeBinding(method, scope))
+                {
+                    return new AmbiguousMethodSymbol(result.AsImmutable(), false);
+                }
             }
 
             if (result.Count == 1)
@@ -220,7 +221,17 @@ namespace Pchp.CodeAnalysis.Symbols
             return (result2.Count == 1) ? result2[0] : new AmbiguousMethodSymbol(result.AsImmutable(), true);
         }
 
-        static bool IsNonPublic(MethodSymbol m) => m.DeclaredAccessibility != Accessibility.Public;
+        // Called after PHP visibility filtering. PHP allows a parent to call
+        // a protected method declared by a child. CLR family access only works
+        // in the other direction, so let the PHP binder handle those calls.
+        static bool RequiresRuntimeBinding(MethodSymbol method, VisibilityScope scope)
+        {
+            if (method.DeclaredAccessibility == Accessibility.Public) return false;
+            if (scope.ScopeIsDynamic) return true;
+
+            return method.DeclaredAccessibility == Accessibility.Protected &&
+                !scope.Scope.IsEqualToOrDerivedFrom(method.ContainingType);
+        }
 
         /// <summary>
         /// Removes methods that are inaccessible for sure.
