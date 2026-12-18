@@ -333,12 +333,6 @@ namespace Peachpie.AspNetCore.Web
             ctx.TrySetTimeLimit(GetRequestTimeout(ctx));
         }
 
-        static Exception RequestTimeoutException()
-        {
-            // Note: FatalError in PHP
-            return new TimeoutException();
-        }
-
         /// <summary>
         /// Gets the global request time limit.
         /// </summary>
@@ -388,17 +382,21 @@ namespace Peachpie.AspNetCore.Web
                 }
             }
 
-            using var phpctx = new RequestContextCore(context, _rootPath, _options.StringEncoding);
+            var phpctx = new RequestContextCore(context, _rootPath, _options.StringEncoding);
 
-            OnContextCreated(phpctx);
-
-            // run the script, dispose phpctx when finished
-            // using threadpool since we have to be able to end the request and keep script running
+            // A timeout or explicit flush can finish the HTTP request before the
+            // script exits. Only the worker may run shutdown callbacks and release
+            // the PHP resources it is still using.
             _ = Task.Run(() =>
             {
                 try
                 {
-                    phpctx.ProcessScript(script, path_info);
+                    using (phpctx)
+                    {
+                        OnContextCreated(phpctx);
+                        phpctx.ProcessScript(script, path_info);
+                    }
+
                     phpctx.RequestCompletionSource.TrySetResult(RequestCompletionReason.Finished);
                 }
                 catch (Exception e)
@@ -415,7 +413,7 @@ namespace Peachpie.AspNetCore.Web
 
             if (reason == RequestCompletionReason.Timeout)
             {
-                throw RequestTimeoutException();
+                throw new TimeoutException($"PHP script '{script.Path}' exceeded its execution time limit of {phpctx.ExpiredTimeLimit:c}.");
             }
         }
     }
