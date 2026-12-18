@@ -1579,6 +1579,26 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
         public override T VisitCallableConvert(BoundCallableConvert x)
         {
+            if (x.StaticReceiver != null)
+            {
+                Accept(x.StaticReceiver);
+                Accept(x.Name);
+
+                // The ellipsis captures a method, it does not call it with zero arguments.
+                // Resolve only unambiguous static targets with access from this scope.
+                x.TargetCallable = null;
+                var type = (TypeSymbol)x.StaticReceiver.Type;
+                if (x.Name.IsDirect && !x.StaticReceiver.IsStatic() && type.IsValidType())
+                {
+                    var methods = type.LookupMethods(x.Name.ToStringOrThrow());
+                    if (methods.Count == 1 && methods[0] is MethodSymbol method &&
+                        method.IsStatic && !method.IsAbstract && method.IsAccessible(TypeCtx.SelfType))
+                    {
+                        x.TargetCallable = method;
+                    }
+                }
+            }
+
             x.TypeRefMask = TypeCtx.GetClosureTypeMask();
 
             return base.VisitCallableConvert(x);
@@ -2260,10 +2280,10 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             var type = (NamedTypeSymbol)x.TypeRef.Type;
             if (type.IsValidType())
             {
-                var candidates = type.InstanceConstructors.ToList();
-
-                //
-                x.TargetMethod = new OverloadsList(candidates).Resolve(this.TypeCtx, x.ArgumentsInSourceOrder, VisibilityScope, OverloadsList.InvocationKindFlags.New);
+                // CLR newobj cannot target an abstract class. Leave construction
+                // to Context.Create so the PHP error is raised only on execution.
+                x.TargetMethod = type.IsAbstract ? null :
+                    new OverloadsList(type.InstanceConstructors.ToList()).Resolve(this.TypeCtx, x.ArgumentsInSourceOrder, VisibilityScope, OverloadsList.InvocationKindFlags.New);
                 x.ResultType = type;
             }
 

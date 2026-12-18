@@ -338,8 +338,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                     //
                     else if (type.IsAbstract)
                     {
-                        // Cannot instantiate abstract class {0}
-                        CannotInstantiate(x, "abstract class", x.TypeRef);
+                        _diagnostics.Add(_routine, x.PhpSyntax, ErrorCode.WRN_AbstractClassInstantiation, type);
                     }
                 }
             }

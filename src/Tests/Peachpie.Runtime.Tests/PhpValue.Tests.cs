@@ -8,6 +8,36 @@ namespace Peachpie.Runtime.Tests
     public class PhpValueTest
     {
         [TestMethod]
+        public void AssignAliasToItselfByValue()
+        {
+            var value = PhpValue.CreateAlias(42L);
+            var alias = value.Alias;
+
+            Operators.SetValue(ref value, value);
+
+            Assert.AreSame(alias, value.Alias);
+            Assert.IsFalse(alias.Value.IsAlias);
+            Assert.AreEqual(42L, alias.Value.Long);
+        }
+
+        [TestMethod]
+        public void AssignAliasByValueDoesNotBindReferences()
+        {
+            var source = PhpValue.CreateAlias(42L);
+            var target = PhpAlias.Create(PhpValue.Null);
+            var copy = PhpValue.Null;
+
+            Operators.SetValue(target, source);
+            Operators.SetValue(ref copy, source);
+            source.Alias.Value = 7L;
+
+            Assert.IsFalse(target.Value.IsAlias);
+            Assert.IsFalse(copy.IsAlias);
+            Assert.AreEqual(42L, target.Value.Long);
+            Assert.AreEqual(42L, copy.Long);
+        }
+
+        [TestMethod]
         public void StringLongConversion()
         {
             Assert.AreEqual(Pchp.Core.Convert.StringToLongInteger("1"), 1);

@@ -2376,7 +2376,15 @@ namespace Pchp.CodeAnalysis.Semantics
             // IPhpCallable
             if (TargetCallable is MethodSymbol m && m.IsValidMethod())
             {
-                cg.EmitConvert(Receiver, cg.CoreTypes.Object);
+                if (m.IsStatic)
+                {
+                    cg.EmitExpectTypeDeclared(m.ContainingType);
+                    cg.Builder.EmitNullConstant();
+                }
+                else
+                {
+                    cg.EmitConvert(Receiver, cg.CoreTypes.Object);
+                }
                 m.EmitLoadRoutineInfo(cg);
 
                 // Operators.AsCallable((object)Receiver, methodRoutineInfo)

@@ -763,6 +763,15 @@ namespace Peachpie.CodeAnalysis.Errors {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Cannot instantiate abstract class {0}.
+        /// </summary>
+        internal static string WRN_AbstractClassInstantiation {
+            get {
+                return ResourceManager.GetString("WRN_AbstractClassInstantiation", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Couldn&apos;t bind attribute &apos;{0}&apos;. Either its arguments don&apos;t match any constructor or the type don&apos;t extend &apos;Attribute&apos; class..
         /// </summary>
         internal static string WRN_AttributeBindError {

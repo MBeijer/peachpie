@@ -216,7 +216,9 @@ namespace Pchp.Core
         /// <param name="value">Value to be assigned.</param>
         public static void SetValue(ref PhpValue target, PhpValue value)
         {
-            Debug.Assert(!value.IsAlias);
+            // Read the source before writing through the target. Both places
+            // may refer to the same alias, which must never contain itself.
+            value = value.GetValue();
             if (target.Object is PhpAlias alias)
             {
                 alias.Value = value;
@@ -235,8 +237,7 @@ namespace Pchp.Core
         public static void SetValue(PhpAlias/*!*/target, PhpValue value)
         {
             Debug.Assert(target != null);
-            Debug.Assert(!value.IsAlias);
-            target.Value = value;
+            target.Value = value.GetValue();
         }
 
         /// <summary>

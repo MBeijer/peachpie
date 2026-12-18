@@ -230,6 +230,8 @@ namespace Pchp.CodeAnalysis.Errors
         WRN_GeneratorFailedDuringGeneration,
         /// <summary>Couldn't bind attribute '{0}'. Either its arguments don't match any constructor or the type don't extend 'Attribute' class.</summary>
         WRN_AttributeBindError,
+        /// <summary>Cannot instantiate abstract class {0}</summary>
+        WRN_AbstractClassInstantiation,
 
         //
         // Visible information
