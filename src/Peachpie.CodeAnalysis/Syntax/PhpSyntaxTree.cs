@@ -93,7 +93,7 @@ namespace Pchp.CodeAnalysis
 
         public static Version LatestLanguageVersion => SupportedLanguageVersions.Max();
 
-        public static Version DefaultLanguageVersion => new Version(8, 4);
+        public static Version DefaultLanguageVersion => new Version(PhpCompatibility.Major, PhpCompatibility.Minor);
 
         public static IReadOnlyCollection<Version> SupportedLanguageVersions => s_langversions.Keys;
 

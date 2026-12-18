@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Peachpie.CodeAnalysis\PhpCompatibility.cs" Link="PhpCompatibility.cs" />
     <ProjectReference Include="..\Peachpie.Runtime\Peachpie.Runtime.csproj" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
     <PackageReference Include="FluentFTP" Version="39.4.0" />
