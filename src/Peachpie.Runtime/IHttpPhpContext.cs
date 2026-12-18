@@ -69,10 +69,13 @@ namespace Pchp.Core
         void Flush(bool endRequest = false);
 
         /// <summary>
-        /// Gets max request size (upload size, post size) in bytes.
+        /// Gets the maximum size of the whole request body in bytes.
         /// Gets <c>-1</c> if limit is not set.
         /// </summary>
         long MaxRequestSize { get; }
+
+        /// <summary>Maximum size in bytes of an individual uploaded file.</summary>
+        long MaxUploadFileSize => MaxRequestSize;
 
         /// <summary>
         /// Whether the underlaying connection is alive.

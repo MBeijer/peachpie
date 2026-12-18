@@ -147,9 +147,12 @@ namespace Pchp.Library
                     return -1; // no memory limit
 
                 case "post_max_size":
+                    AssertGet(option, action);
+                    return ctx.HttpPhpContext?.MaxRequestSize ?? 16_000_000;
+
                 case "upload_max_filesize":
                     AssertGet(option, action);
-                    return ctx.HttpPhpContext != null ? ctx.HttpPhpContext.MaxRequestSize : (16_000_000/*cli mode, just return something*/);
+                    return ctx.HttpPhpContext?.MaxUploadFileSize ?? 16_000_000;
 
                 case "docref_root":
                     return GetSet(ref config.Core.docref_root, "", value, action);

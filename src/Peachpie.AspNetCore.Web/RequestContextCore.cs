@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Pchp.Core;
 using Pchp.Core.Utilities;
@@ -156,8 +158,7 @@ namespace Peachpie.AspNetCore.Web
         }
 
         /// <summary>
-        /// Gets max request size (upload size, post size) in bytes.
-        /// Gets <c>0</c> if limit is not set.
+        /// Gets the maximum request body size in bytes.
         /// </summary>
         public long MaxRequestSize
         {
@@ -168,6 +169,12 @@ namespace Peachpie.AspNetCore.Web
                 return maxsize ?? 30_000_000;
             }
         }
+
+        internal static long MultipartBodyLimit(HttpContext context) =>
+            context.RequestServices.GetService<IOptions<FormOptions>>()?.Value.MultipartBodyLengthLimit
+            ?? FormOptions.DefaultMultipartBodyLengthLimit;
+
+        public long MaxUploadFileSize => Math.Min(MaxRequestSize, MultipartBodyLimit(_httpctx));
 
         /// <summary>
         /// Whether the underlaying connection is alive.

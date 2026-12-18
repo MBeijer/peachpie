@@ -370,6 +370,24 @@ namespace Peachpie.AspNetCore.Web
         {
             Debug.Assert(script.IsValid);
 
+            // Read multipart data before creating the PHP context. ASP.NET caches
+            // the form for $_POST and $_FILES, and rejects oversized sections here.
+            var request = context.Request;
+            if (request.HasFormContentType && request.ContentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    await request.ReadFormAsync(context.RequestAborted);
+                }
+                catch (InvalidDataException)
+                {
+                    context.Response.StatusCode = request.ContentLength > RequestContextCore.MultipartBodyLimit(context)
+                        ? StatusCodes.Status413PayloadTooLarge
+                        : StatusCodes.Status400BadRequest;
+                    return;
+                }
+            }
+
             using var phpctx = new RequestContextCore(context, _rootPath, _options.StringEncoding);
 
             OnContextCreated(phpctx);
