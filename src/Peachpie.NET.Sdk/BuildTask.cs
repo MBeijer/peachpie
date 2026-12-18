@@ -297,9 +297,11 @@ namespace Peachpie.NET.Sdk.Tools
             {
                 try
                 {
-                    File.WriteAllText(
-                        Path.Combine(BasePath, ResponseFilePath), string.Join(Environment.NewLine, args.Select(line => $"\"{line.Replace("\\", "\\\\")}\""))
-                    );
+                    // Options such as defines and attributes already quote their
+                    // values. Quoting the entire option again hides its switch
+                    // prefix from the response file parser.
+                    File.WriteAllLines(Path.Combine(BasePath, ResponseFilePath),
+                        args.Select(line => line.Contains("\"") ? line : $"\"{line.Replace("\\", "\\\\")}\""));
                 }
                 catch (Exception ex)
                 {
@@ -388,12 +390,9 @@ namespace Peachpie.NET.Sdk.Tools
             {
                 if (e.Data != null)
                 {
-                    if (this.Log.LogMessageFromText(e.Data, MessageImportance.High) == false)
-                    {
-                        // plain text
-                        this.Log.LogMessage(MessageImportance.High, e.Data);
-                        Console.WriteLine(e.Data);
-                    }
+                    // MSBuild also forwards ordinary output through its logger.
+                    // Writing directly to a worker node's stdout can block it.
+                    Log.LogMessageFromText(e.Data, MessageImportance.High);
                 }
             });
 
