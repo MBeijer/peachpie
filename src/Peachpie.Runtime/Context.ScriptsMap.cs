@@ -284,8 +284,15 @@ namespace Pchp.Core
 
             public static ScriptInfo DeclareScript(string path, MainDelegate main)
             {
+                if (main == null) throw new ArgumentNullException(nameof(main));
                 int index = EnsureScriptIndex(ref path);
-                var info = new ScriptInfo(index, path, main);
+                var info = new ScriptInfo(index, path, (ctx, locals, instance, self) =>
+                {
+                    // Delegate scripts have no compiler-generated OnInclude<TScript> prologue.
+                    // Mark entry before calling user code so recursive include_once also works.
+                    ElasticBitArray.SetTrue(ref ctx._scripts._included, index);
+                    return main(ctx, locals, instance, self);
+                });
                 DeclareScript(info);
                 return info;
             }
