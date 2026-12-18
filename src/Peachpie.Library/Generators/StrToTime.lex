@@ -134,7 +134,7 @@ isoweek					{year4}"w"{weekofyear}
 
 clf							{day}"/"{monthabbr}"/"{year4}":"{hour24lz}":"{minutelz}":"{secondlz}[ ]+{tzcorrection}
 
-timestamp				"@""-"?[1-9][0-9]*
+timestamp				"@""-"?[0-9]+
 
 dateshortwithtimeshort	{datenoyear}{timeshort24}
 
@@ -207,7 +207,7 @@ weekdayof				{reltextnumber}{ws}+{daytext}{ws}+"of"
 	time.UNHAVE_DATE();
 	time.UNHAVE_TIME();
 
-	var l = DateInfo.ParseSignedLong(str, ref pos, 24);
+	var l = DateInfo.ParseSignedLong(str, ref pos, str.Length);
 	time.y = 1970;
 	time.m = 1;
 	time.d = 1;
