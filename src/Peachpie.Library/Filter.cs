@@ -3,6 +3,8 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 using Pchp.Core;
@@ -346,7 +348,10 @@ namespace Pchp.Library
             /// <summary>
             /// Deny private addresses in "validate_ip" filter.
             /// </summary>
-            NO_PRIV_RANGE = 8388608
+            NO_PRIV_RANGE = 8388608,
+
+            /// <summary>Allow only global addresses in the IP filter.</summary>
+            GLOBAL_RANGE = 268435456
         }
 
         /// <summary>
@@ -469,6 +474,9 @@ namespace Pchp.Library
         /// Deny private addresses in "validate_ip" filter.
         /// </summary>
         public const int FILTER_FLAG_NO_PRIV_RANGE = (int)FilterFlag.NO_PRIV_RANGE;
+
+        /// <summary>Allow only global addresses in the IP filter.</summary>
+        public const int FILTER_FLAG_GLOBAL_RANGE = (int)FilterFlag.GLOBAL_RANGE;
 
         #endregion
 
@@ -682,6 +690,59 @@ namespace Pchp.Library
             return value;
         }
 
+        static bool ValidateIp(string text, FilterFlag flags)
+        {
+            // IPAddress also accepts bracketed hosts, scope IDs and abbreviated
+            // or octal IPv4. PHP accepts only literal addresses.
+            if (text.Length is < 2 or > 45 || text[0] == '[' || text.Contains('%') ||
+                !IPAddress.TryParse(text, out var address))
+            {
+                return false;
+            }
+
+            var family = flags & (FilterFlag.IPV4 | FilterFlag.IPV6);
+            bool v4 = address.AddressFamily == AddressFamily.InterNetwork;
+            if (family == (v4 ? FilterFlag.IPV6 : FilterFlag.IPV4)) return false;
+            if (v4 && address.ToString() != text) return false;
+
+            // Both families are allowed when neither or both selector bits
+            // are set. Range flags are independent of the family selection.
+            const FilterFlag ranges = FilterFlag.NO_PRIV_RANGE | FilterFlag.NO_RES_RANGE | FilterFlag.GLOBAL_RANGE;
+            if ((flags & ranges) == 0) return true;
+
+            Span<byte> bytes = stackalloc byte[16];
+            address.TryWriteBytes(bytes, out _);
+            bool isPrivate, isReserved, otherNonGlobal;
+            if (v4)
+            {
+                var a = bytes[0];
+                var b = bytes[1];
+                var c = bytes[2];
+                isPrivate = a == 10 || (a == 172 && b is >= 16 and <= 31) || (a == 192 && b == 168);
+                isReserved = a is 0 or 127 or >= 240 || (a == 169 && b == 254);
+                // Additional non-global ranges in PHP's special-purpose address table.
+                otherNonGlobal = (a, b, c) is (100, >= 64 and <= 127, _) or (192, 0, 0 or 2)
+                    or (198, 18 or 19, _) or (198, 51, 100) or (203, 0, 113);
+            }
+            else
+            {
+                // PHP classifies IPv6 literals with a dotted IPv4 tail as mapped.
+                bool dottedTail = text.Contains('.');
+                isPrivate = !dottedTail && (bytes[0] & 0xfe) == 0xfc;
+                isReserved = address.Equals(IPAddress.IPv6Any) || address.Equals(IPAddress.IPv6Loopback)
+                    || address.IsIPv6LinkLocal || address.IsIPv4MappedToIPv6 || dottedTail;
+                var prefix = System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(bytes);
+                otherNonGlobal = prefix == 0x0100000000000000UL // 100::/64
+                    || (prefix >> 32) is >= 0x20010000 and <= 0x200101ff or 0x20010db8
+                    || (prefix >> 48) == 0x2002;
+            }
+
+            if ((flags & FilterFlag.GLOBAL_RANGE) != 0) return !isPrivate && !isReserved && !otherNonGlobal;
+            if ((flags & FilterFlag.NO_PRIV_RANGE) != 0 && isPrivate) return false;
+            if ((flags & FilterFlag.NO_RES_RANGE) != 0 && isReserved) return false;
+            return true;
+        }
+
         private static PhpValue filter_var_core(Context ctx, PhpValue variable, int filter, long flags, PhpValue options, PhpValue @default)
         {
             long l;
@@ -762,44 +823,8 @@ namespace Pchp.Library
                             : @default;
                     }
                 case (int)FilterValidate.IP:
-                    if (System.Net.IPAddress.TryParse(variable.ToString(ctx), out var addr))
-                    {
-                        if (flags != 0)
-                        {
-                            // validate flags:
-                            if ((addr.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && (flags & (int)FilterFlag.IPV6) == 0) ||
-                                (addr.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && (flags & (int)FilterFlag.IPV4) == 0))
-                            {
-                                return @default;
-                            }
-
-                            if ((flags & (int)FilterFlag.NO_PRIV_RANGE) == (int)FilterFlag.NO_PRIV_RANGE)
-                            {
-                                /*
-                                 * Fails validation for the IPv4 ranges: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16.
-                                 * Fails validation for the IPv6 addresses starting with FD or FC.
-                                 */
-                                throw new NotImplementedException();
-                            }
-
-                            if ((flags & (int)FilterFlag.NO_RES_RANGE) == (int)FilterFlag.NO_RES_RANGE)
-                            {
-                                /*
-                                 * Fails validation for the following reserved IPv4 ranges: 0.0.0.0/8, 169.254.0.0/16, 127.0.0.0/8 and 240.0.0.0/4.
-                                 * Fails validation for the following reserved IPv6 ranges: ::1/128, ::/128, ::ffff:0:0/96 and fe80::/10.
-                                 * 
-                                 * These are the ranges that are marked as Reserved-By-Protocol in RFC 6890.
-                                 */
-                                throw new NotImplementedException();
-                            }
-                        }
-
-                        return addr.ToString();
-                    }
-                    else
-                    {
-                        return @default;
-                    }
+                    var ip = variable.ToString(ctx);
+                    return ValidateIp(ip, (FilterFlag)flags) ? (PhpValue)ip : @default;
 
                 case (int)FilterValidate.INT:
                     {
@@ -958,7 +983,7 @@ namespace Pchp.Library
         /// <returns>Returns the filtered data, or <c>false</c> if the filter fails.</returns>
         public static PhpValue filter_var(Context ctx, PhpValue variable, int filter = FILTER_DEFAULT, PhpValue options = default)
         {
-            var @default = PhpValue.False; // a default value
+            PhpValue? @default = null;
             PhpArray? options_arr;
             long flags = 0;
             
@@ -1001,7 +1026,9 @@ namespace Pchp.Library
                 options_arr = null;
             }
 
-            var result = filter_var_core(ctx, variable, filter, flags, options, @default);
+            var failure = @default ?? (filter == FILTER_VALIDATE_IP && (flags & FILTER_NULL_ON_FAILURE) != 0
+                ? PhpValue.Null : PhpValue.False);
+            var result = filter_var_core(ctx, variable, filter, flags, options, failure);
 
             //
             if ((flags & FILTER_FORCE_ARRAY) != 0)
