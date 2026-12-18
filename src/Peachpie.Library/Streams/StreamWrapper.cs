@@ -390,15 +390,7 @@ namespace Pchp.Library.Streams
         /// <param name="wrapper">An instance of the corresponding StreamWrapper descendant.</param>
         /// <returns>True if succeeds, false if the scheme is already registered.</returns>
         public static bool RegisterSystemWrapper(StreamWrapper wrapper)
-        {
-            if (Context.GetGlobalStreamWrapper(wrapper.Scheme) == null)
-            {
-                Context.RegisterGlobalStreamWrapper(new Lazy<Context.IStreamWrapper, string>(() => wrapper, wrapper.Scheme));
-                return true;
-            }
-
-            return false;
-        }
+            => Context.TryRegisterGlobalStreamWrapper(wrapper.Scheme, wrapper, out _);
 
         /// <summary>
         /// Checks if a wrapper is already registered for the given scheme.
@@ -490,27 +482,27 @@ namespace Pchp.Library.Streams
                 scheme = FileStreamWrapper.scheme;
             }
 
-            // First search the system wrappers (always at least an empty Hashtable)
+            // First search the system wrappers.
             var wrapper = (StreamWrapper)Context.GetGlobalStreamWrapper(scheme);
             if (wrapper == null)
             {
 
-                // Then look if the wrapper is implemented but not instantiated
-                switch (scheme)
+                // Another request may install the same built-in after our lookup.
+                // Always use the instance selected by the global registry.
+                StreamWrapper candidate = scheme switch
                 {
-                    case FileStreamWrapper.scheme:
-                        RegisterSystemWrapper(wrapper = new FileStreamWrapper());
-                        break;
-                    case HttpStreamWrapper.scheme:
-                    case HttpStreamWrapper.schemes:
-                        RegisterSystemWrapper(wrapper = new HttpStreamWrapper(scheme));
-                        break;
-                    case InputOutputStreamWrapper.scheme:
-                        RegisterSystemWrapper(wrapper = new InputOutputStreamWrapper());
-                        break;
+                    FileStreamWrapper.scheme => new FileStreamWrapper(),
+                    HttpStreamWrapper.scheme or HttpStreamWrapper.schemes => new HttpStreamWrapper(scheme),
+                    InputOutputStreamWrapper.scheme => new InputOutputStreamWrapper(),
+                    _ => null,
+                };
+                if (candidate != null)
+                {
+                    Context.TryRegisterGlobalStreamWrapper(scheme, candidate, out var registered);
+                    return (StreamWrapper)registered;
                 }
 
-                if (wrapper == null && ctx != null)
+                if (ctx != null)
                 {
                     // Next search the user wrappers (if present)
                     var data = ContextData.GetData(ctx);
