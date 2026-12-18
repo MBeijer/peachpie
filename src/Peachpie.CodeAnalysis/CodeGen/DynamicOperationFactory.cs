@@ -505,6 +505,24 @@ namespace Pchp.CodeAnalysis.CodeGen
         public CallSiteData StartCallSite(string fldname) => new CallSiteData(this, fldname);
 
         /// <summary>
+        /// The DLR's generic update delegates cannot return stack-only spans.
+        /// Return the backing value and let the caller emit the span conversion.
+        /// Use the same type for the binder and the call site delegate.
+        /// </summary>
+        internal TypeSymbol GetCallSiteResultType(TypeSymbol target)
+        {
+            if (target.IsReadOnlySpan())
+            {
+                var element = ((NamedTypeSymbol)target).TypeArguments[0];
+                return element.SpecialType == SpecialType.System_Char
+                    ? _cg.CoreTypes.String.Symbol
+                    : ArrayTypeSymbol.CreateSZArray(_compilation.SourceAssembly, element);
+            }
+
+            return target ?? _cg.CoreTypes.PhpValue.Symbol;
+        }
+
+        /// <summary>
         /// Static constructor IL builder for dynamic sites in current context.
         /// </summary>
         public ILBuilder CctorBuilder => _cg.Module.GetStaticCtorBuilder(_container);

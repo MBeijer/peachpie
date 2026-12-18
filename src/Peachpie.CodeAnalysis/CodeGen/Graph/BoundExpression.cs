@@ -3026,7 +3026,7 @@ namespace Pchp.CodeAnalysis.Semantics
                     ? this.Access.IsReadRef ? cg.CoreTypes.PhpAlias.Symbol
                     : this.Access.EnsureArray ? cg.CoreTypes.IPhpArray.Symbol
                     : this.Access.EnsureObject ? cg.CoreTypes.Object.Symbol
-                    : (this.Access.TargetType ?? cg.CoreTypes.PhpValue.Symbol)
+                    : cg.Factory.GetCallSiteResultType(this.Access.TargetType)
                 : cg.CoreTypes.Void.Symbol;
 
             // Target()
