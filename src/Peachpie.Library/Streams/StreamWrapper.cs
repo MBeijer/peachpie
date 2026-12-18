@@ -584,11 +584,17 @@ namespace Pchp.Library.Streams
             }
 
             // Open the native stream
-            FileStream stream;
+            Stream stream;
             try
             {
                 // stream = File.Open(path, fileMode, fileAccess, FileShare.ReadWrite);
                 stream = new FileStream(path, fileMode, fileAccess, FileShare.ReadWrite | FileShare.Delete);
+            }
+            catch (IOException e) when ((e is FileNotFoundException || e is DirectoryNotFoundException) &&
+                fileMode == FileMode.Open && fileAccess == FileAccess.Read &&
+                Context.TryResolveScript(ctx.RootPath, path).OpenRead() is Stream contents)
+            {
+                stream = contents;
             }
             catch (FileNotFoundException)
             {
@@ -970,7 +976,8 @@ namespace Pchp.Library.Streams
                 // TODO: get file time from [ScriptAttribute.LastModifiedTime]
 
                 return new StatStruct(
-                    st_mode: FileModeFlags.File | FileModeFlags.Read // CONSIDER: signalize the READ access?
+                    st_mode: FileModeFlags.File | FileModeFlags.Read,
+                    st_size: script.FileSize
                 );
             }
 

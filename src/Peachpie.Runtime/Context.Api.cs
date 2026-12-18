@@ -242,6 +242,13 @@ namespace Pchp.Core
         public static void DeclareScript(string relpath, MainDelegate main) => ScriptsMap.DeclareScript(relpath, main);
 
         /// <summary>
+        /// Declares a delegate script with a read-only file representation for file APIs.
+        /// The bytes are copied at registration and are never evaluated as code.
+        /// </summary>
+        public static void DeclareScript(string relpath, MainDelegate main, ReadOnlySpan<byte> contents) =>
+            ScriptsMap.DeclareScript(relpath, main, contents.ToArray());
+
+        /// <summary>
         /// Tries to resolve compiled script according to given path.
         /// </summary>
         public static ScriptInfo TryResolveScript(string root, string path) => ScriptsMap.ResolveInclude(path, root, include_path: null, working_dir: root, script_dir: null);

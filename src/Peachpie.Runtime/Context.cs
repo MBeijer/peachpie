@@ -247,7 +247,7 @@ namespace Pchp.Core
                         var sattr = ReflectionUtils.GetScriptAttribute(t);
                         if (sattr != null && sattr.Path != null && t.GetCustomAttribute<PharAttribute>() == null)
                         {
-                            var info = ScriptsMap.DeclareScript(sattr.Path, ScriptInfo.CreateMain(t));
+                            var info = ScriptsMap.DeclareScript(sattr.Path, t);
 
                             if (sattr.IsAutoloaded)
                             {

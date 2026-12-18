@@ -75,6 +75,13 @@ namespace Pchp.Core
             /// Emtry method (main method) of the script.
             /// </summary>
             readonly MainDelegate MainMethod;
+            readonly byte[] _contents;
+
+            /// <summary>Size in bytes of the optional file representation.</summary>
+            public int FileSize => _contents?.Length ?? 0;
+
+            /// <summary>Opens the registered file representation, or returns null when none was provided.</summary>
+            public Stream OpenRead() => _contents == null ? null : new MemoryStream(_contents, writable: false);
 
             /// <summary>
             /// Gets the type containing the <see cref="MainMethod"/>.
@@ -120,11 +127,12 @@ namespace Pchp.Core
             {
             }
 
-            internal ScriptInfo(int index, string path, MainDelegate method)
+            internal ScriptInfo(int index, string path, MainDelegate method, byte[] contents = null)
             {
                 Index = index;
                 Path = path;
                 MainMethod = method;
+                _contents = contents;
             }
         }
 
@@ -274,7 +282,7 @@ namespace Pchp.Core
                 return index;
             }
 
-            static ScriptInfo DeclareScript(string path, Type script)
+            public static ScriptInfo DeclareScript(string path, Type script)
             {
                 int index = EnsureScriptIndex(ref path);
                 var info = new ScriptInfo(index, path, script);
@@ -282,7 +290,7 @@ namespace Pchp.Core
                 return info;
             }
 
-            public static ScriptInfo DeclareScript(string path, MainDelegate main)
+            public static ScriptInfo DeclareScript(string path, MainDelegate main, byte[] contents = null)
             {
                 if (main == null) throw new ArgumentNullException(nameof(main));
                 int index = EnsureScriptIndex(ref path);
@@ -292,7 +300,7 @@ namespace Pchp.Core
                     // Mark entry before calling user code so recursive include_once also works.
                     ElasticBitArray.SetTrue(ref ctx._scripts._included, index);
                     return main(ctx, locals, instance, self);
-                });
+                }, contents);
                 DeclareScript(info);
                 return info;
             }
