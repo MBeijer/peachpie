@@ -4938,161 +4938,48 @@ namespace Pchp.Library
         /// </summary>
         public const int STR_PAD_BOTH = (int)PaddingType.Both;
 
-        /// <summary>
-        /// Pads a string to certain length with another string.
-        /// </summary>
-        /// <param name="str">The string to pad.</param>
-        /// <param name="totalWidth">Desired length of the returned string.</param>
-        /// <param name="paddingString">The string to use as the pad.</param>
-        /// <param name="paddingType">Specifies whether the padding should be done on the left, on the right,
-        /// or on both sides of <paramref name="str"/>.</param>
-        /// <returns><paramref name="str"/> padded with <paramref name="paddingString"/>.</returns>
-        /// <exception cref="PhpException">Thrown if <paramref name="paddingType"/> is invalid or <paramref name="paddingString"/> is null or empty.</exception>
+        // Preserve the signature used by previously compiled assemblies.
+        [PhpHidden]
         public static string str_pad(string str, int totalWidth, string paddingString = " ", PaddingType paddingType = PaddingType.Right)
+            => Encoding.UTF8.GetString(PadBytes(Encoding.UTF8.GetBytes(str), totalWidth, Encoding.UTF8.GetBytes(paddingString), paddingType));
+
+        /// <summary>Pad a PHP string to a byte length without decoding binary data.</summary>
+        public static PhpString str_pad(Context ctx, PhpString str, int totalWidth, PhpString paddingString = default, PaddingType paddingType = PaddingType.Right)
         {
-            //PhpBytes binstr = str as PhpBytes;
-            //if (str is PhpBytes)
-            //{
-            //    PhpBytes binPaddingString = Core.Convert.ObjectToPhpBytes(paddingString);
+            var padding = paddingString.IsDefault ? " "u8 : paddingString.ToBytes(ctx);
+            return new PhpString(PadBytes(str.ToBytes(ctx), totalWidth, padding, paddingType));
+        }
 
-            //    if (binPaddingString == null || binPaddingString.Length == 0)
-            //    {
-            //        PhpException.InvalidArgument("paddingString", LibResources.GetString("arg_null_or_empty"));
-            //        return null;
-            //    }
-            //    if (binstr == null) binstr = PhpBytes.Empty;
+        static byte[] PadBytes(byte[] input, int totalWidth, ReadOnlySpan<byte> padding, PaddingType paddingType)
+        {
+            if (totalWidth <= input.Length) return input;
+            if (padding.IsEmpty)
+                throw new Spl.ValueError("str_pad(): Argument #3 ($pad_string) must be a non-empty string");
+            if (paddingType is not (PaddingType.Left or PaddingType.Right or PaddingType.Both))
+                throw new Spl.ValueError("str_pad(): Argument #4 ($pad_type) must be STR_PAD_LEFT, STR_PAD_RIGHT, or STR_PAD_BOTH");
+            int extra = totalWidth - input.Length;
+            int left = paddingType == PaddingType.Both ? extra / 2 : paddingType == PaddingType.Left ? extra : 0;
+            var result = new byte[totalWidth];
+            Fill(result.AsSpan(0, left), padding);
+            input.CopyTo(result, left);
+            Fill(result.AsSpan(left + input.Length), padding);
+            return result;
 
-            //    int length = binstr.Length;
-            //    if (totalWidth <= length) return binstr;
-
-            //    int pad = totalWidth - length, padLeft = 0, padRight = 0;
-
-            //    switch (paddingType)
-            //    {
-            //        case PaddingType.Left: padLeft = pad; break;
-            //        case PaddingType.Right: padRight = pad; break;
-
-            //        case PaddingType.Both:
-            //            padLeft = pad / 2;
-            //            padRight = pad - padLeft;
-            //            break;
-
-            //        default:
-            //            PhpException.InvalidArgument("paddingType");
-            //            break;
-            //    }
-
-            //    // if paddingString has length 1, use String.PadLeft and String.PadRight
-            //    int padStrLength = binPaddingString.Length;
-
-            //    // else build the resulting string manually
-            //    byte[] result = new byte[totalWidth];
-
-            //    int position = 0;
-
-            //    // pad left
-            //    while (padLeft > padStrLength)
-            //    {
-            //        Buffer.BlockCopy(binPaddingString.ReadonlyData, 0, result, position, padStrLength);
-            //        padLeft -= padStrLength;
-            //        position += padStrLength;
-            //    }
-
-            //    if (padLeft > 0)
-            //    {
-            //        Buffer.BlockCopy(binPaddingString.ReadonlyData, 0, result, position, padLeft);
-            //        position += padLeft;
-            //    }
-
-            //    Buffer.BlockCopy(binstr.ReadonlyData, 0, result, position, binstr.Length);
-            //    position += binstr.Length;
-
-            //    // pad right
-            //    while (padRight > padStrLength)
-            //    {
-            //        Buffer.BlockCopy(binPaddingString.ReadonlyData, 0, result, position, padStrLength);
-            //        padRight -= padStrLength;
-            //        position += padStrLength;
-            //    }
-
-            //    if (padRight > 0)
-            //    {
-            //        Buffer.BlockCopy(binPaddingString.ReadonlyData, 0, result, position, padRight);
-            //        position += padRight;
-            //    }
-
-            //    return new PhpBytes(result);
-            //}
-
-            var unistr = str; // Core.Convert.ObjectToString(str);
-            if (unistr != null)
+            static void Fill(Span<byte> destination, ReadOnlySpan<byte> pattern)
             {
-                string uniPaddingString = paddingString; // Core.Convert.ObjectToString(paddingString);
-
-                if (string.IsNullOrEmpty(uniPaddingString))
+                if (pattern.Length == 1)
                 {
-                    //PhpException.InvalidArgument("paddingString", LibResources.GetString("arg_null_or_empty"));
-                    //return null;
-                    throw new ArgumentException();
+                    destination.Fill(pattern[0]);
+                    return;
                 }
 
-                int length = unistr.Length;
-                if (totalWidth <= length) return unistr;
-
-                int pad = totalWidth - length, padLeft = 0, padRight = 0;
-
-                switch (paddingType)
+                while (!destination.IsEmpty)
                 {
-                    case PaddingType.Left: padLeft = pad; break;
-                    case PaddingType.Right: padRight = pad; break;
-
-                    case PaddingType.Both:
-                        padLeft = pad / 2;
-                        padRight = pad - padLeft;
-                        break;
-
-                    default:
-                        //PhpException.InvalidArgument("paddingType");
-                        //break;
-                        throw new ArgumentException();
+                    int count = Math.Min(destination.Length, pattern.Length);
+                    pattern.Slice(0, count).CopyTo(destination);
+                    destination = destination.Slice(count);
                 }
-
-                // if paddingString has length 1, use String.PadLeft and String.PadRight
-                int padStrLength = uniPaddingString.Length;
-                if (padStrLength == 1)
-                {
-                    char c = uniPaddingString[0];
-                    if (padLeft > 0) unistr = unistr.PadLeft(length + padLeft, c);
-                    if (padRight > 0) unistr = unistr.PadRight(totalWidth, c);
-
-                    return unistr;
-                }
-
-                // else build the resulting string manually
-                StringBuilder result = ObjectPools.GetStringBuilder();
-
-                // pad left
-                while (padLeft > padStrLength)
-                {
-                    result.Append(uniPaddingString);
-                    padLeft -= padStrLength;
-                }
-                if (padLeft > 0) result.Append(uniPaddingString.Substring(0, padLeft));
-
-                result.Append(unistr);
-
-                // pad right
-                while (padRight > padStrLength)
-                {
-                    result.Append(uniPaddingString);
-                    padRight -= padStrLength;
-                }
-                if (padRight > 0) result.Append(uniPaddingString.Substring(0, padRight));
-
-                return ObjectPools.GetStringAndReturn(result);
             }
-
-            return null;
         }
 
         #endregion
