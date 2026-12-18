@@ -10,6 +10,17 @@ namespace Peachpie.Runtime.Tests
     public class PhpStringTest
     {
         [TestMethod]
+        public void SubstringKeepsPhpIntegerRange()
+        {
+            PhpString value = "abcdef";
+            Assert.AreEqual("bcdef", Pchp.Library.Strings.substr(value, 1, long.MaxValue).ToString());
+            Assert.AreEqual("ef", Pchp.Library.Strings.substr(value, -2, 1L << 32).ToString());
+            Assert.AreEqual("abcde", Pchp.Library.Strings.substr(value, long.MinValue, -1).ToString());
+            Assert.AreEqual("", Pchp.Library.Strings.substr(value, 0, long.MinValue).ToString());
+            Assert.AreEqual("", Pchp.Library.Strings.substr(value, long.MaxValue).ToString());
+        }
+
+        [TestMethod]
         public void Substring()
         {
             //

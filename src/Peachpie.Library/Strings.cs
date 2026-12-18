@@ -1040,19 +1040,26 @@ namespace Pchp.Library
         /// See <see cref="PhpMath.AbsolutizeRange"/> for details about <paramref name="offset"/> and <paramref name="length"/>.
         /// </remarks>
         [return: CastToFalse]
-        public static PhpString substr(PhpString str, int offset, int? length = default)
+        public static PhpString substr(PhpString str, long offset, long? length = default)
         {
-            var ilength = length.HasValue ? length.Value : int.MaxValue;
+            // PHP offsets and lengths are 64-bit. Narrow only after bounding the
+            // range, otherwise long.MaxValue turns into a negative end offset.
+            int start = (int)Math.Clamp(offset, int.MinValue, int.MaxValue);
+            int count = (int)Math.Clamp(length ?? long.MaxValue, int.MinValue, int.MaxValue);
 
-            if (PhpMath.AbsolutizeRange(ref offset, ref ilength, str.Length))
+            if (PhpMath.AbsolutizeRange(ref start, ref count, str.Length))
             {
-                return str.Substring(offset, ilength);
+                return str.Substring(start, count);
             }
             else
             {
                 return default; // FALSE
             }
         }
+
+        // Keep the entry point referenced by previously compiled assemblies.
+        [PhpHidden]
+        public static PhpString substr(PhpString str, int offset, int? length) => substr(str, (long)offset, length);
 
         /// <summary>
         /// Repeats a string.
