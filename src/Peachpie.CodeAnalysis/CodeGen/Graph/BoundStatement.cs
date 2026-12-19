@@ -88,7 +88,18 @@ namespace Pchp.CodeAnalysis.Semantics
             }
             else
             {
-                cg.EmitConvert(this.Returned, rtype);
+                if (rtype.SpecialType == SpecialType.System_Object &&
+                    (cg.Routine.SyntaxReturnType == null || cg.Routine.SyntaxReturnType is Devsense.PHP.Syntax.Ast.MultipleTypeRef))
+                {
+                    // A union is exposed as its underlying CLR value, including boxed scalars.
+                    cg.EmitConvertToPhpValue(this.Returned);
+                    cg.EmitPhpValueAddr();
+                    cg.EmitCall(ILOpCode.Call, cg.CoreMethods.PhpValue.ToClrValue);
+                }
+                else
+                {
+                    cg.EmitConvert(this.Returned, rtype);
+                }
 
                 // TODO: check for null, if return type is not nullable
                 if (cg.Routine.SyntaxReturnType != null && !cg.Routine.ReturnsNull)

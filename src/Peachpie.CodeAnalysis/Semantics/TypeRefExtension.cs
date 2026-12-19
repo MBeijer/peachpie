@@ -17,7 +17,7 @@ namespace Peachpie.CodeAnalysis.Semantics
         {
             NullableTypeRef _ => true,
             PrimitiveTypeRef pt => pt.PrimitiveTypeName == PrimitiveTypeRef.PrimitiveType.@null,
-            MultipleTypeRef m => m.MultipleTypes.LastOrDefault().IsNullable(),
+            MultipleTypeRef m => m.MultipleTypes.Any(t => t.IsNullClass() || t.IsNullable()),
             _ => false,
         };
 

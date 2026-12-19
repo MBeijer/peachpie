@@ -40,11 +40,7 @@ namespace Pchp.Core.Dynamic
             // from Nullable<T>
             if (arg.Type.IsNullable_T(out var T))
             {
-                // Template: arg.HasValue ? arg.Value : NULL
-                return Expression.Condition(
-                    test: Expression.Property(arg, "HasValue"),
-                    ifTrue: Bind(Expression.Call(arg, arg.Type.GetMethod("GetValueOrDefault", Array.Empty<Type>())), target, ctx),
-                    ifFalse: Bind(Expression.Field(null, Cache.Properties.PhpValue_Null), target, ctx));
+                return BindNullableResult(arg, value => Bind(value, target, ctx));
             }
 
             // from (object)null
@@ -246,6 +242,18 @@ namespace Pchp.Core.Dynamic
                 Expression.Property(arg, Cache.Properties.PhpValue_IsFalse));
         }
 
+        // The expression can be a method call with side effects. Evaluate it exactly once.
+        private static Expression BindNullableResult(Expression expression, Func<Expression, Expression> convert)
+        {
+            var result = Expression.Variable(expression.Type);
+            return Expression.Block(new[] { result },
+                Expression.Assign(result, expression),
+                Expression.Condition(
+                    Expression.Property(result, nameof(Nullable<int>.HasValue)),
+                    convert(Expression.Call(result, nameof(Nullable<int>.GetValueOrDefault), null)),
+                    convert(Expression.Field(null, Cache.Properties.PhpValue_Null))));
+        }
+
         static Expression BindToNullable(Expression arg, Type target, Type nullable_t, Expression ctx)
         {
             Debug.Assert(target.IsNullable_T(out var tmp_t) && nullable_t == tmp_t);
@@ -274,7 +282,11 @@ namespace Pchp.Core.Dynamic
             // HasValue: !NULL && !FALSE
             Expression hasValueCheck = null;
 
-            if (nullable_t != typeof(bool))
+            if (nullable_t == typeof(bool) && arg.Type == typeof(PhpValue))
+            {
+                hasValueCheck = Expression.Not(Expression.Property(arg, Cache.Properties.PhpValue_IsNull));
+            }
+            else if (nullable_t != typeof(bool))
             {
                 if (arg.Type == typeof(bool))
                 {
@@ -603,11 +615,7 @@ namespace Pchp.Core.Dynamic
                 // from Nullable<T>
                 if (source.IsNullable_T(out var T))
                 {
-                    // Template: expr.HasValue ? expr.GetValueOrDefault() : NULL
-                    return Expression.Condition(
-                        test: Expression.Property(expr, "HasValue"),
-                        ifTrue: BindToValue(Expression.Call(expr, expr.Type.GetMethod("GetValueOrDefault", Array.Empty<Type>()))),
-                        ifFalse: Expression.Field(null, Cache.Properties.PhpValue_Null));
+                    return BindNullableResult(expr, BindToValue);
                 }
 
                 // Template: PhpValue.FromStruct<T>( expr )

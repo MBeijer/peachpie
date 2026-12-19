@@ -915,6 +915,13 @@ namespace Pchp.Core
         /// Gets underlaying value or object as <see cref="System.Object"/>.
         /// </summary>
         public object ToClr()
+            => ToClr(preserveBinary: false);
+
+        /// <summary>Boxes a PHP return value without decoding binary strings.</summary>
+        public object ToClrValue()
+            => ToClr(preserveBinary: true);
+
+        private object ToClr(bool preserveBinary)
         {
             switch (TypeCode)
             {
@@ -925,8 +932,10 @@ namespace Pchp.Core
                 case PhpTypeCode.PhpArray:
                 case PhpTypeCode.String:
                 case PhpTypeCode.Object: return Object is IStructBox box ? box.BoxedValue : Object;
-                case PhpTypeCode.MutableString: return MutableStringBlob.ToString();
-                case PhpTypeCode.Alias: return Alias.Value.ToClr();
+                case PhpTypeCode.MutableString:
+                    if (preserveBinary && MutableStringBlob.ContainsBinaryData) return MutableString;
+                    return MutableStringBlob.ToString();
+                case PhpTypeCode.Alias: return Alias.Value.ToClr(preserveBinary);
                 default:
                     throw InvalidTypeCodeException();
             }

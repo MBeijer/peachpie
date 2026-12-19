@@ -704,26 +704,19 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
 
         public override ITypeSymbol ResolveTypeSymbol(PhpCompilation compilation)
         {
-            var result = ResolveTypeSymbol(TypeRefs[0], compilation);
-
-            for (int i = 1; i < TypeRefs.Length; i++)
+            TypeSymbol result = null;
+            foreach (var tref in TypeRefs)
             {
-                var tref = TypeRefs[i];
-                if (tref is BoundPrimitiveTypeRef pt && pt.TypeCode == PhpTypeCode.Null)
+                if (tref is BoundPrimitiveTypeRef { TypeCode: PhpTypeCode.Null })
                 {
-                    Debug.Assert(IsNullable);
                     continue;
                 }
 
-                result = compilation.Merge(result, ResolveTypeSymbol(tref, compilation));
+                var type = ResolveTypeSymbol(tref, compilation);
+                result = result == null ? type : compilation.Merge(result, type);
             }
 
-            //if (IsNullable)
-            //{
-            //    result = compilation.MergeNull(result);
-            //}
-
-            return result;
+            return result ?? compilation.CoreTypes.Object.Symbol;
         }
 
         static TypeSymbol ResolveTypeSymbol(BoundTypeRef tref, PhpCompilation compilation)

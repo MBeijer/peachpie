@@ -31,6 +31,10 @@ namespace Pchp.CodeAnalysis.Symbols
                 (routine.OverriddenMethod == null && (routine.ContainingType.IsSealed || routine.IsSealed));
         }
 
+        /// <summary>Whether the method uses compiled PHP return conventions, including across assemblies.</summary>
+        internal static bool IsCompiledPhpRoutine(this MethodSymbol method) =>
+            method is SourceRoutineSymbol || method.ContainingType.IsPhpSourceFile() || method.ContainingType.IsPhpUserType();
+
         /// <summary>
         /// Constructs most appropriate CLR return type of given routine.
         /// The method handles returning by alias, PHP7 return type, PHPDoc @return tag and result of flow analysis.
@@ -72,15 +76,13 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
 
                 //
-                return compilation.GetTypeFromTypeRef(routine.SyntaxReturnType, routine.ContainingType as SourceTypeSymbol, phpLang: true);
+                return compilation.GetTypeFromTypeRef(routine.SyntaxReturnType, routine.ContainingType as SourceTypeSymbol, phpLang: true, forReturn: true);
             }
 
             // for non virtual methods:
             if (IsNotOverriding(routine))
             {
-                // /** @return */
-                // determine from code flow
-                return compilation.GetTypeFromTypeRef(routine.TypeRefContext, routine.ResultTypeMask);
+                return compilation.GetTypeFromTypeRef(routine.TypeRefContext, routine.ResultTypeMask, forReturn: true);
             }
             else
             {
@@ -126,6 +128,13 @@ namespace Pchp.CodeAnalysis.Symbols
                 else
                 {
                     t = m.ReturnType;
+                    if ((t.SpecialType == SpecialType.System_Object || (!m.IsStatic && t.IsNullableType())) &&
+                        m.IsCompiledPhpRoutine())
+                    {
+                        // PHP callers unpack boxed unions and nullable method results into PhpValue.
+                        // Preserve the conservative mask for instance calls under dynamic guards.
+                        return TypeRefMask.AnyType;
+                    }
                 }
             }
             else if (symbol is PropertySymbol)

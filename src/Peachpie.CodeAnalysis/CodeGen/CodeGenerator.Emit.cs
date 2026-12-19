@@ -2077,15 +2077,14 @@ namespace Pchp.CodeAnalysis.CodeGen
             {
                 if (method != null && method.CastToFalse)
                 {
-                    // casts to false and copy the value
-                    //if (stack.IsNullableType())
-                    //{
-                    //    // unpack Nullable<T>
-                    //    stack = EmitNullableCastToFalse(stack, access.IsReadValueCopy);
-                    //} else
-
-                    //
                     stack = EmitCastToFalse(stack, access.TargetType);
+                }
+                else if (method != null && (stack.IsObjectType() || stack.IsNullableType()) && method.IsCompiledPhpRoutine())
+                {
+                    // Reconstitute the PHP value before any PHP operators or reference access.
+                    stack = stack.IsObjectType()
+                        ? EmitCall(ILOpCode.Call, CoreMethods.PhpValue.FromClr_Object)
+                        : EmitNullableCastToNull(stack, false);
                 }
 
                 if (access.EnsureArray)

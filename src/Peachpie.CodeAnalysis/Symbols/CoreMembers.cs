@@ -555,6 +555,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 ToString_Context = ct.PhpValue.Method("ToString", ct.Context);
                 ToClass = ct.PhpValue.Method("ToClass");
                 ToClr = ct.PhpValue.Method("ToClr");
+                ToClrValue = ct.PhpValue.Method("ToClrValue");
 
                 Eq_PhpValue_PhpValue = ct.PhpValue.Operator(WellKnownMemberNames.EqualityOperatorName, ct.PhpValue, ct.PhpValue);
                 Eq_PhpValue_String = ct.PhpValue.Operator(WellKnownMemberNames.EqualityOperatorName, ct.PhpValue, ct.String);
@@ -598,7 +599,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             public readonly CoreMethod
-                ToString_Context, ToClass, ToArray, ToClr,
+                ToString_Context, ToClass, ToArray, ToClr, ToClrValue,
                 AsObject,
                 DeepCopy, GetValue,
                 Eq_PhpValue_PhpValue, Eq_PhpValue_String, Eq_String_PhpValue,

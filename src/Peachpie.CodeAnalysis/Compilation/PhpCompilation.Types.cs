@@ -15,6 +15,7 @@ using Roslyn.Utilities;
 using System.Collections.Immutable;
 using System.Threading;
 using AST = Devsense.PHP.Syntax.Ast;
+using Peachpie.CodeAnalysis.Semantics;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.Operations;
 using Pchp.CodeAnalysis.Errors;
@@ -207,7 +208,7 @@ namespace Pchp.CodeAnalysis
                 return CoreTypes.Object;
             }
 
-            if (type.IsValueType || type.IsOfType(CoreTypes.IPhpArray)) // TODO: remove IPhpArray and check for null in emitted code
+            if (type.IsValueType || (!asSystemNullable && type.IsOfType(CoreTypes.IPhpArray)))
             {
                 if (asSystemNullable)
                 {
@@ -298,8 +299,9 @@ namespace Pchp.CodeAnalysis
         /// Current type scope for better <paramref name="tref"/> resolution since <paramref name="tref"/> might be ambiguous</param>
         /// <param name="nullable">Whether the resulting type must be able to contain NULL. Default is <c>false</c>.</param>
         /// <param name="phpLang">PHP semantic - specifies how to treat <c>int</c> and <c>string</c> special types.</param>
+        /// <param name="forReturn">Use CLR return representations for nullable values and unions.</param>
         /// <returns>Resolved symbol.</returns>
-        internal TypeSymbol GetTypeFromTypeRef(AST.TypeRef tref, SourceTypeSymbol selfHint = null, bool nullable = false, bool phpLang = false)
+        internal TypeSymbol GetTypeFromTypeRef(AST.TypeRef tref, SourceTypeSymbol selfHint = null, bool nullable = false, bool phpLang = false, bool forReturn = false)
         {
             if (tref == null)
             {
@@ -310,10 +312,15 @@ namespace Pchp.CodeAnalysis
 
             var symbol = t.ResolveRuntimeType(this);
 
+            if (forReturn && tref is AST.MultipleTypeRef union &&
+                union.MultipleTypes.Count(item => !item.IsNullClass()) > 1)
+            {
+                return CoreTypes.Object;
+            }
+
             if (t.IsNullable || nullable)
             {
-                // TODO: asSystemNullable: true // to generate strongly typed function signatures
-                symbol = MergeNull(symbol, asSystemNullable: false);
+                symbol = MergeNull(symbol, asSystemNullable: forReturn);
             }
 
             return symbol;
@@ -681,7 +688,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Resolves <see cref="TypeSymbol"/> best fitting given type mask.
         /// </summary>
-        internal TypeSymbol GetTypeFromTypeRef(TypeRefContext typeCtx, TypeRefMask typeMask)
+        internal TypeSymbol GetTypeFromTypeRef(TypeRefContext typeCtx, TypeRefMask typeMask, bool forReturn = false)
         {
             if (typeMask.IsRef)
             {
@@ -739,7 +746,14 @@ namespace Pchp.CodeAnalysis
                     }
                 }
 
-                result = maybenull ? MergeNull(result, asSystemNullable: false) : result ?? CoreTypes.Void;
+                // Different PHP array shapes and both string representations can still
+                // have a single CLR type. Only box genuinely heterogeneous results.
+                if (forReturn && !typeMask.IsSingleType && (result == CoreTypes.PhpValue || result == CoreTypes.PhpNumber))
+                {
+                    return CoreTypes.Object;
+                }
+
+                result = maybenull ? MergeNull(result, asSystemNullable: forReturn) : result ?? CoreTypes.Void;
 
                 Debug.Assert(result.IsValidType());
 
