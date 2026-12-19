@@ -401,8 +401,9 @@ namespace Peachpie.NET.Sdk.Tools
                 }
             });
 
-            // non-windows?
-            if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+            // The NuGet SDK ships a portable compiler, including for Windows hosts.
+            if (compilerPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                Environment.OSVersion.Platform != PlatformID.Win32NT)
             {
                 pi.FileName = "dotnet";
                 pi.Arguments = $"\"{Path.ChangeExtension(compilerPath, ".dll")}\" {pi.Arguments}";

@@ -1,43 +1,30 @@
-The solution consists of a set of standard MSBuild 15.0 project files. The standard build procedure follows:
+# Building the .NET 11 fork
 
-## Prerequisites
+Use the `dev` branch, Git, Bash and the .NET 11 SDK selected by `global.json`.
+From the repository root, run the same build and runtime tests as Jenkins.
 
-- .NET 9.0 SDK
-- Visual Studio 2022 (Optional)
-
-## Command Line
-
-Build the solution or projects separately using the build command:
-
-```shell
-dotnet build
+```sh
+bash ci/packages.sh "$(bash ci/version.sh)"
 ```
 
-The build process outputs NuGet packages locally in `\.nugs\` directory. Packages are versioned with `1.2.0` version, `-dev` suffix.
+Start with an empty `artifacts/packages` directory or pass an empty output
+directory as the second argument. Test results are written alongside it in
+`tests/`. These commands leave packages on disk. For local builds with edits,
+use a distinct version such as `1.2.0-local.1` to avoid reusing a cached package.
 
-## Developing with Peachpie from sources
+## Publishing
 
-The PeachPie platform is distributed as NuGet packages (`Peachpie.*`). After building Peachpie from sources, all the packages are located in `\.nugs\` directory with the suffix `-dev` by default.
+Create a Jenkins Multibranch Pipeline for this fork with the root `Jenkinsfile`.
+The `master` agent label must provide Git, Bash, Docker and the Docker Pipeline
+plugin. Configure a secret text credential named `EEVULNET_NUGET_TOKEN` for
+the private NuGet feed. Restrict publish credentials to trusted jobs.
 
-In order to use your development packages, after a successful build run the helper script `.\update-cache.ps1`. It copies packages from `/.nugs` to your local NuGet packages cache.
-   
-```shell
-PS \build\> .\update-cache.ps1
-```
+Only successful `dev` builds outside pull requests and tags publish. The version
+uses the prefix from `Directory.Build.props`, the Git commit timestamp and the
+first 12 digits of the commit hash. Rebuilding the same commit produces the
+same version. Jenkins archives `package-version.txt`, packages and test results.
+Run this job before publishing a WordPress SDK revision that pins this commit.
 
-Reference the development packages by your projects, i.e.
-```xml
-<Project Sdk="Peachpie.NET.Sdk/1.2.0-dev">
-```
-or
-```xml
-<PackageReference Include="Peachpie.Library.PDO.MySql" Version="1.2.0-dev" />
-```
-or when using `global.json` to specify Sdks versions:
-```json
-{
-    "msbuild-sdks": {
-        "Peachpie.NET.Sdk": "1.2.0-dev"
-    }
-}
-```
+See [installing from the private feed](../README.md#install-this-fork) to use the packages.
+The graphics library currently pulls in ImageSharp with NuGet audit warnings.
+Review them before enabling graphics in a deployment.

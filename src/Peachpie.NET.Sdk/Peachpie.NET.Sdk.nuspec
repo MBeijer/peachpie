@@ -6,13 +6,13 @@
     <title>Peachpie.NET.Sdk</title>
     <owners>peachpie</owners>
     <authors>peachpie,jmisek</authors>
-    <projectUrl>https://github.com/peachpiecompiler/peachpie</projectUrl>
+    <projectUrl>https://github.com/MBeijer/peachpie</projectUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>$description$</description>
     <summary></summary>
     <tags>php,compile-php,peachpie,sdk</tags>
     <dependencies>
-      <group targetFramework="net6.0">
+      <group targetFramework="net11.0">
         <dependency id="Peachpie.App" version="$version$" exclude="Build,Analyzers" />
       </group>
     </dependencies>

@@ -11,12 +11,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="HtmlAgilityPack" Version="1.11.61" />
+    <PackageReference Include="System.Security.Permissions" Version="11.0.1" />
     <PackageReference Include="Mvp.Xml.NetStandard" Version="1.1.1" />
-    <PackageReference Include="System.Xml.ReaderWriter" Version="4.3.0" />
-    <PackageReference Include="System.Xml.XmlDocument" Version="4.3.0" />
-    <PackageReference Include="System.Xml.XPath" Version="4.3.0" />
     <PackageReference Include="System.Xml.XPath.XmlDocument" Version="4.3.0" />
-	<PackageReference Include="System.Security.Cryptography.Xml" Version="4.7.1" />
+	<PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <_TargetFramework>netstandard2.0</_TargetFramework>
-    <_CompilerFramework>net6.0</_CompilerFramework>
+    <_TargetFramework>net11.0</_TargetFramework>
+    <_CompilerFramework>$(_TargetFramework)</_CompilerFramework>
     <TargetFrameworks>$(_TargetFramework)</TargetFrameworks>
     <AssemblyName>Peachpie.NET.Sdk</AssemblyName>
 
@@ -90,8 +90,7 @@
 
   <ItemGroup>
     <!--ProjectReference Include="$(CompilerProjectPath)" /-->
-    <PackageReference Include="System.IO.FileSystem.Primitives" Version="4.3.0" />
-    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.13.9" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.13.1" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <Target Name="PublishAll">
@@ -99,7 +98,7 @@
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="publish" Properties="GeneratePackageOnBuild=false;Version=$(Version);TargetFramework=$(_TargetFramework);" />
   </Target>
 
-  <Target Name="SetPackageDependencies" BeforeTargets="GenerateNuspec" DependsOnTargets="PublishAll">
+  <Target Name="SetPackageDependencies" BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec">
     <PropertyGroup>
       <NuspecProperties>$(NuspecProperties);id=$(PackageId)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);packToolsDir=$(PackToolsDir)</NuspecProperties>
@@ -109,7 +108,7 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="WritePeachpieVersionProps" BeforeTargets="GenerateNuspec">
+  <Target Name="WritePeachpieVersionProps" BeforeTargets="GenerateNuspec" DependsOnTargets="PublishAll">
     <ItemGroup>
       <_PropsLine Include="&lt;Project xmlns=&quot;http://schemas.microsoft.com/developer/msbuild/2003&quot;&gt;" />
       <_PropsLine Include="&lt;PropertyGroup&gt;" />

@@ -4,8 +4,9 @@
 
     <!-- version -->
     <Version Condition=" '$(APPVEYOR_BUILD_VERSION)'!='' ">$(APPVEYOR_BUILD_VERSION)</Version>
+    <Version Condition=" '$(PeachpieForkVersion)'!='' ">$(PeachpieForkVersion)</Version>
     <Version Condition=" '$(Version)'=='' ">1.2.0-dev</Version>
-    <TargetFrameworks>net6.0</TargetFrameworks>
+    <TargetFrameworks>net11.0</TargetFrameworks>
     <DebugType>portable</DebugType>
     <PackageVersion>$(Version)</PackageVersion>
     <AccelerateBuildsInVisualStudio>true</AccelerateBuildsInVisualStudio>
@@ -42,7 +43,7 @@
   <PropertyGroup>
     
     <PeachpieLibraryRegularExpressionsVersion>1.7.1</PeachpieLibraryRegularExpressionsVersion>
-    <MySqlConnectorVersion>2.0.0</MySqlConnectorVersion>
+    <MySqlConnectorVersion>3.0.0</MySqlConnectorVersion>
     <ParserVersion>8.6.19430</ParserVersion>
     <PeachpieMicrosoftCodeAnalysisVersion>3.7.4</PeachpieMicrosoftCodeAnalysisVersion>
     
@@ -51,8 +52,8 @@
   <!-- package -->
   <PropertyGroup>
     <RepositoryType>git</RepositoryType>
-    <RepositoryUrl>https://github.com/peachpiecompiler/peachpie</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/peachpiecompiler/peachpie</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/MBeijer/peachpie</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/MBeijer/peachpie</PackageProjectUrl>
     <PackageOutputPath Condition=" '$(PackageOutputPath)'=='' ">$(MSBuildThisFileDirectory).nugs</PackageOutputPath>
     <PackageIconUrl>https://github.com/peachpiecompiler/peachpie/raw/master/docs/logos/round-orange-196x196.png</PackageIconUrl>
     <Authors>iolevel,peachpiecompiler</Authors>

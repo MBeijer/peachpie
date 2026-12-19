@@ -9,8 +9,7 @@
 <h3 align="center">The open-source PHP compiler to .NET</h3>
 
 <p align="center">
-  <a href="https://github.com/peachpiecompiler/peachpie/actions/workflows/dotnet.yml"><img src="https://github.com/peachpiecompiler/peachpie/actions/workflows/dotnet.yml/badge.svg" alt="GitHub Actions build status"></a>
-  <a href="https://www.nuget.org/packages/Peachpie.NET.Sdk/"><img src="https://img.shields.io/nuget/v/Peachpie.NET.Sdk?label=Peachpie.NET.Sdk" alt="Peachpie.NET.Sdk on NuGet"></a>
+  <a href="https://github.com/MBeijer/peachpie/actions/workflows/dotnet.yml"><img src="https://github.com/MBeijer/peachpie/actions/workflows/dotnet.yml/badge.svg" alt="GitHub Actions build status"></a>
   <a href="https://discord.com/invite/SAs8VP2XqP"><img src="https://img.shields.io/badge/chat-discord-purple.svg" alt="Discord"></a>
   <a href="https://docs.peachpie.io"><img src="https://img.shields.io/badge/docs-peachpie.io-green.svg" alt="Documentation"></a>
   <a href="https://www.peachpie.io"><img src="https://img.shields.io/badge/www-peachpie.io-orange.svg" alt="peachpie.io"></a>
@@ -21,49 +20,30 @@
 
 PeachPie compiles PHP into .NET assemblies and runs them on the .NET runtime. It is a member project of the [.NET Foundation](https://dotnetfoundation.org/).
 
-The current public release is [v1.1.13](https://github.com/peachpiecompiler/peachpie/releases/tag/v1.1.13) ([`Peachpie.NET.Sdk` 1.1.13](https://www.nuget.org/packages/Peachpie.NET.Sdk/1.1.13) on NuGet). Continuous integration for this repository is [GitHub Actions](https://github.com/peachpiecompiler/peachpie/actions/workflows/dotnet.yml) (`.github/workflows/dotnet.yml` on `ubuntu-latest`, using the .NET 6 and .NET 9 SDKs).
+## Install this fork
 
-## Quick start
+1. Install the .NET 11 SDK. Copy [NuGet.Config.example](docs/NuGet.Config.example) to your application's root as `NuGet.Config`, or merge its sources and mappings into your configuration. It routes the fork's packages to PreagonalNET and keeps upstream-only dependencies on nuget.org. If access requires authentication, configure read credentials in your user NuGet settings.
+2. Get the exact prerelease version from the successful `dev` Jenkins build's `package-version.txt`. From the corresponding Git checkout, `bash ci/version.sh` prints the same version.
+3. Replace `FORK_VERSION` in your application's `global.json` below. Use this same version for any explicit fork package references, such as `Peachpie.App` in a C# host. Remove old inline SDK versions from project files that use this central pin.
 
-These steps use the public 1.1.13 packages. The first build downloads them, so allow a minute.
-
-### Prerequisites
-
-- A [.NET SDK](https://dotnet.microsoft.com/download). The commands below were run with the .NET 8 SDK.
-- The [.NET 6 runtime](https://dotnet.microsoft.com/download/dotnet/6.0). `Peachpie.NET.Sdk` 1.1.13 ships `Peachpie.CodeAnalysis` as a `net6.0` application whose runtime config asks for `Microsoft.NETCore.App` 6.0.0. It runs on a .NET 6 runtime. A machine with only the .NET 8 SDK stops on that compiler and reports the missing 6.0.0 framework.
-
-### Project template
-
-[`Peachpie.Templates` 1.0.33](https://www.nuget.org/packages/Peachpie.Templates/1.0.33) is the template package published with SDK 1.1.13.
-
-```shell
-dotnet new install Peachpie.Templates::1.0.33
-mkdir HelloTpl && cd HelloTpl
-dotnet new console -lang PHP
-dotnet run
+```json
+{
+  "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
+  "msbuild-sdks": { "Peachpie.NET.Sdk": "FORK_VERSION" }
+}
 ```
 
-The build prints the compiler banner (`PeachPie PHP Compiler version 1.1.13`), then the program prints:
-
-```text
-HelloTpl says: "Hello World!"
-```
-
-The generated project targets `net6.0`. A newer SDK warns `NETSDK1138` because .NET 6 is out of support, and the build still finishes when the .NET 6 runtime is present. The generated `program.php` does not call `exit(0)`, so the process exit code is 1.
-
-The same package also installs the `web`, `classlib`, `blazorwasm`, and `phpwasm` templates. See [Get started](https://docs.peachpie.io/get-started/) for the web layout. That page still lists ".NET SDK 5.0 or newer", which is older than these packages.
+Run `dotnet restore` and `dotnet build` from the directory containing the project. Verify that the compiler banner matches the selected build. To publish the first version, follow [Building PeachPie](docs/Building-Peachpie.md).
 
 ### Minimal project
-
-The same compiler, written out by hand. Save both files in an empty directory. The project extension is `.msbuildproj`.
 
 `hello.msbuildproj`:
 
 ```xml
-<Project Sdk="Peachpie.NET.Sdk/1.1.13">
+<Project Sdk="Peachpie.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <StartupObject>program.php</StartupObject>
   </PropertyGroup>
   <ItemGroup>
@@ -85,9 +65,7 @@ exit(0);
 dotnet run
 ```
 
-The program prints `Hello from PeachPie` and exits 0. Expect the same `NETSDK1138` warning on an SDK newer than .NET 6.
-
-The same two files also build and run with `<TargetFramework>net8.0</TargetFramework>` on the .NET 8 SDK, still with the .NET 6 runtime installed so the compiler can start. The official console template and the published PeachPie packages themselves target `net6.0`. More project properties are in the [project file reference](https://docs.peachpie.io/php/msbuild/).
+The program prints `Hello from PeachPie` and exits with status 0.
 
 ## What is PeachPie?
 
@@ -115,17 +93,17 @@ PeachPie is a modern PHP compiler based on the Microsoft Roslyn compiler platfor
 
 ### ASP.NET Core
 
-This repository publishes [`Peachpie.AspNetCore.Web`](https://www.nuget.org/packages/Peachpie.AspNetCore.Web/) and [`Peachpie.AspNetCore.Mvc`](https://www.nuget.org/packages/Peachpie.AspNetCore.Mvc/). Version 1.1.13 of both packages targets `net6.0`. `Peachpie.AspNetCore.Web` hosts compiled PHP in the ASP.NET Core pipeline. The `web` template (`dotnet new web -lang PHP`) references that package.
+This fork publishes `Peachpie.AspNetCore.Web` and `Peachpie.AspNetCore.Mvc` for .NET 11. The web package hosts compiled PHP in the ASP.NET Core pipeline.
 
 ### WordPress
 
-WordPress on .NET is the separate NuGet package `PeachPied.WordPress.AspNetCore`, maintained outside this repository. The latest stable package at the time of writing is [6.7.1](https://www.nuget.org/packages/PeachPied.WordPress.AspNetCore/6.7.1) (February 2025). It targets `net6.0` and depends on PeachPie 1.1.11 (`Peachpie.AspNetCore.Web` / `Peachpie.AspNetCore.Mvc`). The [docs overview](https://docs.peachpie.io/scenarios/wordpress/overview/) still shows `6.3.1-rc-016` and a .NET Core 3.0 requirement. Current setup steps are on [WpDotNet](https://www.wpdotnet.com/getting-started/) and in [iolevel/wpdotnet-sdk](https://github.com/iolevel/wpdotnet-sdk). Plugins and themes are compiled into the application.
+The [WordPress SDK fork](https://github.com/MBeijer/wpdotnet-sdk/tree/dev) publishes `PeachPied.WordPress.AspNetCore` separately. Its submodule pins the PeachPie version used by each build.
 
 Laravel and other full frameworks are not documented targets of this repository. An older MediaWiki sample lives at [iolevel/peachpie-mediawiki](https://github.com/iolevel/peachpie-mediawiki). The project's [2023 write-up](https://www.peachpie.io/blog/2023/05/14/what-you-can-build-with-peachpie/) says that sample had not been tested in a while.
 
 ## IDEs
 
-The [PeachPie Visual Studio extension](https://marketplace.visualstudio.com/items?itemName=iolevel.peachpie-vs) (version 1.0.11, last updated December 2021) adds PHP (PeachPie) project templates in Visual Studio. The command-line steps above use compiler 1.1.13.
+The [PeachPie Visual Studio extension](https://marketplace.visualstudio.com/items?itemName=iolevel.peachpie-vs) (version 1.0.11, last updated December 2021) adds PHP (PeachPie) project templates in Visual Studio.
 
 Visual Studio Code and Rider build and debug a PeachPie project as a normal .NET project. The [project file reference](https://docs.peachpie.io/php/msbuild/) still recommends Visual Studio 15.6, which is older than the current SDK.
 
@@ -144,7 +122,7 @@ Patreon subscribers also get nightly and preview builds from the [PeachPie NuGet
 
 ## Build from source
 
-Building this repository is described in [Building PeachPie](docs/Building-Peachpie.md). That guide asks for the .NET 9 SDK. Projects in the tree target `net6.0`, and a local build produces `1.2.0-dev` packages under `.nugs/`.
+See [Building PeachPie](docs/Building-Peachpie.md) for the .NET 11 build, tests and Jenkins setup.
 
 ## Contributing
 
