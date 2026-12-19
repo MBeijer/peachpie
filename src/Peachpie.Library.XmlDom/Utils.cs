@@ -219,7 +219,7 @@ namespace Peachpie.Library.XmlDom
 
         private static XmlAttribute CreateAttributeFromHtml(XmlDocument xmldoc, HtmlAttribute html_attr)
         {
-            var name = html_attr.OriginalName;
+            var name = html_attr.OriginalName ?? html_attr.Name;
 
             // https://github.com/peachpiecompiler/peachpie/issues/791
             // HtmlAgilityPack may leave closing "/" as a part of attribute name, trim it
