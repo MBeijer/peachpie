@@ -977,6 +977,54 @@ namespace Pchp.Core
             return false;
         }
 
+        /// <summary>Insert a numeric prefix and renumber the existing integer keys.</summary>
+        internal void PrependValues(ReadOnlySpan<TValue> values)
+        {
+            Debug.Assert(!IsShared && !values.IsEmpty);
+
+            int count = values.Length;
+            int used = checked(_dataUsed + count);
+            var old = _data;
+            if (used > _size)
+            {
+                // Grow directly into the final layout, without copying or hashing twice.
+                uint size = _tableMask((uint)used) + 1;
+                _data = ArrayHelper.GetBucketArray(size);
+                _size = size;
+                _mask = size - 1;
+                if (_hash != null)
+                {
+                    ArrayHelper.Free(_hash);
+                    _hash = ArrayHelper.GetIntArray(size);
+                }
+            }
+
+            if (IsPacked)
+            {
+                // Work backwards for an in-place shift. The keys stay dense.
+                for (int i = used - 1; i >= count; i--)
+                {
+                    _data[i].Value = old[i - count].Value;
+                    _data[i].Key = i;
+                }
+                _maxIntKey = used - 1;
+            }
+            else
+            {
+                Array.Copy(old, 0, _data, count, _dataUsed);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                _data[i].Key = i;
+                _data[i].Value = values[i].GetValue();
+            }
+
+            _dataUsed = used;
+            if (!ReferenceEquals(old, _data)) ArrayHelper.Free(old);
+            if (!IsPacked) ReindexIntegers(0);
+        }
+
         /// <summary>
         /// Prepends an item.
         /// </summary>

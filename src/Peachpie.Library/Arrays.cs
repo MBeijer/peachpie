@@ -332,15 +332,7 @@ namespace Pchp.Library.Standard
                 return 0;
             }
 
-            // reindexes integer keys starting from the number of items to be prepended:
-            array.ReindexIntegers(vars.Length);
-
-            // prepends items indexing keys from 0 to the number of items - 1:
-            for (int i = vars.Length - 1; i >= 0; i--)
-            {
-                array.Prepend(i, vars[i].GetValue());
-            }
-
+            array.PrependValues(vars);
             return array.Count;
         }
 

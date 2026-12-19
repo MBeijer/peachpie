@@ -145,21 +145,23 @@ namespace Pchp.Library.Standard
 		/// <returns>The return value.</returns>
 		public static PhpValue call_user_func(Context ctx, IPhpCallable function, params PhpValue[] args)
         {
+            return ValidateCallback(ctx, function) ? function.Invoke(ctx, args) : PhpValue.Null;
+        }
+
+        private static bool ValidateCallback(Context ctx, IPhpCallable function)
+        {
             if (function == null)
             {
-                PhpException.ArgumentNull("function");
-                return PhpValue.Null;
+                PhpException.ArgumentNull(nameof(function));
+                return false;
             }
-            else if (!PhpVariable.IsValidBoundCallback(ctx, function))
+            if (!PhpVariable.IsValidBoundCallback(ctx, function))
             {
                 PhpException.InvalidArgument(nameof(function));
-                return PhpValue.Null;
+                return false;
             }
 
-            Debug.Assert(args != null);
-
-            // invoke the callback:
-            return function.Invoke(ctx, args);
+            return true;
         }
 
         /// <summary>
@@ -171,7 +173,17 @@ namespace Pchp.Library.Standard
         /// <returns>The returned value.</returns>
         public static PhpValue call_user_func_array(Context ctx, IPhpCallable function, PhpArray args)
         {
-            return call_user_func(ctx, function, args.GetValues());
+            // Snapshot values before invoking user code, which can mutate the source array.
+            // A small inline buffer keeps the common case off the managed heap.
+            Span<PhpValue> buffer = [default, default, default, default];
+            if (args.Count > buffer.Length)
+            {
+                return call_user_func(ctx, function, args.GetValues());
+            }
+
+            var values = buffer[..args.Count];
+            args.CopyValuesTo(values);
+            return ValidateCallback(ctx, function) ? function.Invoke(ctx, values) : PhpValue.Null;
         }
 
         /// <summary>

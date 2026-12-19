@@ -138,11 +138,11 @@ namespace Pchp.Library
                 while (enumerator.MoveNext())
                 {
                     var str = enumerator.CurrentValue.ToStringOrThrow(ctx);
-                    var m = regex.Match(str);
+                    var matched = regex.IsMatch(str);
 
                     // move a copy to return array if success and not invert or
                     // not success and invert
-                    if (m.Success ^ (flags & PREG_GREP_INVERT) != 0)
+                    if (matched ^ (flags & PREG_GREP_INVERT) != 0)
                     {
                         result.Add(enumerator.CurrentKey, enumerator.CurrentValue.DeepCopy());
                     }
@@ -541,7 +541,7 @@ namespace Pchp.Library
         [return: CastToFalse]
         public static int preg_match(string pattern, string subject)
         {
-            return TryParseRegexp(pattern, out var regex) && regex.Match(subject ?? string.Empty).Success ? 1 : 0;
+            return TryParseRegexp(pattern, out var regex) && regex.IsMatch(subject ?? string.Empty) ? 1 : 0;
         }
 
         /// <summary>

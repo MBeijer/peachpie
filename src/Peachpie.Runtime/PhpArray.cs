@@ -854,6 +854,17 @@ namespace Pchp.Core
 
         public void AddValue(PhpValue value) => Add(value);
 
+        /// <summary>Prepend values in order, preserving string keys and renumbering integer keys.</summary>
+        public void PrependValues(ReadOnlySpan<PhpValue> values)
+        {
+            EnsureWritable();
+            if (values.IsEmpty)
+                table.ReindexIntegers(0);
+            else
+                table.PrependValues(values);
+            RestartIntrinsicEnumerator();
+        }
+
         public PhpAlias EnsureItemAlias(IntStringKey key)
         {
             this.EnsureWritable();
