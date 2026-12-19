@@ -82,7 +82,16 @@ namespace Pchp.CodeAnalysis.Symbols
             // for non virtual methods:
             if (IsNotOverriding(routine))
             {
-                return compilation.GetTypeFromTypeRef(routine.TypeRefContext, routine.ResultTypeMask, forReturn: true);
+                var result = compilation.GetTypeFromTypeRef(routine.TypeRefContext, routine.ResultTypeMask, forReturn: true);
+
+                // Script entry points are consumed as PhpValue. Boxing a union here would
+                // make the script wrapper treat scalar results as PHP class instances.
+                if (routine.IsGlobalScope && result.SpecialType == SpecialType.System_Object)
+                {
+                    return compilation.CoreTypes.PhpValue;
+                }
+
+                return result;
             }
             else
             {

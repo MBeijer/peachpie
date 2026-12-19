@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MySqlConnector;
 using Pchp.Core;
 using Peachpie.Library.MySql.MySqli;
+using ConnectFlags = Peachpie.Library.MySql.MySql.ConnectFlags;
 using static Peachpie.Library.MySql.MySqli.Functions;
 
 namespace Peachpie.Runtime.Tests
@@ -10,6 +11,39 @@ namespace Peachpie.Runtime.Tests
     [TestClass]
     public class MySqliTests
     {
+        [TestMethod]
+        public void PooledConnectionsResetSessionVariablesBetweenRequests()
+        {
+            var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
+            if (string.IsNullOrEmpty(connectionString))
+                Assert.Inconclusive("Set PEACHPIE_TEST_MYSQL to a test connection string.");
+
+            var settings = new MySqlConnectionStringBuilder(connectionString);
+            var flags = ConnectFlags.Pooling;
+            if (settings.SslMode != MySqlSslMode.None) flags |= ConnectFlags.SSL;
+
+            mysqli Open(Context ctx) => mysqli_connect(ctx, settings.Server, settings.UserID,
+                settings.Password, settings.Database, (int)settings.Port, flags: (int)flags);
+
+            int thread;
+            using (var ctx = Context.CreateConsole(string.Empty))
+            {
+                var link = Open(ctx);
+                Assert.IsNotNull(link);
+                thread = link.thread_id;
+                Assert.IsTrue(link.real_query("SET @peachpie_session_probe = 42"), link.error);
+            }
+
+            using (var ctx = Context.CreateConsole(string.Empty))
+            {
+                var link = Open(ctx);
+                Assert.IsNotNull(link);
+                Assert.AreEqual(thread, link.thread_id);
+                var result = (mysqli_result)link.query("SELECT @peachpie_session_probe").AsObject();
+                Assert.IsTrue(result.fetch_row()[0].IsNull);
+            }
+        }
+
         [TestMethod]
         public void RealQueryTransfersItsResultOnce()
         {

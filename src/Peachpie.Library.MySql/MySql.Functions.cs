@@ -151,8 +151,8 @@ namespace Peachpie.Library.MySql
         [return: CastToFalse]
         public static PhpResource mysql_connect(Context ctx, string server = null, string username = null, string password = null, bool new_link = false, ConnectFlags client_flags = ConnectFlags.None)
         {
-            var config = ctx.Configuration.Get<MySqlConfiguration>();
-            Debug.Assert(config != null);
+            // Direct .NET callers may connect before a PHP script registers the extension.
+            var config = ctx.Configuration.Get<MySqlConfiguration>() ?? new MySqlConfiguration();
 
             var connection_string = config.ConnectionString ?? BuildConnectionString(config, ref server, config.Port, username, password, client_flags).ToString();
 

@@ -12,6 +12,18 @@ directory as the second argument. Test results are written alongside it in
 `tests/`. These commands leave packages on disk. For local builds with edits,
 use a distinct version such as `1.2.0-local.1` to avoid reusing a cached package.
 
+Debug builds keep symbols and debugger stepping. The compiler and runtime
+omit `Debug.Assert` and `Debug.Fail` calls by default so an assertion cannot
+terminate a hosted request. To run the runtime tests with those checks enabled,
+use
+
+```sh
+dotnet test src/Tests/Peachpie.Runtime.Tests -c Debug -p:PeachpieEnableAssertions=true
+```
+
+Set `PEACHPIE_TEST_MYSQL` to a test connection string to exercise MySQL
+queries and session reset between pooled connections.
+
 ## Docker and Jenkins
 
 Create a Multibranch Pipeline with the root `Jenkinsfile`. Enable branch and

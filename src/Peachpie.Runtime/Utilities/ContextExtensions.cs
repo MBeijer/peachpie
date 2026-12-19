@@ -98,7 +98,7 @@ namespace Pchp.Core.Utilities
         /// Gets value indicating whether the runtime was built as debug.
         /// </summary>
         public static bool IsDebugRuntime() =>
-#if DEBUG
+#if DEBUG || PEACHPIE_DEBUG
                     true
 #else
                     false

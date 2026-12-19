@@ -49,7 +49,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public static mysqli mysqli_connect(Context ctx, string host = null, string username = null, string passwd = null, string dbname = "", int port = -1, string socket = null, int flags = 0)
         {
-            var link = new mysqli(ctx, host, username, passwd, dbname, port, socket);
+            var link = new mysqli(ctx, host, username, passwd, dbname, port, socket, flags);
             return (string.IsNullOrEmpty(link.connect_error)) ? link : null;
         }
 

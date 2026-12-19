@@ -1,5 +1,12 @@
 <Project ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
+  <!-- Keep Debug symbols and stepping without terminating the host on Debug.Assert.
+       Run Debug tests with -p:PeachpieEnableAssertions=true to check invariants. -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(Configuration)' == 'Debug' and '$(IsTestProject)' != 'true' and '$(PeachpieEnableAssertions)' != 'true'">
+    <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
+    <DefineConstants>$(DefineConstants);PEACHPIE_DEBUG</DefineConstants>
+  </PropertyGroup>
+
   <!-- SourceLink -->
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="1.0.0">

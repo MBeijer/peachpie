@@ -248,10 +248,10 @@ namespace Pchp.Core
         /// <summary>Bucket representing a missing entry.</summary>
         static Bucket s_missingBucket = new Bucket { Key = IntStringKey.InvalidKey, Value = default/*NULL*/, Next = -1 };
 
-        /// <summary>Minimal internal table capacity. Must be power of 2.</summary>
-        const uint _minCapacity = 8;
+        /// <summary>Initial capacity when the caller provides no size. Must be power of 2.</summary>
+        const uint _defaultCapacity = 4;
 
-        const uint _minTableMask = _minCapacity - 1;
+        const uint _defaultTableMask = _defaultCapacity - 1;
 
         const int _invalidIndex = -1;
 
@@ -260,7 +260,7 @@ namespace Pchp.Core
         int[]/*!*/_hash;        // hash indices
         int _dataUsed;          // number of used elements so far => Index for next insertion
         int _dataDeleted;       // number of deleted elements within (0.._dataUsed] => Count = _dataUsed - _dataDeleted
-        uint _size;             // physical size of the table (power of 2, minimum 8)
+        uint _size;             // physical size of the table (power of 2)
         //int nInternalPointer;   // intrinsic enumerator pointer
         long _maxIntKey;        // the maximum used integer key, used for adding elements at the end of collection. Always greater or equal to -1.
 
@@ -274,25 +274,8 @@ namespace Pchp.Core
 
         static uint _tableMask(uint capacity)
         {
-            if (capacity < _minCapacity)
-            {
-                Debug.Assert(_isPowerOfTwo(_minCapacity), "MinCapacity must be power of 2.");
-                return _minCapacity - 1;
-            }
-
-            Debug.Assert(sizeof(uint) == 4); // 32 bit integer
-
-            // set all bits after the leftmost set bit
-
-            uint mask = capacity - 1;
-
-            mask |= mask >> 1;
-            mask |= mask >> 2;
-            mask |= mask >> 4;
-            mask |= mask >> 8;
-            mask |= mask >> 16;
-
-            return mask;
+            // Sized literals and slices can start with just one or two buckets.
+            return capacity == 0 ? _defaultTableMask : System.Numerics.BitOperations.RoundUpToPowerOf2(capacity) - 1;
         }
 
         long _get_max_int_key()
@@ -318,7 +301,7 @@ namespace Pchp.Core
 
         public OrderedDictionary()
         {
-            _initialize(_minTableMask); // (2^3 - 1)
+            _initialize(_defaultTableMask);
         }
 
         /// <summary>
@@ -333,7 +316,6 @@ namespace Pchp.Core
             _dataUsed = from._dataUsed;
 
             _data = ArrayHelper.GetBucketArray(_size);
-            Array.Copy(from._data, 0, _data, 0, _dataUsed);
             
             if (from._hash != null)
             {
@@ -344,6 +326,7 @@ namespace Pchp.Core
             _dataDeleted = from._dataDeleted;
             //nInternalPointer = from.nInternalPointer;
             _maxIntKey = from._maxIntKey;
+            CopyBucketsFrom(from);
         }
 
         internal OrderedDictionary/*!*/AddRef()
@@ -363,7 +346,6 @@ namespace Pchp.Core
         internal OrderedDictionary/*!*/ReleaseRef()
         {
             var clone = new OrderedDictionary(this);
-            clone._inplace_clone(this);
 
             _decRef();
 
@@ -374,7 +356,7 @@ namespace Pchp.Core
             return clone;
         }
 
-        private void _inplace_clone(OrderedDictionary cloned_from)
+        private void CopyBucketsFrom(OrderedDictionary cloned_from)
         {
             var data = this._data;
             var num = this._dataUsed;
@@ -383,20 +365,24 @@ namespace Pchp.Core
 
             for (int i = 0; i < num; i++)
             {
+                // Copy the chain and the final value in one pass, including deleted slots.
+                ref readonly var source = ref cloned_from._data[i];
                 ref var bucket = ref data[i];
+                bucket.Key = source.Key;
+                bucket.Next = source.Next;
 
-                if (bucket.IsDeleted)
+                if (source.IsDeleted)
                 {
                     continue;
                 }
 
-                if (bucket.Value.Object is PhpAlias alias && alias.Value.Object is PhpArray array && ReferenceEquals(array.table, cloned_from))
+                if (source.Value.Object is PhpAlias alias && alias.Value.Object is PhpArray array && ReferenceEquals(array.table, cloned_from))
                 {
                     bucket.Value = PhpValue.Create(aliased_self ?? (aliased_self = PhpAlias.Create(new PhpArray(this))));
                 }
                 else
                 {
-                    bucket.Value = bucket.Value.DeepCopy();
+                    bucket.Value = source.Value.DeepCopy();
                 }
             }
         }
@@ -1060,7 +1046,7 @@ namespace Pchp.Core
             Debug.Assert(!IsShared);
 
             // just drop everything:
-            _initialize(_minTableMask);
+            _initialize(_defaultTableMask);
         }
 
         #endregion

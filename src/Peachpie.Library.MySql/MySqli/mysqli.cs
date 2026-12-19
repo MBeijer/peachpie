@@ -46,7 +46,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public mysqli(Context ctx, string host = null, string username = null, string passwd = null, string dbname = null, int port = -1, string socket = null, int flags = 0)
         {
-            __construct(ctx, host, username, passwd, dbname, port, socket);
+            __construct(ctx, host, username, passwd, dbname, port, socket, flags);
         }
 
         /// <summary>
@@ -146,7 +146,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public virtual void __construct(Context ctx, string host = null, string username = null, string passwd = null, string dbname = "", int port = -1, string socket = null, int flags = 0)
         {
-            real_connect(ctx, host, username, passwd, dbname, port, socket);
+            real_connect(ctx, host, username, passwd, dbname, port, socket, flags);
         }
 
         //bool autocommit(bool $mode )
@@ -329,7 +329,8 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public bool real_connect(Context ctx, string host = null, string username = null, string passwd = null, string dbname = "", int port = -1, string socket = null, int flags = 0)
         {
-            var config = ctx.Configuration.Get<MySqlConfiguration>();
+            // Direct .NET callers may connect before a PHP script registers the extension.
+            var config = ctx.Configuration.Get<MySqlConfiguration>() ?? new MySqlConfiguration();
             var manager = MySqliConnectionManager.GetInstance(ctx);
 
             // string $host = ini_get("mysqli.default_host")
