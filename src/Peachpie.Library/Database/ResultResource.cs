@@ -27,6 +27,13 @@ namespace Pchp.Library.Database
             /// </summary>
             public string[] Names;
 
+            // Convert numeric names and hash string keys once per multi-row result set.
+            // Numeric fetches and single rows do not need a separate key array.
+            private IntStringKey[] _columnKeys;
+
+            public IntStringKey[] GetColumnKeys() =>
+                _columnKeys ??= Array.ConvertAll(Names, IntStringKey.FromString);
+
             /// <summary>
             /// Names of SQL types of columns in query.
             /// </summary>
@@ -160,7 +167,7 @@ namespace Pchp.Library.Database
         /// <remarks>This method should be called before any other method.</remarks>
         private void LoadData(bool convertTypes)
         {
-            this.resultSets = new List<ResultSet>(16);
+            this.resultSets = new List<ResultSet>(1);
 
             var reader = this.Reader;
 
@@ -357,13 +364,13 @@ namespace Pchp.Library.Database
         {
             if (TryReadRow(out object[] oa, out string[] names))
             {
-                var array = new PhpArray(names.Length);
+                var keys = stringKeys && RowCount > 1 ? CurrentSet.GetColumnKeys() : null;
+                var array = new PhpArray(intKeys && stringKeys ? names.Length * 2 : names.Length);
                 for (int i = 0; i < names.Length; i++)
                 {
-                    var quoted = PhpValue.FromClr(oa[i]); //  Core.Utilities.StringUtils.AddDbSlashes(oa[i].ToString());
-
-                    if (stringKeys) array[names[i]] = quoted;
-                    if (intKeys) array[i] = quoted;
+                    var value = PhpValue.FromClr(oa[i]);
+                    if (stringKeys) array[keys != null ? keys[i] : IntStringKey.FromString(names[i])] = value;
+                    if (intKeys) array[i] = value;
                 }
 
                 return array;
@@ -391,23 +398,7 @@ namespace Pchp.Library.Database
         /// <summary>
         /// Gets fields as PHP array with associative string keys.
         /// </summary>
-        public PhpArray FetchAssocArray()
-        {
-            if (TryReadRow(out object[] oa, out string[] names))
-            {
-                var array = new PhpArray(names.Length);
-                for (int i = 0; i < names.Length; i++)
-                {
-                    array[names[i]] = PhpValue.FromClr(oa[i]);
-                }
-
-                return array;
-            }
-            else
-            {
-                return null;
-            }
-        }
+        public PhpArray FetchAssocArray() => FetchArray(intKeys: false, stringKeys: true);
 
         /// <summary>
         /// Reads next row in the result.

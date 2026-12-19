@@ -12,6 +12,39 @@ namespace Peachpie.Runtime.Tests
     public class MySqliTests
     {
         [TestMethod]
+        public void BufferedRowsKeepColumnKeysAcrossFetchModesAndSeeks()
+        {
+            var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
+            if (string.IsNullOrEmpty(connectionString))
+                Assert.Inconclusive("Set PEACHPIE_TEST_MYSQL to a test connection string.");
+
+            using var ctx = Context.CreateConsole(string.Empty);
+            using var connection = new MySqlConnection(connectionString);
+            connection.Open();
+            var link = mysqli_connect(ctx, connection);
+            var result = (mysqli_result)link.query(
+                "SELECT 1 AS col, 2 AS col, 3 AS `7`, NULL AS nullable_col UNION ALL SELECT 4, 5, 6, 'value'").AsObject();
+            var first = result.fetch_assoc();
+            Assert.AreEqual(3, first.Count);
+            Assert.AreEqual(2L, first["col"].ToLong());
+            Assert.AreEqual(3L, first[7].ToLong());
+            Assert.IsTrue(first["nullable_col"].IsNull);
+
+            var second = result.fetch_array();
+            Assert.AreEqual(7, second.Count);
+            Assert.AreEqual(4L, second[0].ToLong());
+            Assert.AreEqual(5L, second["col"].ToLong());
+            Assert.AreEqual(6L, second[7].ToLong());
+            Assert.AreEqual("value", second["nullable_col"].ToString());
+            Assert.IsNull(result.fetch_assoc());
+            Assert.IsTrue(result.data_seek(0));
+            Assert.AreEqual(4, result.fetch_row().Count);
+            Assert.AreEqual(5L, result.fetch_assoc()["col"].ToLong());
+            result.close();
+            link.close();
+        }
+
+        [TestMethod]
         public void PooledConnectionsResetSessionVariablesBetweenRequests()
         {
             var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
