@@ -69,5 +69,21 @@ namespace Peachpie.Runtime.Tests
             Assert.AreEqual(1, inverse.Count);
             Assert.AreEqual("ab", inverse[7].String);
         }
+
+        [TestMethod]
+        public void SingleAndMultipleReplacementsKeepKeysLimitsAndCounts()
+        {
+            using var ctx = Context.CreateEmpty();
+            var data = new PhpArray { ["first"] = "abba", ["other"] = "xyz" };
+            var result = PCRE.preg_filter(ctx, "/b/", "!", data, 1, out var count).Array;
+            Assert.AreEqual(1L, count);
+            Assert.AreEqual(1, result.Count);
+            Assert.AreEqual("a!ba", result["first"].ToString(ctx));
+            Assert.IsTrue(PCRE.preg_filter(ctx, "/b/", "!", "abba", 0).IsNull);
+            var all = PCRE.preg_replace(ctx, new PhpArray { "/a/", "/b/" }, "!", "abba", -1, out count);
+            Assert.AreEqual("!!!!", all.ToString(ctx));
+            Assert.AreEqual(4L, count);
+            Assert.AreEqual("abba", data["first"].String);
+        }
     }
 }

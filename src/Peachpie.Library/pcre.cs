@@ -173,7 +173,7 @@ namespace Pchp.Library
         /// <returns></returns>
         public static PhpValue preg_replace(Context ctx, PhpValue pattern, PhpValue replacement, PhpValue subject, long limit, out long count)
         {
-            return PregReplaceInternal(ctx, PreparePatternArray(ctx, pattern, replacement), subject, limit, out count, filter: false);
+            return PregReplace(ctx, pattern, replacement, subject, limit, out count, filter: false);
         }
 
         /// <summary>
@@ -189,7 +189,7 @@ namespace Pchp.Library
         /// </summary>
         public static PhpValue preg_filter(Context ctx, PhpValue pattern, PhpValue replacement, PhpValue subject, int limit, out long count)
         {
-            return PregReplaceInternal(ctx, PreparePatternArray(ctx, pattern, replacement), subject, limit, out count, filter: true);
+            return PregReplace(ctx, pattern, replacement, subject, limit, out count, filter: true);
         }
 
         /// <summary>
@@ -240,109 +240,109 @@ namespace Pchp.Library
             }
         }
 
-        private static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpValue pattern, PhpValue replacement)
+        private static PhpValue PregReplace(Context ctx, PhpValue pattern, PhpValue replacement, PhpValue subject, long limit, out long count, bool filter)
         {
-            if (pattern.IsPhpArray(out var pattern_array))
+            if (pattern.IsPhpArray(out var patterns))
             {
-                var regexes = new PatternAndReplacement[pattern_array.Count];
+                return PregReplaceInternal(ctx, PreparePatternArray(ctx, patterns, replacement), subject, limit, out count, filter);
+            }
 
-                if (replacement.IsPhpArray(out var replacement_array))
+            count = 0;
+            if (replacement.IsPhpArray(out _))
+            {
+                PhpException.InvalidArgument(nameof(replacement), LibResources.replacement_array_pattern_not);
+                return PhpValue.Null;
+            }
+
+            if (!TryParseRegexp(pattern.ToStringOrThrow(ctx), out var regex))
+            {
+                return PhpValue.Null;
+            }
+
+            // A single replacement does not need a heap-allocated pattern array.
+            var single = new PatternAndReplacement(regex, replacement.ToStringOrThrow(ctx));
+            return ReplacePatterns(ctx, [single], subject, limit, out count, filter);
+        }
+
+        private static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpArray pattern_array, PhpValue replacement)
+        {
+            var regexes = new PatternAndReplacement[pattern_array.Count];
+
+            if (replacement.IsPhpArray(out var replacement_array))
+            {
+                var i = 0;
+                var pattern_enumerator = pattern_array.GetFastEnumerator();
+                var replacement_enumerator = replacement_array.GetFastEnumerator();
+                var replacement_valid = true;
+
+                while (pattern_enumerator.MoveNext())
                 {
-                    var i = 0;
-                    var pattern_enumerator = pattern_array.GetFastEnumerator();
-                    var replacement_enumerator = replacement_array.GetFastEnumerator();
-                    var replacement_valid = true;
+                    string replacement_string;
 
-                    while (pattern_enumerator.MoveNext())
+                    // replacements are in array, move to next item and take it if possible, in other case take empty string:
+                    if (replacement_valid && replacement_enumerator.MoveNext())
                     {
-                        string replacement_string;
+                        replacement_string = replacement_enumerator.CurrentValue.ToStringOrThrow(ctx);
+                    }
+                    else
+                    {
+                        replacement_string = string.Empty;
+                        replacement_valid = false;  // end of replacement_enumerator, do not call MoveNext again
+                    }
 
-                        // replacements are in array, move to next item and take it if possible, in other case take empty string:
-                        if (replacement_valid && replacement_enumerator.MoveNext())
-                        {
-                            replacement_string = replacement_enumerator.CurrentValue.ToStringOrThrow(ctx);
-                        }
-                        else
-                        {
-                            replacement_string = string.Empty;
-                            replacement_valid = false;  // end of replacement_enumerator, do not call MoveNext again
-                        }
-
-                        //
-                        if (TryParseRegexp(pattern_enumerator.CurrentValue.ToStringOrThrow(ctx), out var regex))
-                        {
-                            regexes[i++] = new PatternAndReplacement(regex, replacement_string);
-                        }
-                        else
-                        {
-                            return null;
-                        }
+                    //
+                    if (TryParseRegexp(pattern_enumerator.CurrentValue.ToStringOrThrow(ctx), out var regex))
+                    {
+                        regexes[i++] = new PatternAndReplacement(regex, replacement_string);
+                    }
+                    else
+                    {
+                        return null;
                     }
                 }
-                else
-                {
-                    // array pattern
-                    // string replacement
-
-                    var replacement_string = replacement.ToStringOrThrow(ctx);
-
-                    var i = 0;
-                    var pattern_enumerator = pattern_array.GetFastEnumerator();
-                    while (pattern_enumerator.MoveNext())
-                    {
-                        if (TryParseRegexp(pattern_enumerator.CurrentValue.ToStringOrThrow(ctx), out var regex))
-                        {
-                            regexes[i++] = new PatternAndReplacement(regex, replacement_string);
-                        }
-                        else
-                        {
-                            return null;
-                        }
-                    }
-                }
-
-                return regexes;
             }
             else
             {
-                if (replacement.IsPhpArray(out _))
-                {
-                    // string pattern and array replacement not allowed:
-                    // Parameter mismatch, pattern is a string while replacement is an array
-                    PhpException.InvalidArgument(nameof(replacement), LibResources.replacement_array_pattern_not);
-                    return null;
-                }
-
-                // string pattern
+                // array pattern
                 // string replacement
-                if (TryParseRegexp(pattern.ToStringOrThrow(ctx), out var regex))
+
+                var replacement_string = replacement.ToStringOrThrow(ctx);
+
+                var i = 0;
+                var pattern_enumerator = pattern_array.GetFastEnumerator();
+                while (pattern_enumerator.MoveNext())
                 {
-                    return
-                    [
-                        new PatternAndReplacement(regex, replacement.ToStringOrThrow(ctx)),
-                    ];
-                }
-                else
-                {
-                    return null;
+                    if (TryParseRegexp(pattern_enumerator.CurrentValue.ToStringOrThrow(ctx), out var regex))
+                    {
+                        regexes[i++] = new PatternAndReplacement(regex, replacement_string);
+                    }
+                    else
+                    {
+                        return null;
+                    }
                 }
             }
+
+            return regexes;
         }
 
         private static PhpValue PregReplaceInternal(Context ctx, PatternAndReplacement[] regexes, PhpValue subject, long limit, out long count, bool filter)
         {
-            count = 0;
+            if (regexes == null)
+            {
+                count = 0;
+                return PhpValue.Null;
+            }
 
-            // PHP's behaviour for undocumented limit range
+            return ReplacePatterns(ctx, regexes, subject, limit, out count, filter);
+        }
+
+        private static PhpValue ReplacePatterns(Context ctx, ReadOnlySpan<PatternAndReplacement> regexes, PhpValue subject, long limit, out long count, bool filter)
+        {
+            count = 0;
             if (limit < -1)
             {
                 limit = 0;
-            }
-
-            if (regexes == null)
-            {
-                // NOTE: PHP returns FALSE when pattern is string and replacement is array which is wrong according to manual
-                return PhpValue.Null;
             }
 
             // enumerate subjects first, then patterns and replacements
@@ -379,7 +379,7 @@ namespace Pchp.Library
             }
         }
 
-        private static PhpString PregReplaceInternal(Context ctx, PatternAndReplacement[] regexes, PhpString subject, long limit, ref long count)
+        private static PhpString PregReplaceInternal(Context ctx, ReadOnlySpan<PatternAndReplacement> regexes, PhpString subject, long limit, ref long count)
         {
             for (var i = 0; i < regexes.Length; i++)
             {

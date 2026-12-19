@@ -103,6 +103,12 @@ namespace Pchp.Core
         {
             get
             {
+                // A precompiled host may prohibit eval even if a dependency brings in scripting.
+                if (AppContext.TryGetSwitch("Peachpie.DisableRuntimeCompilation", out var disabled) && disabled)
+                {
+                    return s_disabledScriptingProvider;
+                }
+
                 if (s_lazyScriptingProvider == null)
                 {
                     Type type = null;
@@ -121,7 +127,7 @@ namespace Pchp.Core
                     // instantiate the provider singleton
                     var provider = type != null
                         ? (IScriptingProvider)Activator.CreateInstance(type)
-                        : new UnsupportedScriptingProvider();
+                        : s_disabledScriptingProvider;
 
                     Interlocked.CompareExchange(ref s_lazyScriptingProvider, provider, null);
                 }
@@ -130,6 +136,7 @@ namespace Pchp.Core
             }
         }
 
+        private static readonly IScriptingProvider s_disabledScriptingProvider = new UnsupportedScriptingProvider();
         private static IScriptingProvider s_lazyScriptingProvider;
     }
 }
