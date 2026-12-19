@@ -334,6 +334,9 @@ namespace Pchp.Core
 
                 IsNonEmpty = 2,
 
+                // Caller-owned arrays and nested blobs can change without notifying this blob.
+                ContainsBorrowedData = 4,
+
                 /// <summary>
                 /// Whether the blob contains mutable instances that have to be cloned when copying.
                 /// </summary>
@@ -365,9 +368,21 @@ namespace Pchp.Core
             int _length = -1;
 
             /// <summary>
-            /// Cached concatenated string.
+            /// UTF-8 text for owned chunks, or a cached join that must recheck its operands.
             /// </summary>
-            string _string;
+            object _string;
+
+            sealed class CachedJoin
+            {
+                public readonly string Left, Right, Text;
+
+                public CachedJoin(string left, string right)
+                {
+                    Left = left;
+                    Right = right;
+                    Text = left + right;
+                }
+            }
 
             /// <summary>
             /// References count. More than one reference means the data are shared accross more instances (read-only).
@@ -646,17 +661,19 @@ namespace Pchp.Core
                     // if containing only one chunk, add it directly
                     var chunk = value._chunks;
                     InplaceDeepCopy(ref chunk);
-                    AddChunkInternal(chunk);
+                    AddChunkInternal(chunk, owned: chunk is not Blob);
                 }
 
                 _flags |= (value._flags & (Flags.ContainsBinary | Flags.ContainsMutables));    // maintain the binary data flag
             }
 
-            public void Add(byte[] value)
+            public void Add(byte[] value) => AddBytes(value, owned: false);
+
+            internal void AddBytes(byte[] value, bool owned)
             {
                 if (value != null && value.Length != 0)
                 {
-                    AddChunkInternal(value);
+                    AddChunkInternal(value, owned);
                     _flags |= Flags.ContainsBinary | Flags.ContainsMutables;
                 }
             }
@@ -731,9 +748,14 @@ namespace Pchp.Core
                 Debug.Assert(chunk is byte[] || chunk is string || chunk is char[] || chunk is Blob || chunk is BlobChar[]);
             }
 
-            void AddChunkInternal(object newchunk)
+            void AddChunkInternal(object newchunk, bool owned = false)
             {
                 AssertChunkObject(newchunk);
+
+                if (!owned && newchunk is not string)
+                {
+                    _flags |= Flags.ContainsBorrowedData;
+                }
 
                 if (this.IsEmpty)
                 {
@@ -924,7 +946,7 @@ namespace Pchp.Core
                             int append = Math.Min(barr.Length - start, count);
                             var newarr = new byte[append];
                             Array.Copy(barr, start, newarr, 0, append);
-                            target.Add(newarr); // flags must be set
+                            target.AddBytes(newarr, owned: true);
                             count -= append;
                         }
 
@@ -1091,24 +1113,26 @@ namespace Pchp.Core
 
             public string ToString(Encoding encoding)
             {
-                if (_string != null)
+                var utf8 = ReferenceEquals(encoding, Encoding.UTF8);
+                if (utf8 && _string is string cached)
                 {
-                    return _string;
+                    return cached;
                 }
-
-                // TODO: cache the result for current chunks version
 
                 var chunks = _chunks;
-                if (chunks != null)
+                if (chunks == null)
                 {
-                    return (chunks is object[] objs)
-                        ? ChunkToString(encoding, objs.AsSpan(0, _chunksCount))
-                        : ChunkToString(encoding, chunks);
+                    return string.Empty;
                 }
-                else
+
+                var result = chunks is object[] objs
+                    ? ChunkToString(encoding, objs.AsSpan(0, _chunksCount))
+                    : ChunkToString(encoding, chunks);
+                if (utf8 && (_flags & Flags.ContainsBorrowedData) == 0)
                 {
-                    return (_string = string.Empty);
+                    _string = result;
                 }
+                return result;
             }
 
             public void GetChars(Encoding encoding, StringBuilder builder)
@@ -1116,9 +1140,9 @@ namespace Pchp.Core
                 Debug.Assert(encoding != null);
                 Debug.Assert(builder != null);
 
-                if (_string != null)
+                if (ReferenceEquals(encoding, Encoding.UTF8) && _string is string cached)
                 {
-                    builder.Append(_string);
+                    builder.Append(cached);
                 }
                 else
                 {
@@ -1140,7 +1164,7 @@ namespace Pchp.Core
                 }
             }
 
-            static string ChunkToString(Encoding encoding, ReadOnlySpan<object> chunks)
+            string ChunkToString(Encoding encoding, ReadOnlySpan<object> chunks)
             {
                 if (chunks.Length == 1)
                 {
@@ -1148,7 +1172,27 @@ namespace Pchp.Core
                 }
                 else if (chunks.Length == 2)
                 {
-                    return ChunkToString(encoding, chunks[0]) + ChunkToString(encoding, chunks[1]);
+                    var left = ChunkToString(encoding, chunks[0]);
+                    var right = ChunkToString(encoding, chunks[1]);
+
+                    // A nested blob can change independently. Reuse the join only while
+                    // both operands still have the same immutable text. Limit this to
+                    // leaves to avoid retaining every prefix in a chain of concatenations.
+                    if (ReferenceEquals(encoding, Encoding.UTF8) &&
+                        (_flags & Flags.ContainsBorrowedData) != 0 &&
+                        HasStableText(chunks[0]) && HasStableText(chunks[1]))
+                    {
+                        if (_string is CachedJoin join && ReferenceEquals(left, join.Left) && ReferenceEquals(right, join.Right))
+                        {
+                            return join.Text;
+                        }
+
+                        var result = new CachedJoin(left, right);
+                        _string = result;
+                        return result.Text;
+                    }
+
+                    return left + right;
                 }
                 else
                 {
@@ -1162,6 +1206,8 @@ namespace Pchp.Core
                     return ObjectPools.GetStringAndReturn(builder);
                 }
             }
+
+            static bool HasStableText(object chunk) => chunk is string || (chunk is Blob blob && blob._string is string);
 
             static string ChunkToString(Encoding encoding, object chunk)
             {
@@ -1357,6 +1403,7 @@ namespace Pchp.Core
                     {
                         // TODO: EnsureWritable
 
+                        _string = null;
                         _flags |= Flags.ContainsMutables;   // any immutable value will be converted to a mutable
 
                         if (value.IsByte)

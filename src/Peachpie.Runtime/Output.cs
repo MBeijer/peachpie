@@ -605,7 +605,9 @@ namespace Pchp.Core
                     Array.Copy(element.data, 0, result, k, element.size);
                     k += element.size;
                 }
-                return new PhpString(result);
+                var bytes = new PhpString.Blob();
+                bytes.AddBytes(result, owned: true);
+                return new PhpString(bytes);
             }
             else
             {
@@ -624,7 +626,7 @@ namespace Pchp.Core
                     {
                         var data = new byte[element.size];
                         Array.Copy(element.data, 0, data, 0, data.Length);
-                        result.Add(data);
+                        result.AddBytes(data, owned: true);
                     }
                 }
                 return new PhpString(result);

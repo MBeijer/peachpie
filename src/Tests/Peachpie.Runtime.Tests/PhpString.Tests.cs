@@ -10,6 +10,62 @@ namespace Peachpie.Runtime.Tests
     public class PhpStringTest
     {
         [TestMethod]
+        public void BufferedStringReusesUtf8UntilModified()
+        {
+            using var ctx = Context.CreateEmpty();
+            using var output = new BufferedOutput(ctx, true, System.IO.TextWriter.Null, System.IO.Stream.Null);
+            output.Write("a");
+            output.WriteBytes(Encoding.UTF8.GetBytes("é"));
+            var value = output.GetContent();
+            var text = value.ToString();
+            Assert.AreEqual("aé", text);
+            Assert.AreSame(text, value.ToString(ctx));
+            Assert.AreEqual("aÃ©", value.ToString(Encoding.Latin1));
+            var builder = new StringBuilder();
+            value.EnsureWritable().GetChars(Encoding.Latin1, builder);
+            Assert.AreEqual("aÃ©", builder.ToString());
+            Assert.AreSame(text, value.ToString());
+
+            value[0] = 'b';
+            Assert.AreEqual("bé", value.ToString());
+            value.EnsureWritable().Add("!");
+            Assert.AreEqual("bé!", value.ToString());
+        }
+
+        [TestMethod]
+        public void JoinedStringChecksBothOperands()
+        {
+            var left = new PhpString.Blob("a", "b");
+            var right = new PhpString.Blob("c", "d");
+            var joined = new PhpString.Blob();
+            joined.Add(left);
+            joined.Add(right);
+            var text = joined.ToString();
+            Assert.AreEqual("abcd", text);
+            Assert.AreSame(text, joined.ToString());
+            left.Add("!");
+            Assert.AreEqual("ab!cd", joined.ToString());
+            right.Add("?");
+            Assert.AreEqual("ab!cd?", joined.ToString());
+        }
+
+        [TestMethod]
+        public void StringConversionObservesChangesToBorrowedChunks()
+        {
+            var bytes = new byte[] { 65 };
+            var chars = new char[] { 'b' };
+            var child = new PhpString.Blob("c", "d");
+            var blob = new PhpString.Blob(bytes);
+            blob.Add(chars);
+            blob.Add(child);
+            Assert.AreEqual("Abcd", blob.ToString());
+            bytes[0] = 66;
+            chars[0] = 'x';
+            child.Add("!");
+            Assert.AreEqual("Bxcd!", blob.ToString());
+        }
+
+        [TestMethod]
         public void SubstringKeepsPhpIntegerRange()
         {
             PhpString value = "abcdef";
