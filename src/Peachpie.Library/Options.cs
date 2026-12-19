@@ -508,6 +508,12 @@ namespace Pchp.Library
                     {
                         opt.LocalValue = opt.DefaultValue = "Http Context Required";
                     }
+                    else if (def.Gsr == s_emptyGsr)
+                    {
+                        // Enumeration isn't an explicit access. Avoid writing two debugger
+                        // messages per placeholder while preserving its reported values.
+                        opt.LocalValue = opt.DefaultValue = PhpValue.False;
+                    }
                     else
                     {
                         opt.DefaultValue = def.Gsr(ctx, config.Parent, name, PhpValue.Null, IniAction.Get);

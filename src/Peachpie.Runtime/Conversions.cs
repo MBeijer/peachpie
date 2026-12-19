@@ -642,11 +642,11 @@ namespace Pchp.Core
                         return new IntStringKey(str);   // number starting with zero -> string key
             }
 
-            Debug.Assert(index < str.Length, "str == {" + str + "}");
+            Debug.Assert(index < str.Length, $"str == {{{str}}}");
 
             // simple <int> parser:
             long result = (str[index] - '0');
-            Debug.Assert(result != 0, "str == {" + str + "}");
+            Debug.Assert(result != 0, $"str == {{{str}}}");
 
             if (result < 0 || result > 9)   // not a number
                 return new IntStringKey(str);
