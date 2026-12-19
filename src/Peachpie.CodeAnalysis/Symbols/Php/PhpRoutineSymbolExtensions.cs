@@ -76,7 +76,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
 
                 //
-                return compilation.GetTypeFromTypeRef(routine.SyntaxReturnType, routine.ContainingType as SourceTypeSymbol, phpLang: true, forReturn: true);
+                return compilation.GetTypeFromTypeRef(routine.SyntaxReturnType, routine.ContainingType as SourceTypeSymbol, forReturn: true);
             }
 
             // for non virtual methods:

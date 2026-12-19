@@ -238,7 +238,13 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal override TypeSymbol GetFieldType(ConsList<FieldSymbol> fieldsBeingBound)
         {
-            // TODO: PHP 7.4 typed properties // https://github.com/peachpiecompiler/peachpie/issues/766
+            // Only a declared type constrains future assignments to a mutable field.
+            // A string initializer on its own does not make the field a string.
+            if (_typeRef != null && !IsConst && !IsReadOnly &&
+                DeclaringCompilation.GetTypeFromTypeRef(_typeRef, _containingType).SpecialType == SpecialType.System_String)
+            {
+                return DeclaringCompilation.CoreTypes.String;
+            }
 
             //
             if ((IsConst || IsReadOnly) && Initializer != null)

@@ -28,6 +28,20 @@ namespace Peachpie.Runtime.Tests
             Assert.AreEqual(3, _calls);
         }
 
+        public string EchoText(string value) => value;
+
+        [TestMethod]
+        public void StringCallbackDistinguishesNullEmptyAndBufferedText()
+        {
+            using var context = Context.CreateEmpty();
+            var echo = RoutineInfo.CreateUserRoutine(nameof(EchoText), new[] { GetType().GetMethod(nameof(EchoText)) });
+
+            Assert.IsTrue(echo.Invoke(context, this, PhpValue.Null).IsNull);
+            Assert.AreEqual(string.Empty, echo.Invoke(context, this, PhpValue.Create(string.Empty)).ToClrValue());
+            var text = new PhpString("café", " ☕");
+            Assert.AreEqual("café ☕", echo.Invoke(context, this, PhpValue.Create(text)).ToClrValue());
+        }
+
         [TestMethod]
         public void UnionValuesCanBeMatchedAndPassedBackToPhp()
         {
