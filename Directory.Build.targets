@@ -5,6 +5,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(Configuration)' == 'Debug' and '$(IsTestProject)' != 'true' and '$(PeachpieEnableAssertions)' != 'true'">
     <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
     <DefineConstants>$(DefineConstants);PEACHPIE_DEBUG</DefineConstants>
+    <!-- Keep the host, compiler and PHP projects independently debuggable. -->
+    <Optimize Condition="'$(PeachpieOptimizeRuntime)' != 'false' and ('$(MSBuildProjectName)' == 'Peachpie.Runtime' or '$(MSBuildProjectName)' == 'Peachpie.Library')">true</Optimize>
   </PropertyGroup>
 
   <!-- SourceLink -->

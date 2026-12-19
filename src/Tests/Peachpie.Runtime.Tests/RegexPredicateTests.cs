@@ -22,6 +22,40 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void RepeatedMissesRespectInputsOffsetsAndCaptureShape()
+        {
+            string text = new string('a', 4096) + "b";
+            const string pattern = @"/\G(b)/";
+            Assert.AreEqual(0, PCRE.preg_match(pattern, text));
+            Assert.AreEqual(0, PCRE.preg_match(pattern, text, out var first));
+            first.Add("changed");
+            Assert.AreEqual(0, PCRE.preg_match(pattern, text, out var second));
+            Assert.AreEqual(0, second.Count);
+            Assert.AreEqual(1, PCRE.preg_match(pattern, text, out var atEnd, offset: 4096));
+            Assert.AreEqual("b", atEnd[1].String);
+            Assert.AreEqual(1, PCRE.preg_match("/(b)/", text, out var changed));
+            Assert.AreEqual("b", changed[1].String);
+            Assert.AreEqual(1, PCRE.preg_match(pattern, "b" + text[1..]));
+            Assert.AreEqual(0, PCRE.preg_match_all(pattern, text, out var groups));
+            Assert.AreEqual(2, groups.Count);
+            Assert.AreEqual(0, groups[1].Array.Count);
+        }
+
+        [TestMethod]
+        public void ParallelMissesDoNotHideSuccessfulMatches()
+        {
+            string prefix = new string('a', 2048);
+            System.Threading.Tasks.Parallel.For(0, 512, i =>
+            {
+                string text = prefix + (i % 16);
+                string pattern = $"/({i % 16})$/";
+                Assert.AreEqual(0, PCRE.preg_match(pattern, text + "x", out _));
+                Assert.AreEqual(1, PCRE.preg_match(pattern, text, out var found));
+                Assert.AreEqual((i % 16).ToString(), found[1].String);
+            });
+        }
+
+        [TestMethod]
         public void GrepPreservesOriginalKeysAndInvertsMatches()
         {
             using var ctx = Context.CreateEmpty();

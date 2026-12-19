@@ -61,6 +61,49 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void EmptyArraysRemainIndependentAfterCopyClearAndSplice()
+        {
+            var array = new PhpArray();
+            var copy = array.DeepCopy();
+            Assert.IsTrue(copy["missing"].IsNull);
+            copy[17] = "keyed";
+            copy.Add("next");
+            Assert.AreEqual("next", copy[18].String);
+            Assert.AreEqual(0, array.Count);
+
+            array.Prepend("name", "first");
+            Assert.AreEqual("first", array["name"].String);
+            array.Clear();
+            array.Add("reset");
+            Assert.AreEqual("reset", array[0].String);
+
+            var removed = array.ReindexAndReplace(0, 1, Array.Empty<PhpValue>());
+            Assert.AreEqual(1, removed.Count);
+            Assert.AreEqual(0, array.Count);
+            Assert.IsTrue(array["name"].IsNull);
+            array["new"] = "value";
+            Assert.AreEqual("value", array["new"].String);
+            Assert.AreEqual(2, copy.Count);
+        }
+
+        [TestMethod]
+        public void EmptyArraysDeferBucketAllocationUntilFirstWrite()
+        {
+            static long Measure(int capacity)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++)
+                {
+                    GC.KeepAlive(new PhpArray(capacity));
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            Measure(0);
+            Assert.IsTrue(Measure(0) < Measure(1));
+        }
+
+        [TestMethod]
         public void SingleEntryArraysAllocateLessThanEightEntryArrays()
         {
             static long Measure(int capacity)

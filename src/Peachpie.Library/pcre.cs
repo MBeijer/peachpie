@@ -541,7 +541,14 @@ namespace Pchp.Library
         [return: CastToFalse]
         public static int preg_match(string pattern, string subject)
         {
-            return TryParseRegexp(pattern, out var regex) && regex.IsMatch(subject ?? string.Empty) ? 1 : 0;
+            if (!TryParseRegexp(pattern, out var regex)) return 0;
+
+            subject ??= string.Empty;
+            bool remember = RegexMissKey.TryCreate(pattern, subject, out var key);
+            if (remember && key.IsKnownMiss) return 0;
+            if (regex.IsMatch(subject)) return 1;
+            if (remember) key.Remember();
+            return 0;
         }
 
         /// <summary>
@@ -565,6 +572,16 @@ namespace Pchp.Library
             }
 
             subject = subject ?? string.Empty;
+
+            // Nonzero offsets change the search. Global matches have a different
+            // empty result shape and still need the group information.
+            RegexMissKey key = default;
+            bool remember = !matchAll && offset == 0 && RegexMissKey.TryCreate(pattern, subject, out key);
+            if (remember && key.IsKnownMiss)
+            {
+                matches = PhpArray.NewEmpty();
+                return 0;
+            }
 
             var m = regex.Match(subject, (offset < subject.Length) ? (int)offset : subject.Length);
 
@@ -597,6 +614,8 @@ namespace Pchp.Library
                 else
                     return FillMatchesArrayAllPatternOrder(regex, m, ref matches, (flags & PREG_OFFSET_CAPTURE) != 0);
             }
+
+            if (remember) key.Remember();
 
             // no match has been found
             if (matchAll && (flags & PREG_SET_ORDER) == 0)

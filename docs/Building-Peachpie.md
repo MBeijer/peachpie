@@ -12,9 +12,15 @@ directory as the second argument. Test results are written alongside it in
 `tests/`. These commands leave packages on disk. For local builds with edits,
 use a distinct version such as `1.2.0-local.1` to avoid reusing a cached package.
 
-Debug builds keep symbols and debugger stepping. The compiler and runtime
+Debug builds keep portable symbols. By default, the two frequently executed
+assemblies `Peachpie.Runtime` and `Peachpie.Library` use optimized code. For
+precise stepping and local variable inspection inside these assemblies, build
+with `-p:PeachpieOptimizeRuntime=false`. The host, compiler and PHP projects
+keep their own optimization settings.
+
+The compiler and runtime
 omit `Debug.Assert` and `Debug.Fail` calls by default so an assertion cannot
-terminate a hosted request. To run the runtime tests with those checks enabled,
+terminate a hosted request. To run unoptimized runtime tests with those checks enabled,
 use
 
 ```sh

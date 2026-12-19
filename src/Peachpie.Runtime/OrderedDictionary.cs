@@ -193,7 +193,7 @@ namespace Pchp.Core
 
         static class ArrayHelper
         {
-            public static Bucket[] GetBucketArray(uint size) => new Bucket[size]; // ArrayPool<Bucket>.Shared.Rent(unchecked((int)size));
+            public static Bucket[] GetBucketArray(uint size) => size == 0 ? Array.Empty<Bucket>() : new Bucket[size];
 
             public static int[] GetIntArray(uint size) => new int[size]; // ArrayPool<int>.Shared.Rent(unchecked((int)size));
 
@@ -251,8 +251,6 @@ namespace Pchp.Core
         /// <summary>Initial capacity when the caller provides no size. Must be power of 2.</summary>
         const uint _defaultCapacity = 4;
 
-        const uint _defaultTableMask = _defaultCapacity - 1;
-
         const int _invalidIndex = -1;
 
         uint _mask;             // (_size - 1) bit mask of the table physical size
@@ -272,10 +270,10 @@ namespace Pchp.Core
 
         static bool _isPowerOfTwo(uint x) => (x & (x - 1)) == 0;
 
-        static uint _tableMask(uint capacity)
+        static uint _tableSize(uint capacity)
         {
             // Sized literals and slices can start with just one or two buckets.
-            return capacity == 0 ? _defaultTableMask : System.Numerics.BitOperations.RoundUpToPowerOf2(capacity) - 1;
+            return System.Numerics.BitOperations.RoundUpToPowerOf2(capacity);
         }
 
         long _get_max_int_key()
@@ -296,12 +294,12 @@ namespace Pchp.Core
 
         public OrderedDictionary(uint capacity)
         {
-            _initialize(_tableMask(capacity));
+            _initialize(_tableSize(capacity));
         }
 
         public OrderedDictionary()
         {
-            _initialize(_defaultTableMask);
+            _initialize(0);
         }
 
         /// <summary>
@@ -387,15 +385,12 @@ namespace Pchp.Core
             }
         }
 
-        private void _initialize(uint mask)
+        private void _initialize(uint size)
         {
-            var size = mask + 1;
+            // Empty arrays stay packed and share only the zero-length backing array.
+            Debug.Assert(size == 0 || _isPowerOfTwo(size));
 
-            Debug.Assert(_isPowerOfTwo(size));
-
-            //
-
-            _mask = mask;
+            _mask = size == 0 ? 0 : size - 1;
             _data = ArrayHelper.GetBucketArray(size);
             _hash = null; // no keys
             _dataUsed = 0;
@@ -405,12 +400,20 @@ namespace Pchp.Core
             _maxIntKey = -1;
         }
 
-        private void _resize(uint size)
+        private void _resize()
         {
+            uint size = _size == 0 ? _defaultCapacity : checked(_size * 2);
             Debug.Assert(size > _size);
             Debug.Assert(_isPowerOfTwo(size));
 
-            ArrayHelper.Resize(ref _data, _dataUsed, size);
+            if (_size == 0)
+            {
+                _data = ArrayHelper.GetBucketArray(size);
+            }
+            else
+            {
+                ArrayHelper.Resize(ref _data, _dataUsed, size);
+            }
 
             _mask = size - 1;
             _size = size;
@@ -420,8 +423,6 @@ namespace Pchp.Core
                 _createhash();
             }
         }
-
-        private void _resize() => _resize(checked(_size * 2));
 
         private void _rehash()
         {
@@ -988,7 +989,7 @@ namespace Pchp.Core
             if (used > _size)
             {
                 // Grow directly into the final layout, without copying or hashing twice.
-                uint size = _tableMask((uint)used) + 1;
+                uint size = _tableSize((uint)used);
                 _data = ArrayHelper.GetBucketArray(size);
                 _size = size;
                 _mask = size - 1;
@@ -1094,7 +1095,7 @@ namespace Pchp.Core
             Debug.Assert(!IsShared);
 
             // just drop everything:
-            _initialize(_defaultTableMask);
+            _initialize(0);
         }
 
         #endregion
@@ -1731,7 +1732,10 @@ namespace Pchp.Core
             newself._maxIntKey = ikey - 1;
             newself._dataUsed = n;
             newself._dataDeleted = 0;
-            newself._createhash();
+            if (n != 0)
+            {
+                newself._createhash();
+            }
             newself._debug_check();
 
             _size = newself._size;
