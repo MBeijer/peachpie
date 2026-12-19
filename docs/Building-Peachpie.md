@@ -12,18 +12,36 @@ directory as the second argument. Test results are written alongside it in
 `tests/`. These commands leave packages on disk. For local builds with edits,
 use a distinct version such as `1.2.0-local.1` to avoid reusing a cached package.
 
-## Publishing
+## Docker and Jenkins
 
-Create a Jenkins Multibranch Pipeline for this fork with the root `Jenkinsfile`.
-The `master` agent label must provide Git, Bash, Docker and the Docker Pipeline
-plugin. Configure a secret text credential named `EEVULNET_NUGET_TOKEN` for
-the private NuGet feed. Restrict publish credentials to trusted jobs.
+Create a Multibranch Pipeline with the root `Jenkinsfile`. Enable branch and
+tag discovery and configure the build strategy to run new numeric tags. The
+`master` agent needs Git, Bash and curl. The `amd64` agent needs Git and Docker
+with BuildKit. Install Docker Pipeline, Pipeline Utility Steps, xUnit, Email
+Extension and Discord Notifier. Use the same Jenkins script approvals as
+Eevul.Common for stopping older builds.
 
-Only successful `dev` builds outside pull requests and tags publish. The version
-uses the prefix from `Directory.Build.props`, the Git commit timestamp and the
-first 12 digits of the commit hash. Rebuilding the same commit produces the
-same version. Jenkins archives `package-version.txt`, packages and test results.
-Run this job before publishing a WordPress SDK revision that pins this commit.
+Configure `MBEIJER_GITHUB_TOKEN` and `EEVULNET_NUGET_TOKEN` as Jenkins secret
+text credentials. Supply `GS2EMU_WEBHOOK` through Jenkins. Keep credentials
+available only to trusted jobs. The GitHub token needs permission to create
+tags on this repository.
+
+The Dockerfile builds the .NET 11 packages and test binaries. Jenkins runs
+the runtime tests against an isolated MariaDB container from the `test-db`
+stage. No database port is published. For a local image build, run
+
+```sh
+docker build --platform linux/amd64 --build-arg VER=/p:Version=1.2.0-local.1 -t peachpie-local .
+```
+
+Successful `dev` builds create GitHub tags starting at `1.2.0`, then increment
+the patch. A `main` release increments the minor version and resets the patch.
+Only a successful numeric tag job pushes packages to PreagonalNET. Branch
+and pull request builds archive their packages without publishing. Wait for
+the tag job to finish before building an SDK release pinned to this commit.
+
+Enable Renovate on `dev`. It reads both Dockerfile stages and tracks image
+digests alongside NuGet updates.
 
 See [installing from the private feed](../README.md#install-this-fork) to use the packages.
 The graphics library currently pulls in ImageSharp with NuGet audit warnings.

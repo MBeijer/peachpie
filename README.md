@@ -23,7 +23,7 @@ PeachPie compiles PHP into .NET assemblies and runs them on the .NET runtime. It
 ## Install this fork
 
 1. Install the .NET 11 SDK. Copy [NuGet.Config.example](docs/NuGet.Config.example) to your application's root as `NuGet.Config`, or merge its sources and mappings into your configuration. It routes the fork's packages to PreagonalNET and keeps upstream-only dependencies on nuget.org. If access requires authentication, configure read credentials in your user NuGet settings.
-2. Get the exact prerelease version from the successful `dev` Jenkins build's `package-version.txt`. From the corresponding Git checkout, `bash ci/version.sh` prints the same version.
+2. Use the numeric version in the successful Jenkins **tag** build's `package-version.txt`. The first release is `1.2.0`. After fetching tags, `bash ci/version.sh release` prints the release for the checked-out commit. An empty result means that commit has no release tag.
 3. Replace `FORK_VERSION` in your application's `global.json` below. Use this same version for any explicit fork package references, such as `Peachpie.App` in a C# host. Remove old inline SDK versions from project files that use this central pin.
 
 ```json

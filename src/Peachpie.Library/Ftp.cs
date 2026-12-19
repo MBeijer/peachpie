@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
 using System.Threading;
+using FluentFTP.Exceptions;
 
 namespace Pchp.Library
 {
@@ -38,17 +39,17 @@ namespace Pchp.Library
         #region FtpResource
 
         /// <summary>
-        /// <see cref="FtpClient"/> that lets ftp_* functions set the transfer type through FluentFTP,
+        /// <see cref="AsyncFtpClient"/> that lets ftp_* functions set the transfer type through FluentFTP,
         /// so its cached type stays right for the following transfers.
         /// </summary>
-        sealed class PhpFtpClient : FtpClient
+        private sealed class PhpFtpClient : AsyncFtpClient
         {
             public PhpFtpClient(string host) : base(host) { }
 
             /// <summary>
             /// Sets binary transfer type (TYPE I), only if it differs from the current one (as PHP's ftp_type()).
             /// </summary>
-            public void SetBinaryDataType() => SetDataType(FtpDataType.Binary);
+            public void SetBinaryDataType() => SetDataTypeAsync(FtpDataType.Binary, CancellationToken.None).GetAwaiter().GetResult();
         }
 
         /// <summary>
@@ -61,7 +62,7 @@ namespace Pchp.Library
             /// </summary>
             /// <param name="client"></param>
             /// <param name="timeout">Time is in ms</param>
-            public FtpResource(FtpClient client, int timeout)
+            public FtpResource(AsyncFtpClient client, int timeout)
                 : base("FTP Buffer")
             {
                 if (client == null)
@@ -69,18 +70,21 @@ namespace Pchp.Library
                     throw new ArgumentNullException(nameof(client));
                 }
 
-                client.ReadTimeout = timeout;
-                client.ConnectTimeout = client.ReadTimeout;
-                client.DataConnectionConnectTimeout = client.ReadTimeout;
-                client.DataConnectionReadTimeout = client.ReadTimeout;
-
                 Client = client;
+                SetTimeout(timeout);
                 Autoseek = true;
                 TokenSource = new CancellationTokenSource();
 
             }
 
-            public FtpClient Client { get; }
+            public AsyncFtpClient Client { get; }
+
+            public void SetTimeout(int milliseconds)
+            {
+                var config = Client.Config;
+                config.ConnectTimeout = config.ReadTimeout = milliseconds;
+                config.DataConnectionConnectTimeout = config.DataConnectionReadTimeout = milliseconds;
+            }
 
             public bool UsePASVAddress { get; set; } = true;
 
@@ -96,8 +100,6 @@ namespace Pchp.Library
 
             public void PrepareForPendingOperation(int mode)
             {
-                Client.DownloadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
-
                 var task = PendingOperationTask;
 
                 // Cancel current function and start new
@@ -121,11 +123,10 @@ namespace Pchp.Library
                     PendingOperationTask = null;
                 }
 
-                if (TokenSource != null)
-                {
-                    TokenSource.Dispose();
-                    TokenSource = new CancellationTokenSource();
-                }
+                TokenSource.Dispose();
+                TokenSource = new CancellationTokenSource();
+                Client.Config.UploadDataType = Client.Config.DownloadDataType =
+                    mode == FTP_ASCII ? FtpDataType.ASCII : FtpDataType.Binary;
             }
 
             protected override void FreeManaged()
@@ -140,7 +141,7 @@ namespace Pchp.Library
         /// Gets instance of <see cref="FtpResource"/> or <c>null</c>.
         /// If given argument is not an instance of <see cref="FtpResource"/>, PHP warning is reported.
         /// </summary>
-        static FtpResource ValidateFtpResource(PhpResource context)
+        private static FtpResource ValidateFtpResource(PhpResource context)
         {
             if (context is FtpResource h && h.IsValid)
             {
@@ -154,26 +155,26 @@ namespace Pchp.Library
 
         #endregion
 
-        private static PhpResource Connect(FtpClient client, int port, int timeout)
+        private static PhpResource Connect(AsyncFtpClient client, int port, int timeout)
         {
             Debug.Assert(client != null);
 
             client.Port = port;
             client.Credentials = null; // Disable anonymous login
-            client.DataConnectionType = FtpDataConnectionType.AutoActive;   // PHP uses active connection by default
+            client.Config.DataConnectionType = FtpDataConnectionType.AutoActive;   // PHP uses active connection by default
 
             var resource = new FtpResource(client, timeout * 1000);
 
             try // Try to connect, if exception, return false
             {
-                client.Connect();
+                client.Connect().GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
                 // ftp_connect does not throw any warnings
                 /* These exception are thrown, when is problem with connection SocketException - Active refuse of connection,
                  * FtpCommandException - Server is locked, AggregateException - Unrecognised hostname */
-                if (ex is SocketException || ex is FtpCommandException || ex is AggregateException || ex is TimeoutException)
+                if (ex is SocketException or FtpCommandException or AggregateException or TimeoutException)
                 {
                     // TODO: report warning
                     resource = null;
@@ -191,9 +192,9 @@ namespace Pchp.Library
         /// <summary>
         /// Opens an FTP connection to the specified host.
         /// </summary>
-        /// <param name="host">The FTP server address. This parameter shouldn't have any trailing slashes 
+        /// <param name="host">The FTP server address. This parameter shouldn't have any trailing slashes
         /// and shouldn't be prefixed with ftp://.</param>
-        /// <param name="port">This parameter specifies an alternate port to connect to. 
+        /// <param name="port">This parameter specifies an alternate port to connect to.
         /// If it is omitted or set to zero, then the default FTP port, 21, will be used.</param>
         /// <param name="timeout">This parameter specifies the timeout in seconds for all subsequent network operations.
         /// If omitted, the default value is 90 seconds. </param>
@@ -223,7 +224,7 @@ namespace Pchp.Library
 
             try
             {
-                var reply = resource.Client.Execute(command);
+                var reply = resource.Client.Execute(command).GetAwaiter().GetResult();
                 if (reply.Success)
                 {
                     return true;
@@ -243,11 +244,11 @@ namespace Pchp.Library
         /// <summary>
         /// Opens an explicit SSL-FTP connection to the specified host.
         /// </summary>
-        /// <param name="host">The FTP server address. This parameter shouldn't have any trailing slashes and 
+        /// <param name="host">The FTP server address. This parameter shouldn't have any trailing slashes and
         /// shouldn't be prefixed with ftp://.</param>
         /// <param name="port">This parameter specifies an alternate port to connect to. If it is omitted or set to zero,
         /// then the default FTP port, 21, will be used.</param>
-        /// <param name="timeout">This parameter specifies the timeout for all subsequent network operations. 
+        /// <param name="timeout">This parameter specifies the timeout for all subsequent network operations.
         /// If omitted, the default value is 90 seconds. </param>
         /// <returns>Returns a SSL-FTP stream on success or FALSE on error.</returns>
         [return: CastToFalse]
@@ -255,18 +256,13 @@ namespace Pchp.Library
         {
             var client = new PhpFtpClient(host)
             {
-                // Ssl configuration
-                EncryptionMode = FtpEncryptionMode.Explicit,
-                SslProtocols = SslProtocols.None
+                Config = { EncryptionMode = FtpEncryptionMode.Explicit, SslProtocols = SslProtocols.None }
             };
 
-            /* ftp_ssl_connect() opens an explicit SSL-FTP connection to the specified host. 
-             * That implies that ftp_ssl_connect() will succeed even if the server is not configured for SSL-FTP, 
+            /* ftp_ssl_connect() opens an explicit SSL-FTP connection to the specified host.
+             * That implies that ftp_ssl_connect() will succeed even if the server is not configured for SSL-FTP,
              * or its certificate is invalid. */
-            client.ValidateCertificate += new FtpSslValidation((FtpClient control, FtpSslValidationEventArgs e) =>
-                {
-                    e.Accept = true;
-                });
+            client.ValidateCertificate += (_, e) => e.Accept = true;
 
             return Connect(client, port, timeout);
         }
@@ -286,10 +282,10 @@ namespace Pchp.Library
 
             resource.Client.Credentials = new NetworkCredential(username, password);
 
-            var reply = resource.Client.Execute($"USER {username}");
+            var reply = resource.Client.Execute($"USER {username}").GetAwaiter().GetResult();
             if (reply.Success && reply.Type == FtpResponseType.PositiveIntermediate)
             {
-                reply = resource.Client.Execute($"PASS {password}");
+                reply = resource.Client.Execute($"PASS {password}").GetAwaiter().GetResult();
             }
 
             //
@@ -336,7 +332,7 @@ namespace Pchp.Library
             return true;
         }
 
-        private delegate void CommandFunction(string path);
+        private delegate Task CommandFunction(string path);
 
         /// <summary>
         /// Execute specific command
@@ -345,14 +341,14 @@ namespace Pchp.Library
         {
             try
             {
-                func(path);
+                func(path).GetAwaiter().GetResult();
                 return true;
             }
             catch (FtpCommandException ex)
             {
                 PhpException.Throw(PhpError.Warning, ex.Message);
             }
-            /* Command, what uses this function, has second parameter some path to file. So Argument exception 
+            /* Command, what uses this function, has second parameter some path to file. So Argument exception
              can appear only when file does not exist*/
             catch (ArgumentException)
             {
@@ -374,14 +370,14 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            return FtpCommand(path, resource.Client.DeleteFile);
+            return FtpCommand(path, value => resource.Client.DeleteFile(value));
         }
 
         /// <summary>
         /// Removes the specified directory on the FTP server.
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
-        /// <param name="path">The directory to delete. 
+        /// <param name="path">The directory to delete.
         /// This must be either an absolute or relative path to an empty directory.</param>
         /// <returns>Returns TRUE on success or FALSE on failure.</returns>
         public static bool ftp_rmdir(PhpResource ftp_stream, string path)
@@ -390,7 +386,7 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            return FtpCommand(path, resource.Client.DeleteDirectory);
+            return FtpCommand(path, value => resource.Client.DeleteDirectory(value));
         }
 
         /// <summary>
@@ -419,7 +415,7 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
         /// <param name="directory">The target directory.</param>
-        /// <returns>Returns TRUE on success or FALSE on failure. 
+        /// <returns>Returns TRUE on success or FALSE on failure.
         /// If changing directory fails, PHP will also throw a warning.</returns>
         public static bool ftp_chdir(PhpResource ftp_stream, string directory)
         {
@@ -427,7 +423,7 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            return FtpCommand(directory, resource.Client.SetWorkingDirectory);
+            return FtpCommand(directory, value => resource.Client.SetWorkingDirectory(value));
         }
 
         /// <summary>
@@ -436,7 +432,7 @@ namespace Pchp.Library
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
         /// <param name="oldname">The old file/directory name.</param>
         /// <param name="newname">The new name.</param>
-        /// <returns>Returns TRUE on success or FALSE on failure. Upon failure 
+        /// <returns>Returns TRUE on success or FALSE on failure. Upon failure
         /// (such as attempting to rename a non-existent file), an E_WARNING error will be emitted.</returns>
         public static bool ftp_rename(PhpResource ftp_stream, string oldname, string newname)
         {
@@ -446,7 +442,7 @@ namespace Pchp.Library
 
             try
             {
-                resource.Client.Rename(oldname, newname);
+                resource.Client.Rename(oldname, newname).GetAwaiter().GetResult();
                 return true;
             }
             catch (FtpCommandException ex)
@@ -473,14 +469,14 @@ namespace Pchp.Library
             if (resource == null)
                 return null;
 
-            return resource.Client.GetWorkingDirectory();
+            return resource.Client.GetWorkingDirectory().GetAwaiter().GetResult();
         }
 
         /// <summary>
         /// This function returns the value for the requested option from the specified FTP connection.
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
-        /// <param name="option">Currently, the following options are supported: FTP_TIMEOUT_SEC, 
+        /// <param name="option">Currently, the following options are supported: FTP_TIMEOUT_SEC,
         /// FTP_AUTOSEEK, FTP_USEPASVADDRESS</param>
         /// <returns>Returns the value on success or FALSE if the given option is not supported. In the latter case,
         /// a warning message is also thrown.</returns>
@@ -495,8 +491,8 @@ namespace Pchp.Library
                 case FTP_AUTOSEEK:
                     return resource.Autoseek;
                 case FTP_TIMEOUT_SEC:
-                    return PhpValue.Create(resource.Client.ConnectTimeout / 1000);
-                /* Ignore the IP address returned by the FTP server in response to the PASV command 
+                    return PhpValue.Create(resource.Client.Config.ConnectTimeout / 1000);
+                /* Ignore the IP address returned by the FTP server in response to the PASV command
                  * and instead use the IP address that was supplied in the ftp_connect() */
                 case FTP_USEPASVADDRESS:
                     return resource.UsePASVAddress;
@@ -510,10 +506,10 @@ namespace Pchp.Library
         /// This function controls various runtime options for the specified FTP stream.
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
-        /// <param name="option">Currently, the following options are supported:FTP_TIMEOUT_SEC, 
+        /// <param name="option">Currently, the following options are supported:FTP_TIMEOUT_SEC,
         /// FTP_AUTOSEEK, FTP_USEPASVADDRESS</param>
         /// <param name="value">This parameter depends on which option is chosen to be altered.</param>
-        /// <returns>Returns TRUE if the option could be set; FALSE if not. A warning message will be thrown 
+        /// <returns>Returns TRUE if the option could be set; FALSE if not. A warning message will be thrown
         /// if the option is not supported or the passed value doesn't match the expected value for the given option.</returns>
         public static bool ftp_set_option(PhpResource ftp_stream, int option, PhpValue value)
         {
@@ -545,10 +541,7 @@ namespace Pchp.Library
                             return false;
                         }
 
-                        resource.Client.ReadTimeout = (int)time * 1000;
-                        resource.Client.ConnectTimeout = resource.Client.ReadTimeout;
-                        resource.Client.DataConnectionConnectTimeout = resource.Client.ReadTimeout;
-                        resource.Client.DataConnectionReadTimeout = resource.Client.ReadTimeout;
+                        resource.SetTimeout((int)time * 1000);
                         return true;
                     }
                     else
@@ -604,7 +597,7 @@ namespace Pchp.Library
                 return -1;
             }
 
-            var reply = resource.Client.Execute("SIZE " + remote_file);
+            var reply = resource.Client.Execute("SIZE " + remote_file).GetAwaiter().GetResult();
             if (reply.Code != "213")
             {
                 return -1;
@@ -612,9 +605,9 @@ namespace Pchp.Library
 
             // strtol(): leading whitespace, optional sign, digits
             var message = reply.Message ?? string.Empty;
-            int i = 0;
+            var i = 0;
             while (i < message.Length && char.IsWhiteSpace(message[i])) i++;
-            int start = i;
+            var start = i;
             if (i < message.Length && (message[i] == '-' || message[i] == '+')) i++;
             while (i < message.Length && message[i] >= '0' && message[i] <= '9') i++;
 
@@ -623,7 +616,7 @@ namespace Pchp.Library
 
         /// <summary>
         /// Turns on or off passive mode. In passive mode, data connections are initiated by the client,
-        /// rather than by the server. It may be needed if the client is behind firewall. 
+        /// rather than by the server. It may be needed if the client is behind firewall.
         /// Can only be called after a successful login or otherwise it will fail.
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
@@ -635,7 +628,7 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            resource.Client.DataConnectionType = pasv
+            resource.Client.Config.DataConnectionType = pasv
                 ? (resource.UsePASVAddress ? FtpDataConnectionType.PASV : FtpDataConnectionType.PASVEX)
                 : FtpDataConnectionType.AutoActive;
 
@@ -661,10 +654,10 @@ namespace Pchp.Library
             try
             {
 
-                // FtpClient converts given integer to string,
+                // AsyncFtpClient converts given integer to string,
                 // expecting it to result in unix-chmod like number.
 
-                resource.Client.Chmod(filename, ConvertUnixModeFromInput(mode));
+                resource.Client.Chmod(filename, ConvertUnixModeFromInput(mode)).GetAwaiter().GetResult();
                 return mode;
             }
             catch (FtpCommandException ex)
@@ -695,7 +688,7 @@ namespace Pchp.Library
             // Inspired by https://github.com/php/php-src/blob/a1479fbbd9d4ad53fb6b0ed027548ea078558f5b/ext/ftp/ftp.c#L411
             var systype = resource.Client.SystemType.AsSpan().TrimStart();  // trim leading spaces
             var space = systype.IndexOf(' ');
-            systype = space < 0 ? systype : systype.Slice(0, space);        // slice at first space separator
+            systype = space < 0 ? systype : systype[..space];        // slice at first space separator
 
             return systype.ToString();
         }
@@ -715,7 +708,7 @@ namespace Pchp.Library
 
             try
             {
-                return new PhpArray(resource.Client.GetNameListing());
+                return new PhpArray(resource.Client.GetNameListing().GetAwaiter().GetResult());
             }
             catch (FtpCommandException ex)
             {
@@ -743,7 +736,7 @@ namespace Pchp.Library
 
             try
             {
-                return DateTimeUtils.UtcToUnixTimeStamp(resource.Client.GetModifiedTime(remote_file).ToUniversalTime());
+                return DateTimeUtils.UtcToUnixTimeStamp(resource.Client.GetModifiedTime(remote_file).GetAwaiter().GetResult().ToUniversalTime());
             }
             catch (FtpCommandException ex)
             {
@@ -787,17 +780,17 @@ namespace Pchp.Library
             try
             {
                 FtpListItem[] list;
-                /* If recusrive set to TRUE, the issued command will be LIST -R otherwise is it like LIST. 
+                /* If recusrive set to TRUE, the issued command will be LIST -R otherwise is it like LIST.
                  * Server must support it ! */
                 if (resource.Client.RecursiveList)
                 {
                     list = recursive
-                        ? resource.Client.GetListing(directory, FtpListOption.Recursive | FtpListOption.ForceList)
-                        : resource.Client.GetListing(directory);
+                        ? resource.Client.GetListing(directory, FtpListOption.Recursive | FtpListOption.ForceList).GetAwaiter().GetResult()
+                        : resource.Client.GetListing(directory).GetAwaiter().GetResult();
                 }
                 else
                 {
-                    list = resource.Client.GetListing(directory, FtpListOption.ForceList);
+                    list = resource.Client.GetListing(directory, FtpListOption.ForceList).GetAwaiter().GetResult();
                 }
 
                 return GetArrayOfInputRaw(list);
@@ -839,7 +832,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            resource.Client.DownloadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
+            resource.Client.Config.DownloadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
 
             resumepos = SetupDownloadResuming(resumepos, stream, resource.Autoseek);
 
@@ -847,7 +840,7 @@ namespace Pchp.Library
             {
                 // Use the async version to prevent calling Write on the output stream, as it might be not allowed
                 // (e.g. in Kestrel)
-                return resource.Client.DownloadStream(stream.RawStream, remotefile, resumepos);
+                return resource.Client.DownloadStream(stream.RawStream, remotefile, resumepos).GetAwaiter().GetResult();
             }
             catch (FtpException ex)
             {
@@ -887,15 +880,15 @@ namespace Pchp.Library
 
             if (startpos != 0)
             {
-                // There is no API for this parameter in FluentFTP Library. 
+                // There is no API for this parameter in FluentFTP Library.
                 PhpException.ArgumentValueNotSupported(nameof(startpos), startpos);
             }
 
-            resource.Client.UploadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
+            resource.Client.Config.UploadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
 
             try
             {
-                return resource.Client.UploadStream(stream.RawStream, remote_file, FtpRemoteExists.Overwrite) != FtpStatus.Failed;
+                return resource.Client.UploadStream(stream.RawStream, remote_file, FtpRemoteExists.Overwrite).GetAwaiter().GetResult() != FtpStatus.Failed;
             }
             catch (FtpException ex)
             {
@@ -927,7 +920,7 @@ namespace Pchp.Library
 
             try
             {
-                var reply = resource.Client.Execute($"SITE {command}");
+                var reply = resource.Client.Execute($"SITE {command}").GetAwaiter().GetResult();
 
                 return
                     int.TryParse(reply.Code, NumberStyles.Integer, CultureInfo.InvariantCulture, out var code) &&
@@ -960,7 +953,7 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            string localPath = FileSystemUtils.AbsolutePath(context, local_file);
+            var localPath = FileSystemUtils.AbsolutePath(context, local_file);
             if (!FileSystemUtils.IsLocalFile(localPath))
             {
                 PhpException.Throw(PhpError.Warning, Resources.Resources.file_not_exists, local_file);
@@ -968,16 +961,16 @@ namespace Pchp.Library
             }
 
             // Two types of data transfer
-            resource.Client.UploadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
+            resource.Client.Config.UploadDataType = (mode == FTP_ASCII) ? FtpDataType.ASCII : FtpDataType.Binary;
 
             if (startpos != 0) // There is no API for this parameter in FluentFTP Library.
                 PhpException.ArgumentValueNotSupported(nameof(startpos), startpos);
 
             try
             {
-                return resource.Client.UploadFile(localPath, remote_file, addToEnd ? FtpRemoteExists.AddToEnd : FtpRemoteExists.Overwrite) != FtpStatus.Failed;
+                return resource.Client.UploadFile(localPath, remote_file, addToEnd ? FtpRemoteExists.AddToEnd : FtpRemoteExists.Overwrite).GetAwaiter().GetResult() != FtpStatus.Failed;
             }
-            /* FtpException everytime wraps other exceptions (Message from server). 
+            /* FtpException everytime wraps other exceptions (Message from server).
             * https://github.com/robinrodricks/FluentFTP/blob/master/FluentFTP/Client/FtpClient_HighLevelUpload.cs#L595 */
             catch (FtpException ex)
             {
@@ -1014,12 +1007,12 @@ namespace Pchp.Library
             if (resource == null)
                 return null;
 
-            if (!resource.Client.HasFeature(FtpCapability.MLSD))
+            if (!resource.Client.HasFeature(FtpCapability.MLST))
                 return null;
 
             try
             {
-                FtpListItem[] list = resource.Client.GetListing(directory, FtpListOption.Auto);
+                var list = resource.Client.GetListing(directory, FtpListOption.Auto).GetAwaiter().GetResult();
 
                 return GetArrayOfInputMLSD(list);
             }
@@ -1112,7 +1105,7 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
         /// <param name="command">The command to execute.</param>
-        /// <returns>Returns the server's response as an array of strings. No parsing is performed on the response 
+        /// <returns>Returns the server's response as an array of strings. No parsing is performed on the response
         /// string, nor does ftp_raw() determine if the command succeeded.</returns>
         [return: CastToFalse]
         public static PhpArray ftp_raw(PhpResource ftp_stream, string command)
@@ -1122,10 +1115,10 @@ namespace Pchp.Library
                 return null;
 
             // API of Fluent FTP offers only on message in response. So in the result will be always only one item.
-            int numberOfMessages = 1;
+            var numberOfMessages = 1;
 
-            FtpReply reply = resource.Client.Execute(command);
-            PhpArray result = new PhpArray(numberOfMessages);
+            var reply = resource.Client.Execute(command).GetAwaiter().GetResult();
+            var result = new PhpArray(numberOfMessages);
 
             result.Add($"{reply.InfoMessages} {reply.Code} {reply.Message}".Trim());
 
@@ -1137,7 +1130,7 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="ftp_stream">The link identifier of the FTP connection.</param>
         /// <param name="filesize">The number of bytes to allocate.</param>
-        /// <param name="result">A textual representation of the servers response will be returned by reference in 
+        /// <param name="result">A textual representation of the servers response will be returned by reference in
         /// result if a variable is provided.</param>
         /// <returns>Returns TRUE on success or FALSE on failure.</returns>
         public static bool ftp_alloc(PhpResource ftp_stream, int filesize, ref string result)
@@ -1146,7 +1139,7 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            FtpReply reply = resource.Client.Execute($"ALLO {filesize}");
+            var reply = resource.Client.Execute($"ALLO {filesize}").GetAwaiter().GetResult();
 
             if (reply.Message != null)
                 result = reply.Message;
@@ -1217,11 +1210,11 @@ namespace Pchp.Library
             if (startpos != 0) // There is no API for this parameter in FluentFTP Library.
                 PhpException.ArgumentValueNotSupported(nameof(startpos), startpos);
 
-            string localPath = FileSystemUtils.AbsolutePath(ctx, local_file);
+            var localPath = FileSystemUtils.AbsolutePath(ctx, local_file);
 
             resource.PrepareForPendingOperation(mode);
 
-            resource.PendingOperationTask = resource.Client.UploadFileAsync(localPath, remote_file, FtpRemoteExists.Overwrite, false, FtpVerify.None, null, resource.TokenSource.Token);
+            resource.PendingOperationTask = resource.Client.UploadFile(localPath, remote_file, FtpRemoteExists.Overwrite, false, FtpVerify.None, null, resource.TokenSource.Token);
 
             return TasksGetInfo(resource);
         }
@@ -1255,7 +1248,7 @@ namespace Pchp.Library
 
             resource.PrepareForPendingOperation(mode);
 
-            resource.PendingOperationTask = resource.Client.UploadStreamAsync(stream.RawStream, remote_file, FtpRemoteExists.Overwrite, false, null, resource.TokenSource.Token);
+            resource.PendingOperationTask = resource.Client.UploadStream(stream.RawStream, remote_file, FtpRemoteExists.Overwrite, false, null, resource.TokenSource.Token);
 
             return TasksGetInfo(resource);
         }
@@ -1282,11 +1275,11 @@ namespace Pchp.Library
             if (resumepos != 0) // There is no API for this parameter in FluentFTP Library.
                 PhpException.ArgumentValueNotSupported(nameof(resumepos), resumepos);
 
-            string localPath = FileSystemUtils.AbsolutePath(ctx, local_file);
+            var localPath = FileSystemUtils.AbsolutePath(ctx, local_file);
 
             resource.PrepareForPendingOperation(mode);
 
-            resource.PendingOperationTask = resource.Client.DownloadFileAsync(localPath, remote_file, FtpLocalExists.Overwrite, FtpVerify.None, null, resource.TokenSource.Token);
+            resource.PendingOperationTask = resource.Client.DownloadFile(localPath, remote_file, FtpLocalExists.Overwrite, FtpVerify.None, null, resource.TokenSource.Token);
 
             return TasksGetInfo(resource);
         }
@@ -1320,14 +1313,14 @@ namespace Pchp.Library
 
             resource.PrepareForPendingOperation(mode);
 
-            resource.PendingOperationTask = resource.Client.DownloadStreamAsync(stream.RawStream, remote_file, resumepos, null, resource.TokenSource.Token);
+            resource.PendingOperationTask = resource.Client.DownloadStream(stream.RawStream, remote_file, resumepos, null, resource.TokenSource.Token);
 
             return TasksGetInfo(resource);
         }
 
         private static int SetupDownloadResuming(int resumepos, PhpStream stream, bool autoseek)
         {
-            // Ignore autoresume if autoseek is switched off 
+            // Ignore autoresume if autoseek is switched off
             if (autoseek && resumepos == FTP_AUTORESUME)
             {
                 resumepos = 0;
@@ -1362,7 +1355,7 @@ namespace Pchp.Library
             switch (task.Status)
             {
                 case TaskStatus.Faulted:
-                    foreach (Exception ex in task.Exception.InnerExceptions)
+                    foreach (var ex in task.Exception.InnerExceptions)
                     {
                         PhpException.Throw(PhpError.Warning, ex.Message);
                     }

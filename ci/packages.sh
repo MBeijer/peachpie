@@ -18,5 +18,7 @@ done
 for id in Peachpie.NET.Sdk Peachpie.CodeAnalysis Peachpie.App Peachpie.Library.Tokenizer Peachpie.AspNetCore.Mvc Peachpie.Runtime; do
     test -s "$output/$id.$version.nupkg" || { echo "Missing package $id $version" >&2; exit 1; }
 done
-dotnet test src/Tests/Peachpie.Runtime.Tests -c Release -m:1 "-p:Version=$version" \
-    -p:GeneratePackageOnBuild=false --logger trx --results-directory "$output/../tests"
+dotnet build src/Tests/Peachpie.Runtime.Tests -c Release -m:1 "-p:Version=$version" -p:GeneratePackageOnBuild=false
+if [[ ${BUILD_ONLY:-0} != 1 ]]; then
+    dotnet test src/Tests/Peachpie.Runtime.Tests -c Release --no-build --logger trx --results-directory "$output/../tests"
+fi
