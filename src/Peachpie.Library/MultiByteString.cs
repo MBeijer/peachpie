@@ -15,11 +15,11 @@ namespace Pchp.Library
     [PhpExtension(ExtensionName, Registrator = typeof(Registrator))]
     public static class MultiByteString
     {
-        const string ExtensionName = "mbstring";
+        private const string ExtensionName = "mbstring";
 
         #region MbConfig, Options
 
-        sealed class MbConfig : IPhpConfiguration
+        private sealed class MbConfig : IPhpConfiguration
         {
             public Encoding InternalEncoding { get; set; }
 
@@ -31,7 +31,7 @@ namespace Pchp.Library
 
             public string ExtensionName => MultiByteString.ExtensionName;
 
-            public Encoding[] DetectOrder { get; set; } = new[] { Encoding.ASCII, Encoding.UTF8 };
+            public Encoding[] DetectOrder { get; set; } = [Encoding.ASCII, Encoding.UTF8];
 
             /// <summary>
             /// Gets or sets a value of a legacy configuration option.
@@ -81,7 +81,7 @@ namespace Pchp.Library
             }
         }
 
-        static MbConfig GetConfig(Context ctx) => ctx.Configuration.Get<MbConfig>();
+        private static MbConfig GetConfig(Context ctx) => ctx.Configuration.Get<MbConfig>();
 
         internal class Registrator
         {
@@ -148,14 +148,17 @@ namespace Pchp.Library
         /// Encoding name.
         /// Provides case insensitive comparison.
         /// </summary>
-        readonly struct EncodingName : IEquatable<EncodingName>, IEquatable<string>
+        private readonly struct EncodingName : IEquatable<EncodingName>, IEquatable<string>
         {
             public string Name { get; }
 
-            static readonly HashSet<string> s_unicodenames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                "utf8", "utf-8", "utf16", "utf-16", "utf-16le", "utf-16be", "unicode", "utf",
-            };
+            private static readonly HashSet<string> s_unicodenames =
+            [
+                with(StringComparer.OrdinalIgnoreCase),
+                "utf8", "utf-8", "utf16",
+                "utf-16", "utf-16le", "utf-16be", "unicode",
+                "utf",
+            ];
 
             public EncodingName(string name)
             {
@@ -199,7 +202,7 @@ namespace Pchp.Library
 
             public static bool IsUtfEncoding(string name) => name != null && s_unicodenames.Contains(name);
 
-            static bool Equals(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            private static bool Equals(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
             public bool Equals(EncodingName other) => Equals(Name, other.Name);
 
@@ -214,9 +217,9 @@ namespace Pchp.Library
 
         }
 
-        sealed class PhpEncodingProvider : EncodingProvider
+        private sealed class PhpEncodingProvider : EncodingProvider
         {
-            static readonly Dictionary<EncodingName, Func<Encoding>> s_encmap = new Dictionary<EncodingName, Func<Encoding>>()
+            private static readonly Dictionary<EncodingName, Func<Encoding>> s_encmap = new Dictionary<EncodingName, Func<Encoding>>()
             {
                 //enc["pass"] = Encoding.Default; // TODO: "pass" encoding
                 { "auto", () => Encoding.UTF8 },
@@ -373,7 +376,7 @@ namespace Pchp.Library
             return encoding;
         }
 
-        static string ToString(Context ctx, PhpValue value, string forceencoding = null)
+        private static string ToString(Context ctx, PhpValue value, string forceencoding = null)
         {
             switch (value.TypeCode)
             {
@@ -384,14 +387,14 @@ namespace Pchp.Library
             }
         }
 
-        static string ToString(Context ctx, PhpString value, string forceencoding = null)
+        private static string ToString(Context ctx, PhpString value, string forceencoding = null)
         {
             return value.ContainsBinaryData
                 ? value.ToString(GetEncoding(forceencoding) ?? GetInternalEncoding(ctx))
                 : value.ToString(Encoding.UTF8);  // no bytes have to be decoded anyway
         }
 
-        static byte[] ToBytes(Context ctx, PhpString value, string forceencoding = null)
+        private static byte[] ToBytes(Context ctx, PhpString value, string forceencoding = null)
         {
             return value.ToBytes(GetEncoding(forceencoding) ?? GetInternalEncoding(ctx));
         }
@@ -416,7 +419,7 @@ namespace Pchp.Library
         /// <returns>True is encoding was set, otherwise false.</returns>
         public static bool mb_internal_encoding(Context ctx, string encodingName)
         {
-            Encoding enc = GetEncoding(encodingName);
+            var enc = GetEncoding(encodingName);
 
             if (enc != null)
             {
@@ -566,7 +569,7 @@ namespace Pchp.Library
             return SubString(ctx, str, start, length.HasValue ? length.GetValueOrDefault() : -1, encoding);
         }
 
-        static PhpString SubString(byte[] str, int start, int length)
+        private static PhpString SubString(byte[] str, int start, int length)
         {
             if (PhpMath.AbsolutizeRange(ref start, ref length, str.Length))
             {
@@ -583,7 +586,7 @@ namespace Pchp.Library
             }
         }
 
-        static string SubString(Context ctx, PhpString str, int start, int length, string encoding)
+        private static string SubString(Context ctx, PhpString str, int start, int length, string encoding)
         {
             var ustr = ToString(ctx, str, encoding);
 
@@ -674,9 +677,9 @@ namespace Pchp.Library
              */
 
             var text = ToString(ctx, str, encoding);
-            int width = 0;
+            var width = 0;
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 var c = text[i];
                 if (c >= '\x20')
@@ -824,11 +827,11 @@ namespace Pchp.Library
 
         #region mb_convert_encoding, mb_convert_variables
 
-        static bool TryGetEncodingsFromStringOrArray(PhpValue from_encoding, out Encoding enc, out Encoding[] enc_array)
+        private static bool TryGetEncodingsFromStringOrArray(PhpValue from_encoding, out Encoding enc, out Encoding[] enc_array)
         {
             enc = null;
             enc_array = null;
-            int invalid = 0;
+            var invalid = 0;
 
             if (from_encoding.IsString(out var str))
             {
@@ -837,11 +840,11 @@ namespace Pchp.Library
                 if (str.IndexOf(',') >= 0)
                 {
                     // comma separated list (string)
-                    var split = str.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                    var split = str.Split([','], StringSplitOptions.RemoveEmptyEntries);
                     if (split.Length != 0)
                     {
                         enc_array = new Encoding[split.Length];
-                        for (int i = 0; i < split.Length; i++)
+                        for (var i = 0; i < split.Length; i++)
                         {
                             var x = GetEncoding(split[i].Trim());
                             if (x == null) invalid++;
@@ -879,7 +882,7 @@ namespace Pchp.Library
                     else
                     {
                         enc_array = new Encoding[arr.Count];
-                        int i = 0;
+                        var i = 0;
                         while (e.MoveNext())
                         {
                             var x = GetEncoding(e.CurrentValue.ToString().Trim());
@@ -900,7 +903,7 @@ namespace Pchp.Library
                 }
                 else
                 {
-                    enc_array = enc_array.Where(x => x != null).ToArray();
+                    enc_array = [.. enc_array.Where(x => x != null)];
                     return enc_array.Length != 0;
                 }
             }
@@ -910,11 +913,11 @@ namespace Pchp.Library
             }
         }
 
-        static bool TryDetectEncoding(PhpString value, Encoding[] encodings, out Encoding detectedEncoding, out string convertedValue)
+        private static bool TryDetectEncoding(PhpString value, Encoding[] encodings, out Encoding detectedEncoding, out string convertedValue)
         {
             if (encodings != null)
             {
-                for (int i = 0; i < encodings.Length; i++)
+                for (var i = 0; i < encodings.Length; i++)
                 {
                     var enc = encodings[i];
                     if (enc != null)
@@ -995,7 +998,7 @@ namespace Pchp.Library
             }
         }
 
-        static PhpValue convert_variable(PhpValue value, PhpValue from_encoding, ref Encoding from_enc, ref Encoding[] from_encs, Encoding to_enc, ref HashSet<object> visited)
+        private static PhpValue convert_variable(PhpValue value, PhpValue from_encoding, ref Encoding from_enc, ref Encoding[] from_encs, Encoding to_enc, ref HashSet<object> visited)
         {
             object obj;
 
@@ -1040,7 +1043,7 @@ namespace Pchp.Library
             else if (value.IsPhpArray(out var arr))
             {
                 if (visited == null)
-                    visited = new HashSet<object>();
+                    visited = [];
 
                 if (visited.Add(arr))
                 {
@@ -1062,7 +1065,7 @@ namespace Pchp.Library
             else if ((obj = value.AsObject()) != null && !(obj is PhpResource))
             {
                 if (visited == null)
-                    visited = new HashSet<object>();
+                    visited = [];
 
                 if (visited.Add(obj))
                 {
@@ -1112,7 +1115,7 @@ namespace Pchp.Library
             // source encoding,
             // initialized when first needed (when there is non-unicode string)
             Encoding from_enc = null;
-            Encoding[] from_encs = Operators.IsSet(from_encoding) ? null : GetConfig(ctx).DetectOrder;
+            var from_encs = Operators.IsSet(from_encoding) ? null : GetConfig(ctx).DetectOrder;
 
             HashSet<object> visited = null;
 
@@ -1121,7 +1124,7 @@ namespace Pchp.Library
                 ? null
                 : (ctx.StringEncoding.WebName == to_encoding/*internal encoding might not be registered but it's there*/ ? ctx.StringEncoding : GetEncoding(to_encoding));
 
-            for (int i = 0; i < vars.Length; i++)
+            for (var i = 0; i < vars.Length; i++)
             {
                 var obj = vars[i];
 
@@ -1216,26 +1219,26 @@ namespace Pchp.Library
                 () => string.IsNullOrEmpty(encoding) ? GetInternalEncoding(ctx) : GetEncoding(encoding));
         }
 
-        static string StringTrimByWidth(string str, int start, int width, string trimmarker, Func<Encoding> encodingGetter)
+        private static string StringTrimByWidth(string str, int start, int width, string trimmarker, Func<Encoding> encodingGetter)
         {
-            string ustr = str; // ObjectToString(str, encodingGetter);
+            var ustr = str; // ObjectToString(str, encodingGetter);
 
             if (start >= ustr.Length)
                 return string.Empty;
 
-            ustr = ustr.Substring(start);
-            int ustrWidth = StringWidth(ustr);
+            ustr = ustr[start..];
+            var ustrWidth = StringWidth(ustr);
 
             if (ustrWidth <= width)
                 return ustr;
 
             // trim the string
-            int trimmarkerWidth = StringWidth(trimmarker);
+            var trimmarkerWidth = StringWidth(trimmarker);
 
             width -= trimmarkerWidth;
-            string trimmedStr = StringTrimByWidth(ustr, ref width);
+            var trimmedStr = StringTrimByWidth(ustr, ref width);
             width += trimmarkerWidth;
-            string trimmedTrimMarker = StringTrimByWidth(trimmarker, ref width);
+            var trimmedTrimMarker = StringTrimByWidth(trimmarker, ref width);
 
             //
             return trimmedStr + trimmedTrimMarker;
@@ -1276,10 +1279,10 @@ namespace Pchp.Library
         /// <param name="encodingGetter">Character encoding name to use. If it is omitted, internal character encoding is used. </param>
         /// <param name="ignoreCase">Case insensitive.</param>
         /// <returns>Returns the portion of haystack, or FALSE (-1) if needle is not found.</returns>
-        static string StrStr(string haystack, string needle, bool part/* = false*/  , Func<Encoding> encodingGetter, bool ignoreCase)
+        private static string StrStr(string haystack, string needle, bool part/* = false*/  , Func<Encoding> encodingGetter, bool ignoreCase)
         {
-            string uhaystack = haystack; //ObjectToString(haystack, encodingGetter);
-            string uneedle = needle; //ObjectToString(needle, encodingGetter);
+            var uhaystack = haystack; //ObjectToString(haystack, encodingGetter);
+            var uneedle = needle; //ObjectToString(needle, encodingGetter);
 
             if (uhaystack == null || uneedle == null)   // never happen
                 return null;
@@ -1290,8 +1293,8 @@ namespace Pchp.Library
                 return null;
             }
 
-            int index = (ignoreCase) ? uhaystack.ToLower().IndexOf(uneedle.ToLower()) : uhaystack.IndexOf(uneedle);
-            return (index == -1) ? null : (part ? uhaystack.Substring(0, index) : uhaystack.Substring(index));
+            var index = (ignoreCase) ? uhaystack.ToLower().IndexOf(uneedle.ToLower()) : uhaystack.IndexOf(uneedle);
+            return (index == -1) ? null : (part ? uhaystack[..index] : uhaystack[index..]);
         }
 
         #endregion
@@ -1442,7 +1445,7 @@ namespace Pchp.Library
         /// <returns>True is encoding was set, otherwise false.</returns>
         public static bool mb_regex_encoding(Context ctx, string encodingName)
         {
-            Encoding enc = GetEncoding(encodingName);
+            var enc = GetEncoding(encodingName);
 
             if (enc != null)
             {
@@ -1511,7 +1514,7 @@ namespace Pchp.Library
 
         public static bool mb_http_output(Context ctx, string encodingName)
         {
-            Encoding enc = GetEncoding(encodingName);
+            var enc = GetEncoding(encodingName);
 
             if (enc != null)
             {
@@ -1547,7 +1550,7 @@ namespace Pchp.Library
                     return PhpValue.False;
                 }
 
-                GetConfig(ctx).DetectOrder = encodings ?? new[] { encoding };
+                GetConfig(ctx).DetectOrder = encodings ?? [encoding];
                 return PhpValue.True;
             }
             else
@@ -1597,7 +1600,7 @@ namespace Pchp.Library
 
                     if (encodings == null && encoding != null)
                     {
-                        encodings = new[] { encoding };
+                        encodings = [encoding];
                     }
                 }
 
@@ -1619,15 +1622,15 @@ namespace Pchp.Library
         /// <summary>
         /// Implementation of <c>mb_strr[i]pos</c> functions.
         /// </summary>
-        static int Strrpos(string haystack, string needle, int offset, Func<Encoding> encodingGetter, bool ignoreCase)
+        private static int Strrpos(string haystack, string needle, int offset, Func<Encoding> encodingGetter, bool ignoreCase)
         {
-            string uhaystack = haystack; //ObjectToString(haystack, encodingGetter);
-            string uneedle = needle; //ObjectToString(needle, encodingGetter);
+            var uhaystack = haystack; //ObjectToString(haystack, encodingGetter);
+            var uneedle = needle; //ObjectToString(needle, encodingGetter);
 
             if (uhaystack == null || uneedle == null)
                 return -1;
 
-            int end = uhaystack.Length - 1;
+            var end = uhaystack.Length - 1;
             if (offset > end || offset < -end - 1)
             {
                 PhpException.InvalidArgument(nameof(offset), Resources.LibResources.arg_out_of_bounds);
@@ -1652,14 +1655,14 @@ namespace Pchp.Library
                 return uhaystack.LastIndexOf(uneedle, end, end - offset + 1);
         }
 
-        static int StringWidth(string str)
+        private static int StringWidth(string str)
         {
             if (str == null)
                 return 0;
 
-            int width = 0;
+            var width = 0;
 
-            foreach (char c in str)
+            foreach (var c in str)
                 width += CharWidth(c);
 
             return width;
@@ -1670,7 +1673,7 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="c">Character.</param>
         /// <returns>The width of the character.</returns>
-        static int CharWidth(char c)
+        private static int CharWidth(char c)
         {
             //Chars  	            Width
             //U+0000 - U+0019 	0
@@ -1692,16 +1695,16 @@ namespace Pchp.Library
         /// <param name="str"></param>
         /// <param name="width">Characters remaining.</param>
         /// <returns></returns>
-        static string StringTrimByWidth(string/*!*/str, ref int width)
+        private static string StringTrimByWidth(string/*!*/str, ref int width)
         {
             if (str == null)
                 return null;
 
-            int i = 0;
+            var i = 0;
 
-            foreach (char c in str)
+            foreach (var c in str)
             {
-                int w = CharWidth(c);
+                var w = CharWidth(c);
 
                 if (w < width)
                 {
@@ -1721,10 +1724,10 @@ namespace Pchp.Library
             return (i < str.Length) ? str.Remove(i) : str;
         }
 
-        static string StrrChr(string haystack, string needle, bool beforeNeedle/*=false*/, bool ignoreCase/*, Func<Encoding> encodingGetter*/)
+        private static string StrrChr(string haystack, string needle, bool beforeNeedle/*=false*/, bool ignoreCase/*, Func<Encoding> encodingGetter*/)
         {
-            string uhaystack = haystack; //ObjectToString(haystack, encodingGetter);
-            string uneedle = needle;
+            var uhaystack = haystack; //ObjectToString(haystack, encodingGetter);
+            var uneedle = needle;
             {
                 //string uneedle;
 
@@ -1752,10 +1755,10 @@ namespace Pchp.Library
                     return null;
             }
 
-            int index = uhaystack.LastIndexOf(uneedle, ignoreCase ? StringComparison.InvariantCultureIgnoreCase : StringComparison.InvariantCulture);
+            var index = uhaystack.LastIndexOf(uneedle, ignoreCase ? StringComparison.InvariantCultureIgnoreCase : StringComparison.InvariantCulture);
             if (index >= 0)
             {
-                return (beforeNeedle) ? uhaystack.Remove(index) : uhaystack.Substring(index);
+                return (beforeNeedle) ? uhaystack.Remove(index) : uhaystack[index..];
             }
             else
             {
@@ -1763,12 +1766,12 @@ namespace Pchp.Library
             }
         }
 
-        static Encoding GetInternalEncoding(Context ctx)
+        private static Encoding GetInternalEncoding(Context ctx)
         {
             return (ctx.Configuration.Get<MbConfig>().InternalEncoding ?? ctx.StringEncoding);
         }
 
-        static Encoding GetRegexEncoding(Context ctx)
+        private static Encoding GetRegexEncoding(Context ctx)
         {
             return (ctx.Configuration.Get<MbConfig>().RegexEncoding ?? ctx.StringEncoding);
         }

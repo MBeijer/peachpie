@@ -105,14 +105,14 @@ namespace Pchp.CodeAnalysis.Symbols
             var iListOfT = declaringAssembly.GetSpecialType(SpecialType.System_Collections_Generic_IList_T);
             if (!iListOfT.IsErrorType())
             {
-                constructedInterfaces.Add(new ConstructedNamedTypeSymbol(iListOfT, ImmutableArray.Create(new TypeWithModifiers(elementType))));
+                constructedInterfaces.Add(new ConstructedNamedTypeSymbol(iListOfT, [new TypeWithModifiers(elementType)]));
             }
 
             var iReadOnlyListOfT = declaringAssembly.GetSpecialType(SpecialType.System_Collections_Generic_IReadOnlyList_T);
 
             if (!iReadOnlyListOfT.IsErrorType())
             {
-                constructedInterfaces.Add(new ConstructedNamedTypeSymbol(iReadOnlyListOfT, ImmutableArray.Create(new TypeWithModifiers(elementType))));
+                constructedInterfaces.Add(new ConstructedNamedTypeSymbol(iReadOnlyListOfT, [new TypeWithModifiers(elementType)]));
             }
 
             return constructedInterfaces.ToImmutableAndFree();
@@ -345,7 +345,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return false;
                 }
 
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     if (!mod[i].Equals(otherMod[i]))
                     {
@@ -368,7 +368,7 @@ namespace Pchp.CodeAnalysis.Symbols
             // so we do not recurse until we have a non-array. Rather, hash all the ranks together
             // and then hash that with the "T" type.
 
-            int hash = 0;
+            var hash = 0;
             TypeSymbol current = this;
             while (current.TypeKind == TypeKind.Array)
             {

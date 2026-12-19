@@ -178,7 +178,7 @@ namespace Pchp.Library.DateTime
                 // full months
                 months = firstYearMonths + endYearMonths;
 
-                int days = 0;
+                var days = 0;
 
                 // Particular end of month cases
                 if (fromMonthDays == date1.Day && toMonthDays == date2.Day)
@@ -291,7 +291,7 @@ namespace Pchp.Library.DateTime
                 var token = scanner.Next();
                 if (token == Tokens.ERROR || scanner.Errors > 0)
                 {
-                    PhpException.Throw(PhpError.Warning, LibResources.parse_error, scanner.Position.ToString(), time.Substring(scanner.Position));
+                    PhpException.Throw(PhpError.Warning, LibResources.parse_error, scanner.Position.ToString(), time[scanner.Position..]);
                     return null;
                 }
 
@@ -313,10 +313,10 @@ namespace Pchp.Library.DateTime
             }
 
             // here we are creating output string
-            bool percent = false;
+            var percent = false;
             var result = ObjectPools.GetStringBuilder();
 
-            foreach (char ch in format)
+            foreach (var ch in format)
             {
                 if (percent)
                 {

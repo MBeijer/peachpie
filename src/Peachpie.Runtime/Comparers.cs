@@ -184,7 +184,7 @@ namespace Pchp.Core
 
         public int Compare(KeyValuePair<IntStringKey, PhpValue> x, KeyValuePair<IntStringKey, PhpValue> y)
         {
-            int kcmp = keyReverse * keyComparer.Compare(PhpValue.Create(x.Key), PhpValue.Create(y.Key));
+            var kcmp = keyReverse * keyComparer.Compare(PhpValue.Create(x.Key), PhpValue.Create(y.Key));
             return (kcmp != 0) ? kcmp : valueReverse * valueComparer.Compare(x.Value, y.Value);
         }
 
@@ -317,9 +317,9 @@ namespace Pchp.Core
     /// </summary>
     public sealed class PhpStringComparer : IComparer<PhpValue>, IEqualityComparer<PhpValue>
     {
-        readonly Context _ctx;
+        private readonly Context _ctx;
 
-        readonly bool _caseInsensitive;
+        private readonly bool _caseInsensitive;
 
         public PhpStringComparer(Context ctx, bool caseInsensitive = false)
         {
@@ -327,7 +327,7 @@ namespace Pchp.Core
             _caseInsensitive = caseInsensitive;
         }
 
-        string ToStringQuiet(PhpValue obj)
+        private string ToStringQuiet(PhpValue obj)
         {
             switch (obj.TypeCode)
             {
@@ -338,7 +338,7 @@ namespace Pchp.Core
             }
         }
 
-        StringComparison StringComparison => _caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        private StringComparison StringComparison => _caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
         /// <summary>
         /// Compares two objects in a manner of PHP string comparison.
@@ -368,7 +368,7 @@ namespace Pchp.Core
     /// </summary>
     public sealed class PhpLocaleStringComparer : IComparer<PhpValue>
     {
-        readonly Context _ctx;
+        private readonly Context _ctx;
 
         /// <summary>
         /// A culture used for comparison.
@@ -434,8 +434,8 @@ namespace Pchp.Core
 
         public int Compare(PhpValue x, PhpValue y)
         {
-            x.TryToIntStringKey(out IntStringKey xkey);
-            y.TryToIntStringKey(out IntStringKey ykey);
+            x.TryToIntStringKey(out var xkey);
+            y.TryToIntStringKey(out var ykey);
             return Compare(xkey, ykey);
         }
 
@@ -451,7 +451,7 @@ namespace Pchp.Core
     /// </summary>
     public sealed class PhpNaturalComparer : IComparer<PhpValue>, IEqualityComparer<PhpValue>
     {
-        readonly Context _ctx;
+        private readonly Context _ctx;
 
         /// <summary>Whether comparisons will be case insensitive.</summary>
         private bool _caseInsensitive;
@@ -506,7 +506,7 @@ namespace Pchp.Core
                 if (char.IsDigit(lc) && char.IsDigit(gc))
                 {
                     // compare numbers
-                    int result = (lc == '0' || gc == '0') ? CompareLeft(x, y, ref i, ref j) :
+                    var result = (lc == '0' || gc == '0') ? CompareLeft(x, y, ref i, ref j) :
                         CompareRight(x, y, ref i, ref j);
 
                     if (result != 0) return result;
@@ -555,8 +555,8 @@ namespace Pchp.Core
 
             while (true)
             {
-                bool bl = (i == length_l || !char.IsDigit(x[i]));
-                bool bg = (j == length_g || !char.IsDigit(y[j]));
+                var bl = (i == length_l || !char.IsDigit(x[i]));
+                var bg = (j == length_g || !char.IsDigit(y[j]));
 
                 if (bl && bg) return 0;
                 if (bl) return -1;
@@ -591,12 +591,12 @@ namespace Pchp.Core
 
             // That aside, the greatest value wins, but we can't know that it will until we've scanned both numbers to
             // know that they have the same magnitude, so we remember it in "bias".
-            int bias = 0;
+            var bias = 0;
 
             while (true)
             {
-                bool bl = (i == length_l || !Char.IsDigit(x[i]));
-                bool bg = (j == length_g || !Char.IsDigit(y[j]));
+                var bl = (i == length_l || !Char.IsDigit(x[i]));
+                var bg = (j == length_g || !Char.IsDigit(y[j]));
 
                 if (bl && bg) return bias;
                 if (bl) return -1;
@@ -622,11 +622,11 @@ namespace Pchp.Core
             // take only letters into account,
             // ignoring case
 
-            int hashcode = 0;
+            var hashcode = 0;
 
             var str = obj.ToString(_ctx);
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
                 var ch = str[i];
                 if (char.IsWhiteSpace(ch) || char.IsDigit(ch))
@@ -651,9 +651,9 @@ namespace Pchp.Core
     public sealed class PhpUserComparer : IComparer<PhpValue>
     {
         /// <summary>User defined PHP method used to compare given objects.</summary>
-        readonly IPhpCallable _compare;
+        private readonly IPhpCallable _compare;
 
-        readonly Context _ctx;
+        private readonly Context _ctx;
 
         /// <summary>
         /// Creates a new instance of a comparer using <see cref="PhpCallback"/> for comparisons.

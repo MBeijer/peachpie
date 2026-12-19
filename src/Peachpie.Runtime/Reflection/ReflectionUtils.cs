@@ -32,7 +32,8 @@ namespace Pchp.Core.Reflection
         /// Well known assembly token key of Peachpie assemblies.
         /// </summary>
         public static string PeachpieAssemblyTokenKey => _lazyPeachpieAssemblyTokenKey ??= GetPublicKeyTokenString(typeof(Context).Assembly);
-        static string _lazyPeachpieAssemblyTokenKey;
+
+        private static string _lazyPeachpieAssemblyTokenKey;
 
         /// <summary>
         /// Gets assembly public key token as string.
@@ -51,7 +52,7 @@ namespace Pchp.Core.Reflection
             return null;
         }
 
-        readonly static char[] _disallowedNameChars = new char[] { '`', '<', '>', '.', '\'', '"', '#', '!', '?', '$', '-' };
+        private readonly static char[] _disallowedNameChars = ['`', '<', '>', '.', '\'', '"', '#', '!', '?', '$', '-'];
 
         /// <summary>
         /// Determines whether given name is valid PHP field, function or class name.
@@ -192,21 +193,23 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Types that we do not expose in reflection.
         /// </summary>
-        static readonly HashSet<Type> s_hiddenTypes = new HashSet<Type>()
-        {
+        private static readonly HashSet<Type> s_hiddenTypes =
+        [
             typeof(object),
             typeof(IPhpCallable),
             typeof(IDisposable),
             typeof(PhpResource),
+
             typeof(System.Exception),
             typeof(System.Dynamic.IDynamicMetaObjectProvider),
             typeof(IPhpArray),
             typeof(IPhpConvertible),
+
             typeof(IPhpPrintable),
             typeof(IPhpComparable),
             typeof(IEnumerable),
             typeof(IEnumerable<>),
-        };
+        ];
 
         /// <summary>
         /// Determines if given type is not visible to PHP runtime.
@@ -250,12 +253,12 @@ namespace Pchp.Core.Reflection
             var ps = method.GetParameters();
             if (ps.Length == 0)
             {
-                return Array.Empty<Type>();
+                return [];
             }
 
             //
             var types = new Type[ps.Length];
-            for (int i = 0; i < types.Length; i++)
+            for (var i = 0; i < types.Length; i++)
             {
                 types[i] = ps[i].ParameterType;
             }
@@ -268,7 +271,7 @@ namespace Pchp.Core.Reflection
         public static bool IsPublic(this RoutineInfo/*!*/routine)
         {
             var methods = routine.Methods;
-            for (int i = 0; i < methods.Length; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 if (!methods[i].IsPublic) return false;
             }

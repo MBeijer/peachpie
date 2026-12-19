@@ -128,14 +128,14 @@ namespace Pchp.Library
             // in this string are written several parts, which substrings are which parts indicates parts array 
             private StringBuilder _buffer;
 
-            const int initialNumberOfParts = 30;
+            private const int initialNumberOfParts = 30;
             private int[] _parts; // -1 means no part
             private PartType[] _partTypes;
             private int currentPartNumber;
 
             private bool negation;
 
-            readonly Context _ctx;
+            private readonly Context _ctx;
 
             /// <summary>
             /// indicates whether or not some failure occurs
@@ -256,7 +256,7 @@ namespace Pchp.Library
                     switch (_partTypes[currentPartNumber - 1])
                     {
                         case PartType.Range: // replace [x-y] with correct chars
-                            string countedRange = CountRangeEscaped(_buffer[_parts[currentPartNumber - 2]], '-');
+                            var countedRange = CountRangeEscaped(_buffer[_parts[currentPartNumber - 2]], '-');
                             currentPartNumber = currentPartNumber - 2;
                             _parts[currentPartNumber + 1] = -1;
                             _buffer.Remove(_parts[currentPartNumber], _buffer.Length - _parts[currentPartNumber]);
@@ -330,8 +330,8 @@ namespace Pchp.Library
                 switch (_partTypes[currentPartNumber - 1])
                 {
                     case PartType.Range:
-                        string countedRange = CountRangeEscaped(_buffer[_parts[currentPartNumber - 2]], _buffer[_parts[currentPartNumber]]);
-                        string normalLeft = _buffer.ToString(_parts[currentPartNumber] + 1, _buffer.Length - _parts[currentPartNumber] - 1);
+                        var countedRange = CountRangeEscaped(_buffer[_parts[currentPartNumber - 2]], _buffer[_parts[currentPartNumber]]);
+                        var normalLeft = _buffer.ToString(_parts[currentPartNumber] + 1, _buffer.Length - _parts[currentPartNumber] - 1);
 
                         _parts[currentPartNumber] = -1;
                         currentPartNumber = currentPartNumber - 1;
@@ -358,7 +358,7 @@ namespace Pchp.Library
                 switch (_partTypes[currentPartNumber - 1])
                 {
                     case PartType.Range:
-                        string countedRange = CountRangeEscaped(_buffer[_parts[currentPartNumber - 2]], '\\');
+                        var countedRange = CountRangeEscaped(_buffer[_parts[currentPartNumber - 2]], '\\');
                         currentPartNumber = currentPartNumber - 2;
                         _parts[currentPartNumber + 1] = -1;
                         _buffer.Remove(_parts[currentPartNumber], _buffer.Length - _parts[currentPartNumber]);
@@ -425,9 +425,9 @@ namespace Pchp.Library
             {
                 Debug.Assert(sb != null);
 
-                for (int i = 0; i < chars.Length; i++)
+                for (var i = 0; i < chars.Length; i++)
                 {
-                    char ch = chars[i];
+                    var ch = chars[i];
                     switch (ch)
                     {
                         // case '^': // not necessary, not at the beginning have no special meaning
@@ -459,12 +459,12 @@ namespace Pchp.Library
                 characters = null;
                 result = 0;
 
-                Encoding encoding = ctx.StringEncoding; // Configuration.Application.Globalization.PageEncoding;
-                char[] chars = new char[2];
+                var encoding = ctx.StringEncoding; // Configuration.Application.Globalization.PageEncoding;
+                var chars = new char[2];
                 chars[0] = firstCharacter;
                 chars[1] = secondCharacter;
 
-                byte[] two_bytes = new byte[encoding.GetMaxByteCount(2)];
+                var two_bytes = new byte[encoding.GetMaxByteCount(2)];
 
                 // convert endpoints and test if characters are "normal" - they can be stored in one byte
                 if (encoding.GetBytes(chars, 0, 2, two_bytes, 0) != 2)
@@ -480,9 +480,9 @@ namespace Pchp.Library
                 }
 
                 // array for bytes that will be converted to unicode string
-                byte[] bytes = new byte[two_bytes[1] - two_bytes[0] + 1];
+                var bytes = new byte[two_bytes[1] - two_bytes[0] + 1];
 
-                int i = 0;
+                var i = 0;
                 for (int ch = two_bytes[0]; ch <= two_bytes[1]; i++, ch++)
                 {
                     // casting to byte is OK, ch is always in byte range thanks to ch <= two_bytes[1] condition
@@ -576,8 +576,8 @@ namespace Pchp.Library
                     }
                 }
 
-                int length = _buffer.Length - _parts[currentPartNumber];
-                string oldValue = _buffer.ToString(_parts[currentPartNumber], length);
+                var length = _buffer.Length - _parts[currentPartNumber];
+                var oldValue = _buffer.ToString(_parts[currentPartNumber], length);
 
                 if (currentPartNumber == 0 && (oldValue == "<" || oldValue == ">"))
                 {
@@ -585,7 +585,7 @@ namespace Pchp.Library
                     return;
                 }
 
-                string cce = CountCharacterClass(oldValue);
+                var cce = CountCharacterClass(oldValue);
                 if (cce == null)
                 {
                     PhpException.Throw(PhpError.Warning, LibResources.GetString("unknown_character_class"));
@@ -727,8 +727,8 @@ namespace Pchp.Library
                     allOK = false;
                     return;
                 }
-                int length = _buffer.Length - _parts[currentPartNumber];
-                string cce = CountCollatingElement(_buffer.ToString(_parts[currentPartNumber], length));
+                var length = _buffer.Length - _parts[currentPartNumber];
+                var cce = CountCollatingElement(_buffer.ToString(_parts[currentPartNumber], length));
                 _buffer.Remove(_parts[currentPartNumber], length);
                 _buffer.Append(cce);
 
@@ -826,11 +826,11 @@ namespace Pchp.Library
                 currentPartNumber++;
                 if (currentPartNumber == _parts.Length) // array is full, enlarge it
                 {
-                    int[] tempArray = _parts;
+                    var tempArray = _parts;
                     _parts = new int[_parts.Length * 2];
                     System.Array.Copy(tempArray, _parts, tempArray.Length);
 
-                    PartType[] tempArray2 = _partTypes;
+                    var tempArray2 = _partTypes;
                     _partTypes = new PartType[_parts.Length * 2];
                     System.Array.Copy(tempArray2, _partTypes, tempArray2.Length);
                 }
@@ -914,7 +914,7 @@ namespace Pchp.Library
             /// <param name="output"></param>
             private void WriteOutNoSpecial(ref StringBuilder output)
             {
-                for (int i = 0; i < currentPartNumber; i++)
+                for (var i = 0; i < currentPartNumber; i++)
                 {
                     if (_partTypes[i] == PartType.NormalBackslash || _partTypes[i] == PartType.NormalBackslashNoRangeNext)
                         output.Append(@"\");
@@ -938,7 +938,7 @@ namespace Pchp.Library
             {
                 int length;
 
-                for (int i = 0; i <= currentPartNumber; i++)
+                for (var i = 0; i <= currentPartNumber; i++)
                 {
                     if (i == currentPartNumber)
                         length = _buffer.Length - _parts[i];
@@ -1012,7 +1012,7 @@ namespace Pchp.Library
                 // previous parts were optimized while calling StartNextPart()).
                 StartNextPart();
 
-                StringBuilder output = new StringBuilder(2 * _buffer.Length); // estimated indigent length
+                var output = new StringBuilder(2 * _buffer.Length); // estimated indigent length
 
                 if (_partTypes[0] == PartType.WordBoundary)
                 {
@@ -1061,7 +1061,7 @@ namespace Pchp.Library
         /// <summary>
         /// <c>CharMap</c> containing characters that must be prepended by '\'.
         /// </summary>
-        private static readonly CharMap controlCharsMap = new CharMap(new uint[] { 0x0, 0x8f20001, 0x1a, 0x18 });
+        private static readonly CharMap controlCharsMap = new CharMap([0x0, 0x8f20001, 0x1a, 0x18]);
 
         /// <summary>
         /// Converts POSIX regular expression to .NET Framework regular expression
@@ -1078,21 +1078,21 @@ namespace Pchp.Library
             const int errorState = 99;
 
             // 0 == initial state
-            int state = 0;
+            var state = 0;
 
             // iterator for iterating in strings
             var ch = ((IEnumerable<char>)expr).GetEnumerator();
             // true if we are at the end of bracket expression
-            bool eOfExpr = false;
+            var eOfExpr = false;
 
             // true if we have read next character and this character is not applicable for current state,
             // we change state with lambda step and there is character scanned again
             // true if we are changing state and the character should be scanned again
-            bool lambdaStep = false;
+            var lambdaStep = false;
 
             // into this StringBuilder is converted regular expression written
             // 2*expr.Length is estimated necessary length of output string
-            StringBuilder output = new StringBuilder(2 * expr.Length);
+            var output = new StringBuilder(2 * expr.Length);
 
             // bracket expressions are very complicated, we have made separate class for managing them
             // if we need to create bracket expression class instance, we store it in this variable
@@ -1429,10 +1429,10 @@ namespace Pchp.Library
         {
             if (replacement == null) return "";
 
-            int state = 0;
-            StringBuilder output = new StringBuilder((int)(replacement.Length * 1.5));
+            var state = 0;
+            var output = new StringBuilder((int)(replacement.Length * 1.5));
 
-            foreach (char ch in replacement)
+            foreach (var ch in replacement)
             {
                 switch (state)
                 {

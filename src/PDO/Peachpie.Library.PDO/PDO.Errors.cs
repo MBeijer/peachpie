@@ -50,7 +50,7 @@ namespace Peachpie.Library.PDO
             };
         }
 
-        ErrorInfo _lastError;
+        private ErrorInfo _lastError;
 
         /// <summary>
         /// Clears the error.

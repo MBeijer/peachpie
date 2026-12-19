@@ -14,9 +14,9 @@ namespace Pchp.Core.Utilities
     /// </summary>
     struct ElasticBitArray
     {
-        int[] _bits;
+        private int[] _bits;
 
-        const int IntSize = sizeof(int) * 8;
+        private const int IntSize = sizeof(int) * 8;
 
         public ElasticBitArray(int capacity = 0)
         {

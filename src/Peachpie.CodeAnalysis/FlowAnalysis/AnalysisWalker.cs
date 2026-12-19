@@ -75,7 +75,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Debug assert the state is initialized therefore we are in the middle on a block analysis.
         /// </summary>
-        void AssertState()
+        private void AssertState()
         {
             Debug.Assert(State != null);
         }

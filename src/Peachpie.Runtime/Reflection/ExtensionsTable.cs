@@ -21,7 +21,7 @@ namespace Pchp.Core.Reflection
         /// Reflected information about a single extensions.
         /// </summary>
         [DebuggerDisplay("{Name} (functions: {Routines.Count}, types: {Types.Count})")]
-        sealed class ExtensionInfo
+        private sealed class ExtensionInfo
         {
             /// <summary>
             /// The extension name.
@@ -49,12 +49,12 @@ namespace Pchp.Core.Reflection
         /// Table of known extensions and their declarations.
         /// Filled lazily. Cannot be <c>null</c>.
         /// </summary>
-        readonly Dictionary<string, ExtensionInfo>/*!*/_extensions = new Dictionary<string, ExtensionInfo>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, ExtensionInfo>/*!*/_extensions = new Dictionary<string, ExtensionInfo>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Already processed assemblies, or types.
         /// </summary>
-        readonly HashSet<object>/*!*/_processed = new HashSet<object>();
+        private readonly HashSet<object>/*!*/_processed = new HashSet<object>();
 
         /// <summary>
         /// Gets known extension names.
@@ -102,7 +102,7 @@ namespace Pchp.Core.Reflection
             }
 
             var extensions = attr.Extensions;
-            for (int i = 0; i < extensions.Length; i++)
+            for (var i = 0; i < extensions.Length; i++)
             {
                 EnsureExtensionInfo(extensions[i]).Routines.Add(routine);
             }
@@ -119,7 +119,7 @@ namespace Pchp.Core.Reflection
             }
         }
 
-        ExtensionInfo/*!*/EnsureExtensionInfo(string extension)
+        private ExtensionInfo/*!*/EnsureExtensionInfo(string extension)
         {
             if (!_extensions.TryGetValue(extension, out var info))
             {
@@ -173,7 +173,7 @@ namespace Pchp.Core.Reflection
             }
         }
 
-        void VisitAttribute(PhpExtensionAttribute attr)
+        private void VisitAttribute(PhpExtensionAttribute attr)
         {
             if (attr == null)
             {
@@ -181,7 +181,7 @@ namespace Pchp.Core.Reflection
             }
 
             var extensions = attr.Extensions;
-            for (int i = 0; i < extensions.Length; i++)
+            for (var i = 0; i < extensions.Length; i++)
             {
                 EnsureExtensionInfo(extensions[i]);
             }

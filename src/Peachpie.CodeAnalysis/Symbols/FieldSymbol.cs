@@ -146,7 +146,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return false;
                 }
 
-                ConstantValue constantValue = GetConstantValue(earlyDecodingWellKnownAttributes: false);
+                var constantValue = GetConstantValue(earlyDecodingWellKnownAttributes: false);
                 return constantValue != null && !constantValue.IsBad; //can be null in error scenarios
             }
         }
@@ -164,7 +164,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return null;
                 }
 
-                ConstantValue constantValue = GetConstantValue(earlyDecodingWellKnownAttributes: false);
+                var constantValue = GetConstantValue(earlyDecodingWellKnownAttributes: false);
                 return constantValue == null ? null : constantValue.Value; //can be null in error scenarios
             }
         }

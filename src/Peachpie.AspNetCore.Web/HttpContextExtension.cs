@@ -16,15 +16,6 @@ namespace Peachpie.AspNetCore.Web
         /// <summary>
         /// Gets default root path.
         /// </summary>
-        [Obsolete]
-        internal static string GetDefaultRootPath(this IHostingEnvironment hostingEnv)
-        {
-            return hostingEnv.WebRootPath ?? hostingEnv.ContentRootPath ?? Directory.GetCurrentDirectory();
-        }
-
-        /// <summary>
-        /// Gets default root path.
-        /// </summary>
         internal static string GetDefaultRootPath(this IWebHostEnvironment hostingEnv)
         {
             return hostingEnv.WebRootPath ?? hostingEnv.ContentRootPath ?? Directory.GetCurrentDirectory();
@@ -68,7 +59,8 @@ namespace Peachpie.AspNetCore.Web
                 throw new NotSupportedException();
             }
         }
-        static HttpContextAccessor s_HttpContextAccessor;
+
+        private static HttpContextAccessor s_HttpContextAccessor;
 
         /// <summary>
         /// Gets existing context associated with given <see cref="HttpContext"/> or creates new one with default settings.
@@ -78,11 +70,11 @@ namespace Peachpie.AspNetCore.Web
             return RequestContextCore.TryGetFromHttpContext(httpctx) ?? CreateNewContext(httpctx);
         }
 
-        static RequestContextCore CreateNewContext(this HttpContext httpctx)
+        private static RequestContextCore CreateNewContext(this HttpContext httpctx)
         {
             var rootpath = httpctx.RequestServices.GetService(typeof(IWebHostEnvironment)) is IWebHostEnvironment webhost
                 ? GetDefaultRootPath(webhost)
-                : GetDefaultRootPath((IHostingEnvironment)httpctx.RequestServices.GetService(typeof(IHostingEnvironment)));
+                : Directory.GetCurrentDirectory();
 
             return new RequestContextCore(httpctx,
                 rootPath: rootpath,

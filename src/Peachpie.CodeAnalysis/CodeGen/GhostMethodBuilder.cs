@@ -31,7 +31,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             MethodSymbol explicitOverride = null)
         {
             //string prefix = null;
-            string name = explicitOverride?.MetadataName ?? method.MetadataName;
+            var name = explicitOverride?.MetadataName ?? method.MetadataName;
 
             //if (explicitOverride != null && explicitOverride.ContainingType.IsInterface)
             //{
@@ -62,7 +62,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Generates ghost method body that calls <c>this</c> method.
         /// </summary>
-        static void GenerateGhostBody(PEModuleBuilder module, DiagnosticBag diagnostic, MethodSymbol method, SynthesizedMethodSymbol ghost)
+        private static void GenerateGhostBody(PEModuleBuilder module, DiagnosticBag diagnostic, MethodSymbol method, SynthesizedMethodSymbol ghost)
         {
             var containingtype = ghost.ContainingType;
 
@@ -78,7 +78,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                         : (IPlace)new ArgPlace(module.Compilation.CoreTypes.Context, 0);
 
                     // .callvirt
-                    bool callvirt = ghost.ExplicitOverride != null && ghost.ExplicitOverride.ContainingType.IsInterface;  // implementing interface, otherwise we should be able to call specific method impl. non-virtually via ghost
+                    var callvirt = ghost.ExplicitOverride != null && ghost.ExplicitOverride.ContainingType.IsInterface;  // implementing interface, otherwise we should be able to call specific method impl. non-virtually via ghost
 
                     var cg = new CodeGenerator(il, module, diagnostic, module.Compilation.Options.OptimizationLevel, false, containingtype, ctxPlace, thisPlace)
                     {

@@ -114,7 +114,7 @@ namespace Peachpie.Library.MySql
         /// <exception cref="ArgumentNullException"><paramref name="object"/> is null.</exception>
         /// <exception cref="InvalidOperationException"><paramref name="getterMethodName"/> is not defined on <paramref name="object"/>.</exception>
         /// <exception cref="NullReferenceException"><paramref name="object"/>' getter method returned null or an unexpected value.</exception>
-        static TResult/*!*/GetUnderlyingValue<TIn, TResult>(TIn @object, ref MethodInfo method, string getterMethodName, string alternateMethodName = null) where TResult : class
+        private static TResult/*!*/GetUnderlyingValue<TIn, TResult>(TIn @object, ref MethodInfo method, string getterMethodName, string alternateMethodName = null) where TResult : class
         {
             // we have TResult in most cases:
             if (@object is TResult result)
@@ -161,7 +161,7 @@ namespace Peachpie.Library.MySql
         /// <returns><see cref="IDbConnection"/> might be wrapped into another class (usually DB profiler class like MiniProfiler).</returns>
         public static MySqlConnection AsMySqlConnection(this IDbConnection connection) => GetUnderlyingValue<IDbConnection, MySqlConnection>(connection, ref s_wrappedConnectionMethod, "get_WrappedConnection");
 
-        static MethodInfo
+        private static MethodInfo
             s_iternalCommandMethod,
             s_wrappedReaderMethod,
             s_wrappedConnectionMethod;

@@ -101,7 +101,7 @@ namespace Pchp.Library.Reflection
                 if (col > 0)
                 {
                     var @class = class_method.Remove(col);      // class name
-                    var name = class_method.Substring(col + 2); // method namne
+                    var name = class_method[(col + 2)..]; // method namne
 
                     _tinfo = ctx.GetDeclaredTypeOrThrow(@class, true);
                     _routine = _tinfo.RuntimeMethods[name] ?? throw new ReflectionException(string.Format(Resources.Resources.method_does_not_exist, _tinfo.Name, name));

@@ -23,14 +23,18 @@
   <ItemGroup>
     <Compile Include="..\Peachpie.CodeAnalysis\PhpCompatibility.cs" Link="PhpCompatibility.cs" />
     <ProjectReference Include="..\Peachpie.Runtime\Peachpie.Runtime.csproj" />
-    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="DnsClient" Version="1.8.0" />
     <PackageReference Include="FluentFTP" Version="55.1.0" />
-    <PackageReference Include="Isopoh.Cryptography.Argon2" Version="1.1.10" />
-    <PackageReference Include="Mono.Posix" Version="7.1.0-final.1.21458.1" />
+    <PackageReference Include="Isopoh.Cryptography.Argon2" Version="2.0.0" />
+    <PackageReference Include="Openur.Mono.Unix" Version="7.1.0.256" />
     <PackageReference Include="NGettext" Version="0.6.7" />
     <PackageReference Include="Peachpie.Library.RegularExpressions" Version="$(PeachpieLibraryRegularExpressionsVersion)" />
     <PackageReference Include="Rationals" Version="2.3.0" />
+    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>

@@ -26,13 +26,13 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             }
         }
 
-        readonly StreamWriter _writer;
-        readonly DiagnosticBag _xmlDiagnostics;
-        readonly CancellationToken _cancellationToken;
+        private readonly StreamWriter      _writer;
+        private readonly DiagnosticBag     _xmlDiagnostics;
+        private readonly CancellationToken _cancellationToken;
 
-        readonly Dictionary<string, object> _written = new Dictionary<string, object>(512);
+        private readonly Dictionary<string, object> _written = new Dictionary<string, object>(512);
 
-        bool AddToWritten(string id, object symbol)
+        private bool AddToWritten(string id, object symbol)
         {
             var count = _written.Count;
 
@@ -48,19 +48,19 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             _cancellationToken = cancellationToken;
         }
 
-        static string XmlEncode(string text)
+        private static string XmlEncode(string text)
         {
             if (string.IsNullOrEmpty(text))
             {
                 return string.Empty;
             }
 
-            int len = text.Length;
+            var len = text.Length;
             var encodedText = new StringBuilder(len + 8);
 
-            for (int i = 0; i < len; ++i)
+            for (var i = 0; i < len; ++i)
             {
-                char ch = text[i];
+                var ch = text[i];
                 switch (ch)
                 {
                     case '<':
@@ -81,7 +81,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             return encodedText.ToString();
         }
 
-        DocumentationCommentCompiler WriteCompilation(PhpCompilation compilation, string assemblyName)
+        private DocumentationCommentCompiler WriteCompilation(PhpCompilation compilation, string assemblyName)
         {
             _writer.WriteLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
             _writer.WriteLine("<doc>");
@@ -105,13 +105,13 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             return this;
         }
 
-        void Dispose()
+        private void Dispose()
         {
             _writer.Flush();
             _writer.Dispose();
         }
 
-        static void WriteSummary(TextWriter output, string summary)
+        private static void WriteSummary(TextWriter output, string summary)
         {
             if (string.IsNullOrWhiteSpace(summary)) return;
 
@@ -125,7 +125,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             output.WriteLine("</summary>");
         }
 
-        static void WriteParam(TextWriter output, string pname, string pdesc, string type = null)
+        private static void WriteParam(TextWriter output, string pname, string pdesc, string type = null)
         {
             if (string.IsNullOrWhiteSpace(pdesc) && string.IsNullOrEmpty(type))
             {
@@ -153,7 +153,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             output.WriteLine("</param>");
         }
 
-        static void WriteException(TextWriter output, string types, string pdesc)
+        private static void WriteException(TextWriter output, string types, string pdesc)
         {
             if (string.IsNullOrWhiteSpace(pdesc) || types == null)
             {
@@ -227,7 +227,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             //}
         }
 
-        void WriteRoutine(string id, SourceRoutineSymbol routine)
+        private void WriteRoutine(string id, SourceRoutineSymbol routine)
         {
             if (!AddToWritten(id, routine))
             {
@@ -249,14 +249,14 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             _writer.WriteLine("</member>");
         }
 
-        void WriteRoutine(SourceRoutineSymbol routine)
+        private void WriteRoutine(SourceRoutineSymbol routine)
         {
             if (routine.IsGlobalScope) return;  // global code have no XML annotation
 
             WriteRoutine(CommentIdResolver.GetId(routine), routine);
         }
 
-        void WriteType(SourceTypeSymbol type)
+        private void WriteType(SourceTypeSymbol type)
         {
             _writer.WriteLine($"<member name=\"{CommentIdResolver.GetId(type)}\">");
             var phpdoc = type.Syntax?.PHPDoc;
@@ -307,13 +307,13 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             // .ctor
             //
             var ctors = type.InstanceConstructors;
-            for (int i = 0; i < ctors.Length; i++)
+            for (var i = 0; i < ctors.Length; i++)
             {
                 // find __construct()
                 if (ctors[i] is SynthesizedPhpCtorSymbol synctor && synctor.PhpConstructor is SourceRoutineSymbol php_construct)
                 {
                     // annotate all generated .ctor() methods:
-                    for (int j = 0; j < ctors.Length; j++)
+                    for (var j = 0; j < ctors.Length; j++)
                     {
                         var ctor_id = CommentIdResolver.GetId(ctors[j]);
 
@@ -335,7 +335,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             }
         }
 
-        void WriteFile(SourceFileSymbol file)
+        private void WriteFile(SourceFileSymbol file)
         {
 
         }

@@ -3,6 +3,8 @@
   <metadata>
     <id>$id$</id>
     <version>$version$</version>
+    <repository type="git" url="$repositoryUrl$" commit="$commit$" />
+    <readme>README.md</readme>
     <title>Peachpie.NET.Sdk</title>
     <owners>peachpie</owners>
     <authors>peachpie,jmisek</authors>
@@ -18,6 +20,7 @@
     </dependencies>
   </metadata>
   <files>
+    <file src="..\..\README.md" target="" />
     <file src="$packToolsDir$\**" target="tools\task\" />
     <file src="$compilerDir$\**" target="tools\compiler\" />
     <file src=".\build\**" target="build\" />

@@ -144,7 +144,7 @@ namespace Peachpie.Library.XmlDom
                 return null;
             }
 
-            XmlNode xml_node = node.XmlNode;
+            var xml_node = node.XmlNode;
 
             // we can import only elements (root elements if the passed node is a document)
             switch (xml_node.NodeType)
@@ -760,7 +760,7 @@ namespace Peachpie.Library.XmlDom
 
             foreach (XmlNode child in XmlElement.ChildNodes)
             {
-                string text = GetNodeText(child);
+                var text = GetNodeText(child);
                 if (text != null) sb.Append(text);
             }
 
@@ -854,7 +854,7 @@ namespace Peachpie.Library.XmlDom
                 {
                     if (properties.Count == 0)
                     {
-                        string text_data = GetNodeText(child);
+                        var text_data = GetNodeText(child);
                         if (text_data != null)
                         {
                             if (text == null) text = new StringBuilder(text_data);
@@ -974,7 +974,7 @@ namespace Peachpie.Library.XmlDom
         /// </summary>
         public virtual PhpValue __get(string name)
         {
-            XmlElement child = iterationNamespace.GetFirstChildIn(XmlElement, name);// XmlElement[name, namespaceUri];
+            var child = iterationNamespace.GetFirstChildIn(XmlElement, name);// XmlElement[name, namespaceUri];
 
             SimpleXMLElement elem;
 
@@ -1103,7 +1103,7 @@ namespace Peachpie.Library.XmlDom
 
         int IPhpComparable.Compare(PhpValue value)
         {
-            string strobj = value.AsString();
+            var strobj = value.AsString();
             if (strobj != null)
             {
                 switch (iterationType)
@@ -1160,7 +1160,7 @@ namespace Peachpie.Library.XmlDom
                 return PhpValue.Null;
 
             // check if the node contains Text node, return only the string
-            string NodeValue = GetPhpInnerText(child);
+            var NodeValue = GetPhpInnerText(child);
 
             if (NodeValue != null)
                 return (PhpValue)NodeValue;
@@ -1175,7 +1175,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns></returns>
         PhpArray IPhpConvertible.ToArray()
         {
-            PhpArray array = new PhpArray();
+            var array = new PhpArray();
 
             if (XmlAttribute != null)
             {
@@ -1305,7 +1305,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (iterationType != IterationType.ChildElements && iterationType != IterationType.Element) return null;
 
-            XPathNavigator navigator = XmlElement.CreateNavigator();
+            var navigator = XmlElement.CreateNavigator();
             XPathNodeIterator iterator;
 
             // execute the query
@@ -1319,12 +1319,12 @@ namespace Peachpie.Library.XmlDom
                 return null;
             }
 
-            PhpArray result = new PhpArray();
+            var result = new PhpArray();
 
             // add the returned nodes to the resulting array
             while (iterator.MoveNext())
             {
-                XmlNode node = iterator.Current.UnderlyingObject as XmlNode;
+                var node = iterator.Current.UnderlyingObject as XmlNode;
                 if (node != null)
                 {
                     switch (node.NodeType)
@@ -1510,7 +1510,7 @@ namespace Peachpie.Library.XmlDom
 
             foreach (XmlNode child in xmlElement.ChildNodes)
             {
-                string child_text = GetNodeText(child);
+                var child_text = GetNodeText(child);
                 if (child_text != null)
                 {
                     if (text == null) text = new StringBuilder(child_text);
@@ -1550,14 +1550,14 @@ namespace Peachpie.Library.XmlDom
         {
             var result = new PhpArray();
 
-            XPathNavigator navigator = xmlNode.CreateNavigator();
-            XPathNodeIterator iterator = navigator.Select(recursive ? "//namespace::*" : "/*/namespace::*");
+            var navigator = xmlNode.CreateNavigator();
+            var iterator = navigator.Select(recursive ? "//namespace::*" : "/*/namespace::*");
 
             string default_ns = null;
 
             while (iterator.MoveNext())
             {
-                string prefix = iterator.Current.Name;
+                var prefix = iterator.Current.Name;
                 if (prefix != "xml")
                 {
                     if (prefix.Length == 0)
@@ -1629,12 +1629,12 @@ namespace Peachpie.Library.XmlDom
         {
             if (intermediateElements != null)
             {
-                XmlElement element = XmlElement;
+                var element = XmlElement;
 
                 // create all missing elements on the path
-                foreach (string element_name in intermediateElements)
+                foreach (var element_name in intermediateElements)
                 {
-                    XmlElement subelement = iterationNamespace.GetFirstChildIn(element, element_name);// element[element_name, namespaceUri];
+                    var subelement = iterationNamespace.GetFirstChildIn(element, element_name);// element[element_name, namespaceUri];
                     if (subelement == null)
                     {
                         subelement = element.OwnerDocument.CreateElement(element_name, iterationNamespace.namespaceUri/*this.namespaceUri*/);
@@ -1724,7 +1724,7 @@ namespace Peachpie.Library.XmlDom
 
         public PhpValue offsetGet(PhpValue index)
         {
-            if (index.TryToIntStringKey(out IntStringKey key))
+            if (index.TryToIntStringKey(out var key))
             {
                 if (key.IsInteger)
                 {
@@ -1771,7 +1771,7 @@ namespace Peachpie.Library.XmlDom
 
         public void offsetSet(PhpValue index, PhpValue value)
         {
-            if (index.TryToIntStringKey(out IntStringKey key))
+            if (index.TryToIntStringKey(out var key))
             {
                 BuildUpIntermediateElements();
 
@@ -1791,13 +1791,13 @@ namespace Peachpie.Library.XmlDom
                             if (iterationType == IterationType.AttributeList)
                             {
                                 // setting value of the index-th attribute
-                                XmlAttribute attr = GetAttributeForIndex(key.Integer);
+                                var attr = GetAttributeForIndex(key.Integer);
                                 if (attr != null) attr.Value = value_str;
                             }
                             else
                             {
                                 // setting value of the index-th sibling of the same name
-                                XmlElement element = GetSiblingForIndex(key.Integer);
+                                var element = GetSiblingForIndex(key.Integer);
 
                                 if (element == null)
                                 {
@@ -1811,7 +1811,7 @@ namespace Peachpie.Library.XmlDom
                         else
                         {
                             // setting an attribute
-                            XmlAttribute attr = iterationNamespace.GetAttributeIn(XmlElement.Attributes, key.String);// XmlElement.Attributes[key.String, namespaceUri];
+                            var attr = iterationNamespace.GetAttributeIn(XmlElement.Attributes, key.String);// XmlElement.Attributes[key.String, namespaceUri];
 
                             if (attr == null)
                             {
@@ -1827,7 +1827,7 @@ namespace Peachpie.Library.XmlDom
 
         public void offsetUnset(PhpValue index)
         {
-            if (index.TryToIntStringKey(out IntStringKey key))
+            if (index.TryToIntStringKey(out var key))
             {
                 if (iterationType == IterationType.AttributeList ||
                     iterationType == IterationType.ChildElements ||
@@ -1838,20 +1838,20 @@ namespace Peachpie.Library.XmlDom
                         if (iterationType == IterationType.AttributeList)
                         {
                             // removing the index-th attribute
-                            XmlAttribute attr = GetAttributeForIndex(key.Integer);
+                            var attr = GetAttributeForIndex(key.Integer);
                             if (attr != null) XmlElement.Attributes.Remove(attr);
                         }
                         else
                         {
                             // removing the index-th sibling of the same name
-                            XmlElement element = GetSiblingForIndex(key.Integer);
+                            var element = GetSiblingForIndex(key.Integer);
                             if (element != null) XmlElement.ParentNode.RemoveChild(element);
                         }
                     }
                     else
                     {
                         // removing an attribute
-                        XmlAttribute attr = iterationNamespace.GetAttributeIn(XmlElement.Attributes, key.String);// XmlElement.Attributes[key.String, namespaceUri];
+                        var attr = iterationNamespace.GetAttributeIn(XmlElement.Attributes, key.String);// XmlElement.Attributes[key.String, namespaceUri];
                         if (attr != null)
                             XmlElement.Attributes.Remove(attr);
                     }
@@ -1861,7 +1861,7 @@ namespace Peachpie.Library.XmlDom
 
         public bool offsetExists(PhpValue index)
         {
-            if (index.TryToIntStringKey(out IntStringKey key))
+            if (index.TryToIntStringKey(out var key))
             {
                 if (iterationType == IterationType.AttributeList ||
                     iterationType == IterationType.ChildElements ||
@@ -1961,7 +1961,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (_current != null && _current.XmlElement.HasChildNodes)
             {
-                XmlNode next = _current.XmlElement.FirstChild;
+                var next = _current.XmlElement.FirstChild;
                 while (next != null && !(next is XmlElement))
                     next = next.NextSibling;
 

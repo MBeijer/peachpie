@@ -12,17 +12,17 @@ namespace Peachpie.Library.Scripting
     [PhpExtension("Core")]
     public static class PhpFunctions
     {
-        const string _createFunctionTemplate = "function {0} ({1}) {{ {2} }}";
+        private const string _createFunctionTemplate = "function {0} ({1}) {{ {2} }}";
 
         /// <summary>
         /// CLR name of the lambda function also internal PHP name if <c>__FUNCTION__</c> is used inside.
         /// </summary>
-        const string _lambdaFuncName = "__lambda_func";
+        private const string _lambdaFuncName = "__lambda_func";
 
         /// <summary>
         /// Name of the lambda when registered in <see cref="Context"/>.
         /// </summary>
-        const string _lambdaFormatString = "\0lambda_{0}";
+        private const string _lambdaFormatString = "\0lambda_{0}";
 
         /// <summary>
         /// Creates an anonymous function from the parameters passed, and returns a unique name for it.

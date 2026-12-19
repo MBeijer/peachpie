@@ -54,7 +54,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
         /// </summary>
         protected override TypeSymbol GetGenericTypeParamSymbol(int position)
         {
-            PENamedTypeSymbol peType = _containingType as PENamedTypeSymbol;
+            var peType = _containingType as PENamedTypeSymbol;
             if ((object)peType != null)
             {
                 while ((object)peType != null && (peType.MetadataArity - peType.Arity) > position)
@@ -73,7 +73,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
                 return peType.TypeArguments/*NoUseSiteDiagnostics*/[position]; //NB: args, not params
             }
 
-            NamedTypeSymbol namedType = _containingType as NamedTypeSymbol;
+            var namedType = _containingType as NamedTypeSymbol;
             if ((object)namedType != null)
             {
                 int cumulativeArity;
@@ -98,7 +98,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
             cumulativeArity = namedType.Arity;
             typeArgument = null;
 
-            int arityOffset = 0;
+            var arityOffset = 0;
 
             var containingType = namedType.ContainingType;
             if ((object)containingType != null)
@@ -172,7 +172,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
 
         private static FieldSymbol FindFieldBySignature(TypeSymbol targetTypeSymbol, string targetMemberName, ImmutableArray<ModifierInfo<TypeSymbol>> customModifiers, TypeSymbol type)
         {
-            foreach (Symbol member in targetTypeSymbol.GetMembers(targetMemberName))
+            foreach (var member in targetTypeSymbol.GetMembers(targetMemberName))
             {
                 var field = member as FieldSymbol;
                 if ((object)field != null &&
@@ -190,7 +190,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
 
         private static MethodSymbol FindMethodBySignature(TypeSymbol targetTypeSymbol, string targetMemberName, SignatureHeader targetMemberSignatureHeader, int targetMemberTypeParamCount, ParamInfo<TypeSymbol>[] targetParamInfo)
         {
-            foreach (Symbol member in targetTypeSymbol.GetMembers(targetMemberName))
+            foreach (var member in targetTypeSymbol.GetMembers(targetMemberName))
             {
                 var method = member as MethodSymbol;
                 if ((object)method != null &&
@@ -209,7 +209,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
 
         private static bool MethodSymbolMatchesParamInfo(MethodSymbol candidateMethod, ParamInfo<TypeSymbol>[] targetParamInfo)
         {
-            int numParams = targetParamInfo.Length - 1; //don't count return type
+            var numParams = targetParamInfo.Length - 1; //don't count return type
 
             if (candidateMethod.ParameterCount != numParams)
             {
@@ -218,7 +218,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
 
             // IndexedTypeParameterSymbol is not going to be exposed anywhere,
             // so we'll cheat and use it here for comparison purposes.
-            TypeMap candidateMethodTypeMap = new TypeMap(
+            var candidateMethodTypeMap = new TypeMap(
                 candidateMethod.TypeParameters,
                 IndexedTypeParameterSymbol.Take(candidateMethod.Arity), true);
 
@@ -227,7 +227,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
                 return false;
             }
 
-            for (int i = 0; i < numParams; i++)
+            for (var i = 0; i < numParams; i++)
             {
                 if (!ParametersMatch(candidateMethod.Parameters[i], candidateMethodTypeMap, ref targetParamInfo[i + 1 /*for return type*/]))
                 {
@@ -268,7 +268,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
 
         private static bool ReturnTypesMatch(MethodSymbol candidateMethod, TypeMap candidateMethodTypeMap, ref ParamInfo<TypeSymbol> targetReturnParam)
         {
-            TypeSymbol candidateReturnType = candidateMethod.ReturnType;
+            var candidateReturnType = candidateMethod.ReturnType;
             TypeSymbol targetReturnType = targetReturnParam.Type;
 
             // CONSIDER: Do we want to add special handling for error types?  Right now, we expect they'll just fail to match.
@@ -303,7 +303,7 @@ namespace Pchp.CodeAnalysis.Symbols.PE
                 return false;
             }
 
-            for (int i = 0; i < n; i++)
+            for (var i = 0; i < n; i++)
             {
                 var targetCustomModifier = targetCustomModifiers[i];
                 var candidateCustomModifier = candidateCustomModifiers[i];

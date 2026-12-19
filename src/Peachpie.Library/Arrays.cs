@@ -284,7 +284,7 @@ namespace Pchp.Library.Standard
             }
 
             // adds copies variables (if called by PHP):
-            for (int i = 0; i < vars.Length; i++)
+            for (var i = 0; i < vars.Length; i++)
             {
                 array.Add(vars[i].GetValue());
             }
@@ -391,7 +391,7 @@ namespace Pchp.Library.Standard
                 return null;
             }
 
-            int ilength = Operators.IsSet(length) ? (int)length.ToLong() : int.MaxValue;
+            var ilength = Operators.IsSet(length) ? (int)length.ToLong() : int.MaxValue;
 
             // absolutizes range:
             PhpMath.AbsolutizeRange(ref offset, ref ilength, array.Count);
@@ -400,14 +400,14 @@ namespace Pchp.Library.Standard
 
             // moves iterator to the first item of the slice;
             // PERF: find offset in O(1) in arrays without holes
-            for (int i = -1; i < offset; i++)
+            for (var i = -1; i < offset; i++)
                 if (iterator.MoveNext() == false)
                     break;
 
             // copies the slice:
-            PhpArray result = new PhpArray(ilength);
-            int ikey = 0;
-            for (int i = 0; i < ilength; i++)
+            var result = new PhpArray(ilength);
+            var ikey = 0;
+            for (var i = 0; i < ilength; i++)
             {
                 var entry = iterator.Current;
 
@@ -439,7 +439,7 @@ namespace Pchp.Library.Standard
                 return null;
             }
 
-            int ilength = Operators.IsSet(length) ? (int)length.ToLong() : int.MaxValue;
+            var ilength = Operators.IsSet(length) ? (int)length.ToLong() : int.MaxValue;
 
             return SpliceInternal(array, offset, ilength, replacement);
         }
@@ -451,7 +451,7 @@ namespace Pchp.Library.Standard
         internal static PhpArray SpliceInternal(PhpArray array, int offset, int length, PhpValue replacement)
         {
             Debug.Assert(array != null);
-            int count = array.Count;
+            var count = array.Count;
 
             // converts offset and length to interval [first,last]:
             PhpMath.AbsolutizeRange(ref offset, ref length, count);
@@ -470,7 +470,7 @@ namespace Pchp.Library.Standard
                 // replacement is an array:
 
                 // provides deep copies:
-                ICollection<PhpValue> e = arrtmp.Values;
+                var e = arrtmp.Values;
 
                 // does replacement:
                 result = array.ReindexAndReplace(offset, length, e);
@@ -480,7 +480,7 @@ namespace Pchp.Library.Standard
                 // replacement is another type //
 
                 // does replacement:
-                result = array.ReindexAndReplace(offset, length, new[] { replacement });
+                result = array.ReindexAndReplace(offset, length, [replacement]);
             }
 
             return new PhpArray(result);
@@ -591,7 +591,7 @@ namespace Pchp.Library.Standard
                 return false;
             }
 
-            int n = source.Count;
+            var n = source.Count;
             using (var iterator = source.GetEnumerator())
             {
                 while (iterator.MoveNext())
@@ -754,8 +754,8 @@ namespace Pchp.Library.Standard
             else
             {
                 var result = new PhpArray(count);
-                int last = startIndex + count;
-                for (int i = startIndex; i < last; i++)
+                var last = startIndex + count;
+                for (var i = startIndex; i < last; i++)
                 {
                     result.Add(i, value.DeepCopy());
                 }
@@ -807,7 +807,7 @@ namespace Pchp.Library.Standard
             }
 
             // number of items to add:
-            int remains = Math.Abs(length) - array.Count;
+            var remains = Math.Abs(length) - array.Count;
 
             // returns unchanged array (or its deep copy if called from PHP):
             if (remains <= 0)
@@ -815,7 +815,7 @@ namespace Pchp.Library.Standard
                 return array;
             }
 
-            PhpArray result = new PhpArray(array.Count + remains);
+            var result = new PhpArray(array.Count + remains);
 
             // prepends items:
             if (length < 0)
@@ -906,15 +906,15 @@ namespace Pchp.Library.Standard
 
             if (step < 0) step = -step;
 
-            PhpArray result = new PhpArray(unchecked((int)(Math.Abs(high - low) / step + 1)));
+            var result = new PhpArray(unchecked((int)(Math.Abs(high - low) / step + 1)));
 
             if (high >= low)
             {
-                for (int i = 0; low <= high; i++, low += step) result.Add(i, low);
+                for (var i = 0; low <= high; i++, low += step) result.Add(i, low);
             }
             else
             {
-                for (int i = 0; low >= high; i++, low -= step) result.Add(i, low);
+                for (var i = 0; low >= high; i++, low -= step) result.Add(i, low);
             }
 
             return result;
@@ -939,15 +939,15 @@ namespace Pchp.Library.Standard
 
             if (step < 0) step = -step;
 
-            PhpArray result = new PhpArray(System.Convert.ToInt32(Math.Abs(high - low) / step) + 1);
+            var result = new PhpArray(System.Convert.ToInt32(Math.Abs(high - low) / step) + 1);
 
             if (high >= low)
             {
-                for (int i = 0; low <= high; i++, low += step) result.Add(i, low);
+                for (var i = 0; low <= high; i++, low += step) result.Add(i, low);
             }
             else
             {
-                for (int i = 0; low >= high; i++, low -= step) result.Add(i, low);
+                for (var i = 0; low >= high; i++, low -= step) result.Add(i, low);
             }
 
             return result;
@@ -972,14 +972,14 @@ namespace Pchp.Library.Standard
 
             if (step < 0) step = -step;
 
-            PhpArray result = new PhpArray(Math.Abs(high - low) / step + 1);
+            var result = new PhpArray(Math.Abs(high - low) / step + 1);
             if (high >= low)
             {
-                for (int i = 0; low <= high; i++, low = unchecked((char)(low + step))) result.Add(i, low.ToString());
+                for (var i = 0; low <= high; i++, low = unchecked((char)(low + step))) result.Add(i, low.ToString());
             }
             else
             {
-                for (int i = 0; low >= high; i++, low = unchecked((char)(low - step))) result.Add(i, low.ToString());
+                for (var i = 0; low >= high; i++, low = unchecked((char)(low - step))) result.Add(i, low.ToString());
             }
 
             return result;
@@ -1077,8 +1077,8 @@ namespace Pchp.Library.Standard
 
             // both bounds are strings which are not wholly representing numbers (other types wholly represents a number):
 
-            string slow = low.ToString(ctx);
-            string shigh = high.ToString(ctx);
+            var slow = low.ToString(ctx);
+            var shigh = high.ToString(ctx);
 
             // because each string doesn't represent a number it isn't empty:
             Debug.Assert(slow != "" && shigh != "");
@@ -1438,17 +1438,17 @@ namespace Pchp.Library.Standard
             PhpArray[] arrays,
             IComparer<KeyValuePair<IntStringKey, PhpValue>>[] comparers)
         {
-            int col_count = 1;
-            int row_count = first.Count;
-            ComparisonMethod method = ComparisonMethod.Undefined;
-            SortingOrder order = SortingOrder.Undefined;
+            var col_count = 1;
+            var row_count = first.Count;
+            var method = ComparisonMethod.Undefined;
+            var order = SortingOrder.Undefined;
 
             if (arrays != null)
             {
                 arrays[0] = first;
             }
 
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 var arg = args[i];
 
@@ -1558,7 +1558,7 @@ namespace Pchp.Library.Standard
 
             IComparer<KeyValuePair<IntStringKey, PhpValue>>[] comparers;
             PhpArray[] arrays;
-            int length = MultiSortResolveArgs(ctx, array1, args, null, null);
+            var length = MultiSortResolveArgs(ctx, array1, args, null, null);
 
             if (length == 0)
             {
@@ -1645,7 +1645,7 @@ namespace Pchp.Library.Standard
             // remaining arguments should be arrays:
             arrays = new PhpArray[vars.Length - comparerCount + 1];
             arrays[0] = array;
-            for (int i = 1; i < arrays.Length; i++)
+            for (var i = 1; i < arrays.Length; i++)
             {
                 if ((arrays[i] = vars[i - 1].AsArray()) == null)
                 {
@@ -1960,7 +1960,7 @@ namespace Pchp.Library.Standard
             if (arrays != null)
             {
                 // validate and count elements
-                for (int i = 0; i < arrays.Length; i++)
+                for (var i = 0; i < arrays.Length; i++)
                 {
                     if (arrays[i] == null)
                     {
@@ -1980,7 +1980,7 @@ namespace Pchp.Library.Standard
             // pre
             var result = new OrderedDictionary(count);
 
-            for (int i = 0; i < arrays.Length; i++)
+            for (var i = 0; i < arrays.Length; i++)
             {
                 var enumerator = arrays[i]!.GetFastEnumerator();
                 while (enumerator.MoveNext())
@@ -2028,7 +2028,7 @@ namespace Pchp.Library.Standard
                 throw new ArgumentNullException(nameof(arrays));    // cannot happen
             }
 
-            for (int i = 0; i < arrays.Length; i++)
+            for (var i = 0; i < arrays.Length; i++)
             {
                 if (arrays[i] == null)
                 {
@@ -2055,7 +2055,7 @@ namespace Pchp.Library.Standard
 
             array.AddTo(result, deepCopy: true);
 
-            for (int i = 0; i < arrays.Length; i++)
+            for (var i = 0; i < arrays.Length; i++)
             {
                 if (!MergeRecursiveInternal(result, arrays[i], wasDeepCopied: true))
                 {
@@ -2092,7 +2092,7 @@ namespace Pchp.Library.Standard
                         // if x is not a reference then we can reuse the ax array for the result
                         // since on the top level (indicated by wasDeepCopied) it has been deeply
                         // copied when added to the resulting array:
-                        PhpArray item_result = (wasDeepCopied && ax != null && !xv.IsAlias) ? ax : new PhpArray();
+                        var item_result = (wasDeepCopied && ax != null && !xv.IsAlias) ? ax : new PhpArray();
 
                         if (ax != null && ay != null)
                         {
@@ -2104,7 +2104,7 @@ namespace Pchp.Library.Standard
 
                             // merges ay to the item result (may lead to stack overflow, 
                             // but only with both arrays recursively referencing themselves - who cares?):
-                            bool finite = MergeRecursiveInternal(item_result, ay, wasDeepCopied: false);     // Nested array items were not deeply copied previously
+                            var finite = MergeRecursiveInternal(item_result, ay, wasDeepCopied: false);     // Nested array items were not deeply copied previously
 
                             visited.Remove(ax);
                             visited.Remove(ay);
@@ -2164,7 +2164,7 @@ namespace Pchp.Library.Standard
                 return null;
             }
 
-            PhpArray result = new PhpArray();
+            var result = new PhpArray();
 
             var textInfo = System.Globalization.CultureInfo.CurrentCulture.TextInfo; // cache current culture to avoid repetitious CurrentCulture.get
 
@@ -2220,7 +2220,7 @@ namespace Pchp.Library.Standard
         //[return: PhpDeepCopy]
         public static PhpArray array_change_key_case(PhpArray/*!*/ array)
         {
-            PhpArray result = StringKeysToLower(array);
+            var result = StringKeysToLower(array);
             //result.InplaceCopyOnReturn = true;
             return result;
         }
@@ -2300,12 +2300,12 @@ namespace Pchp.Library.Standard
                 return new PhpArray();
 
             // number of chunks:
-            int count = (array.Count - 1) / size + 1; // = ceil(Count/size):
+            var count = (array.Count - 1) / size + 1; // = ceil(Count/size):
 
             PhpArray chunk;
-            PhpArray result = new PhpArray(count);
+            var result = new PhpArray(count);
 
-            IEnumerator<KeyValuePair<IntStringKey, PhpValue>> iterator = array.GetEnumerator();
+            var iterator = array.GetEnumerator();
 
             // if deep-copies are required, wrapp iterator by enumerator making deep copies:
             if (deepCopy)
@@ -2314,18 +2314,18 @@ namespace Pchp.Library.Standard
             iterator.MoveNext();
 
             // all chunks except for the last one:
-            for (int i = 0; i < count - 1; i++)
+            for (var i = 0; i < count - 1; i++)
             {
                 chunk = new PhpArray(size);
 
                 if (preserveKeys)
                 {
-                    for (int j = 0; j < size; j++, iterator.MoveNext())
+                    for (var j = 0; j < size; j++, iterator.MoveNext())
                         chunk.Add(iterator.Current.Key, iterator.Current.Value);
                 }
                 else
                 {
-                    for (int j = 0; j < size; j++, iterator.MoveNext())
+                    for (var j = 0; j < size; j++, iterator.MoveNext())
                         chunk.Add(iterator.Current.Value);
                 }
 
@@ -2373,14 +2373,14 @@ namespace Pchp.Library.Standard
                 return null;
             }
 
-            PhpArray result = new PhpArray();
+            var result = new PhpArray();
 
             var iterator = array.GetFastEnumerator();
             while (iterator.MoveNext())
             {
                 // dereferences value:
                 var val = iterator.CurrentValue.GetValue();
-                if (val.TryToIntStringKey(out IntStringKey key))
+                if (val.TryToIntStringKey(out var key))
                 {
                     var countval = result[key].ToLong();  // 0 for nonexisting entry
                     result[key] = PhpValue.Create(countval + 1L);
@@ -2487,7 +2487,7 @@ namespace Pchp.Library.Standard
                 return null;
             }
 
-            PhpArray result = new PhpArray(array.Count);
+            var result = new PhpArray(array.Count);
 
             var iterator = array.GetFastEnumerator();
             while (iterator.MoveNext())
@@ -2495,7 +2495,7 @@ namespace Pchp.Library.Standard
                 var entry = iterator.Current;
                 // dereferences value:
                 var val = entry.Value.GetValue();
-                if (val.TryToIntStringKey(out IntStringKey key))
+                if (val.TryToIntStringKey(out var key))
                 {
                     result[key] = PhpValue.Create(entry.Key);
                 }
@@ -2651,7 +2651,7 @@ namespace Pchp.Library.Standard
 
             IntStringKey key;
 
-            PhpArray result = new PhpArray();
+            var result = new PhpArray();
             var k_iterator = keys.GetFastEnumerator();
             var v_iterator = values.GetFastEnumerator();
             while (k_iterator.MoveNext())
@@ -2695,7 +2695,7 @@ namespace Pchp.Library.Standard
                 return PhpNumber.Default;
             }
 
-            PhpNumber result = PhpNumber.Default;
+            var result = PhpNumber.Default;
             PhpNumber num;
 
             var iterator = array.GetFastEnumerator();
@@ -2731,7 +2731,7 @@ namespace Pchp.Library.Standard
                 return PhpNumber.Default;
             }
 
-            PhpNumber result = PhpNumber.Create(1L);
+            var result = PhpNumber.Create(1L);
             PhpNumber num;
 
             var iterator = array.GetFastEnumerator();
@@ -2785,15 +2785,15 @@ namespace Pchp.Library.Standard
 
         #region array_walk, array_walk_recursive
 
-        struct ArrayWalker // : PhpVariableVisitor
+        private struct ArrayWalker // : PhpVariableVisitor
         {
-            readonly Context _ctx;
-            readonly PhpValue[] _args; // [ &value, key, data ]
-            readonly IPhpCallable _callback;
-            readonly bool _recursive;
+            private readonly Context      _ctx;
+            private readonly PhpValue[]   _args; // [ &value, key, data ]
+            private readonly IPhpCallable _callback;
+            private readonly bool         _recursive;
 
-            HashSet<object> _visited;
-            object _self;
+            private HashSet<object> _visited;
+            private object          _self;
 
             public ArrayWalker(Context ctx, IPhpCallable callback, PhpValue data = default, bool recursive = false)
             {
@@ -2806,12 +2806,12 @@ namespace Pchp.Library.Standard
                 _self = null;
             }
 
-            static PhpValue[] PrepareArgs(PhpValue data = default)
+            private static PhpValue[] PrepareArgs(PhpValue data = default)
             {
                 // prepares an array of callback's arguments (no deep copying needed because it is done so in callback):
                 return (Operators.IsSet(data))
-                    ? new PhpValue[] { PhpValue.CreateAlias(), PhpValue.Null, data }
-                    : new PhpValue[] { PhpValue.CreateAlias(), PhpValue.Null };
+                    ? [PhpValue.CreateAlias(), PhpValue.Null, data]
+                    : [PhpValue.CreateAlias(), PhpValue.Null];
             }
 
             public void Accept(PhpArray obj)
@@ -2834,7 +2834,7 @@ namespace Pchp.Library.Standard
                     // allocate HashSet with visited arrays
                     if (_visited == null)
                     {
-                        _visited = new HashSet<object>();
+                        _visited = [];
                     }
 
                     if (_visited.Add(obj) == false)
@@ -2950,8 +2950,8 @@ namespace Pchp.Library.Standard
 
             // prepares an array of callback's arguments (no deep copying needed because it is done so in callback):
             return (Operators.IsSet(data))
-                ? new PhpValue[] { PhpValue.CreateAlias(), PhpValue.Null, data }
-                : new PhpValue[] { PhpValue.CreateAlias(), PhpValue.Null };
+                ? [PhpValue.CreateAlias(), PhpValue.Null, data]
+                : [PhpValue.CreateAlias(), PhpValue.Null];
         }
 
         /// <summary>
@@ -3108,7 +3108,7 @@ namespace Pchp.Library.Standard
         {
             var result = new PhpArray(args.Length);
 
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 result.Add(args[i].DeepCopy());
             }
@@ -3173,8 +3173,8 @@ namespace Pchp.Library.Standard
                 map = s_mapIdentity;
             }
 
-            int count = arrays.Length;
-            bool preserve_keys = count == 1;
+            var count = arrays.Length;
+            var preserve_keys = count == 1;
             PhpArray result;
 
             var argsbuffer = ArrayPool<PhpValue>.Shared.Rent(count);
@@ -3184,8 +3184,8 @@ namespace Pchp.Library.Standard
             try
             {
                 // initializes iterators and args array, computes length of the longest array:
-                int max_count = 0;
-                for (int i = 0; i < arrays.Length; i++)
+                var max_count = 0;
+                for (var i = 0; i < arrays.Length; i++)
                 {
                     var array = arrays[i];
 
@@ -3204,10 +3204,10 @@ namespace Pchp.Library.Standard
 
                 for (; ; )
                 {
-                    bool hasvalid = false;
+                    var hasvalid = false;
 
                     // fills args[] with items from arrays:
-                    for (int i = 0; i < arrays.Length; i++)
+                    for (var i = 0; i < arrays.Length; i++)
                     {
                         if (!iterators[i].IsDefault)
                         {
@@ -3243,7 +3243,7 @@ namespace Pchp.Library.Standard
                     }
 
                     // loads new values (callback may modify some by ref arguments):
-                    for (int i = 0; i < arrays.Length; i++)
+                    for (var i = 0; i < arrays.Length; i++)
                     {
                         if (iterators[i].IsValid)
                         {
@@ -3321,13 +3321,13 @@ namespace Pchp.Library.Standard
         }
 
         /// <remarks>Performs deep copy of array, return array with replacements.</remarks>
-        static PhpArray ArrayReplaceImpl(PhpArray array, PhpArray[] arrays, bool recursive)
+        private static PhpArray ArrayReplaceImpl(PhpArray array, PhpArray[] arrays, bool recursive)
         {
             var result = array.DeepCopy();
 
             if (arrays != null)
             {
-                for (int i = 0; i < arrays.Length; i++)
+                for (var i = 0; i < arrays.Length; i++)
                 {
                     ArrayReplaceImpl(result, arrays[i], recursive);
                 }
@@ -3341,7 +3341,7 @@ namespace Pchp.Library.Standard
         /// <summary>
         /// Performs replacements on deeply-copied array. Performs deep copies of replace values.
         /// </summary>
-        static void ArrayReplaceImpl(PhpArray array, PhpArray replaceWith, bool recursive)
+        private static void ArrayReplaceImpl(PhpArray array, PhpArray replaceWith, bool recursive)
         {
             Debug.Assert(array != null);
 

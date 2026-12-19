@@ -33,7 +33,7 @@ namespace Pchp.Core.Dynamic
                 ProcessArg(target);
             }
 
-            int taken = 0;
+            var taken = 0;
             while (taken < args.Length && ProcessArg(args[taken]))
             {
                 taken++;
@@ -50,7 +50,7 @@ namespace Pchp.Core.Dynamic
             else
             {
                 this.Arguments = new Expression[args.Length - taken];
-                for (int i = taken; i < args.Length; i++)
+                for (var i = taken; i < args.Length; i++)
                 {
                     this.Arguments[i - taken] = args[i].Expression;
                 }
@@ -60,7 +60,7 @@ namespace Pchp.Core.Dynamic
             return this;
         }
 
-        void ProcessTarget(DynamicMetaObject target)
+        private void ProcessTarget(DynamicMetaObject target)
         {
             Debug.Assert(target != null);
 
@@ -78,7 +78,7 @@ namespace Pchp.Core.Dynamic
             this.AddRestriction(target.Restrictions);
         }
 
-        bool ProcessArg(DynamicMetaObject arg)
+        private bool ProcessArg(DynamicMetaObject arg)
         {
             if (arg.Value is ISpecialParamHolder sp && sp.IsImplicit)
             {
@@ -102,7 +102,7 @@ namespace Pchp.Core.Dynamic
             return false;
         }
 
-        void ProcessTypeArguments(Type[] typeargs, Expression arg)
+        private void ProcessTypeArguments(Type[] typeargs, Expression arg)
         {
             // 
             this.TypeArguments = typeargs;
@@ -118,7 +118,7 @@ namespace Pchp.Core.Dynamic
         /// In case <see cref="TargetType"/> is a trait definition,
         /// this method binds its <c>TSelf</c> generic parameter to current class context.
         /// </summary>
-        void BindTraitSelf()
+        private void BindTraitSelf()
         {
             if (TargetType != null && TargetType.Type.IsGenericTypeDefinition && TargetType.IsTrait)
             {

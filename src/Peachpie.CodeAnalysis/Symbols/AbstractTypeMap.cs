@@ -20,7 +20,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert((object)previous.ConstructedFrom == (object)previous);
 
-            NamedTypeSymbol newContainingType = SubstituteNamedType(previous.ContainingType);
+            var newContainingType = SubstituteNamedType(previous.ContainingType);
             if ((object)newContainingType == null)
             {
                 return previous;
@@ -51,18 +51,18 @@ namespace Pchp.CodeAnalysis.Symbols
             // TODO: we could construct the result's ConstructedFrom lazily by using a "deep"
             // construct operation here (as VB does), thereby avoiding alpha renaming in most cases.
             // Aleksey has shown that would reduce GC pressure if substitutions of deeply nested generics are common.
-            NamedTypeSymbol oldConstructedFrom = previous.ConstructedFrom;
-            NamedTypeSymbol newConstructedFrom = SubstituteMemberType(oldConstructedFrom);
+            var oldConstructedFrom = previous.ConstructedFrom;
+            var newConstructedFrom = SubstituteMemberType(oldConstructedFrom);
 
-            ImmutableArray<TypeSymbol> oldTypeArguments = previous.TypeArguments; //.TypeArgumentsNoUseSiteDiagnostics;
-            bool changed = !ReferenceEquals(oldConstructedFrom, newConstructedFrom);
+            var oldTypeArguments = previous.TypeArguments; //.TypeArgumentsNoUseSiteDiagnostics;
+            var changed = !ReferenceEquals(oldConstructedFrom, newConstructedFrom);
 
             //ImmutableArray<ImmutableArray<CustomModifier>> modifiers = previous.HasTypeArgumentsCustomModifiers ? previous.TypeArgumentsCustomModifiers : default(ImmutableArray<ImmutableArray<CustomModifier>>);
-            ImmutableArray<ImmutableArray<CustomModifier>> modifiers = /*previous.HasTypeArgumentsCustomModifiers ? previous.TypeArgumentsCustomModifiers : */default(ImmutableArray<ImmutableArray<CustomModifier>>);
+            var modifiers = /*previous.HasTypeArgumentsCustomModifiers ? previous.TypeArgumentsCustomModifiers : */default(ImmutableArray<ImmutableArray<CustomModifier>>);
 
             var newTypeArguments = ArrayBuilder<TypeWithModifiers>.GetInstance(oldTypeArguments.Length);
 
-            for (int i = 0; i < oldTypeArguments.Length; i++)
+            for (var i = 0; i < oldTypeArguments.Length; i++)
             {
                 var oldArgument = modifiers.IsDefault ? new TypeWithModifiers(oldTypeArguments[i]) : new TypeWithModifiers(oldTypeArguments[i], modifiers[i]);
                 var newArgument = oldArgument.SubstituteType(this);
@@ -160,7 +160,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 return customModifiers;
             }
 
-            for (int i = 0; i < customModifiers.Length; i++)
+            for (var i = 0; i < customModifiers.Length; i++)
             {
                 var modifier = (NamedTypeSymbol)customModifiers[i].Modifier;
                 var substituted = SubstituteNamedType(modifier);
@@ -210,7 +210,7 @@ namespace Pchp.CodeAnalysis.Symbols
         private ArrayTypeSymbol SubstituteArrayType(ArrayTypeSymbol t)
         {
             var oldElement = new TypeWithModifiers(t.ElementType, t.CustomModifiers);
-            TypeWithModifiers element = oldElement.SubstituteType(this);
+            var element = oldElement.SubstituteType(this);
             if (element == oldElement)
             {
                 return t;
@@ -218,18 +218,18 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (t.IsSZArray)
             {
-                ImmutableArray<NamedTypeSymbol> interfaces = t.Interfaces; //.InterfacesNoUseSiteDiagnostics();
+                var interfaces = t.Interfaces; //.InterfacesNoUseSiteDiagnostics();
                 Debug.Assert(0 <= interfaces.Length && interfaces.Length <= 2);
 
                 if (interfaces.Length == 1)
                 {
                     Debug.Assert(interfaces[0] is NamedTypeSymbol); // IList<T>
-                    interfaces = ImmutableArray.Create<NamedTypeSymbol>((NamedTypeSymbol)SubstituteType(interfaces[0]).AsTypeSymbolOnly());
+                    interfaces = [(NamedTypeSymbol)SubstituteType(interfaces[0]).AsTypeSymbolOnly()];
                 }
                 else if (interfaces.Length == 2)
                 {
                     Debug.Assert(interfaces[0] is NamedTypeSymbol); // IList<T>
-                    interfaces = ImmutableArray.Create<NamedTypeSymbol>((NamedTypeSymbol)SubstituteType(interfaces[0]).AsTypeSymbolOnly(), (NamedTypeSymbol)SubstituteType(interfaces[1]).AsTypeSymbolOnly());
+                    interfaces = [(NamedTypeSymbol)SubstituteType(interfaces[0]).AsTypeSymbolOnly(), (NamedTypeSymbol)SubstituteType(interfaces[1]).AsTypeSymbolOnly()];
                 }
                 else if (interfaces.Length != 0)
                 {
@@ -273,7 +273,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             TypeSymbol[] result = null;
 
-            for (int i = 0; i < original.Length; i++)
+            for (var i = 0; i < original.Length; i++)
             {
                 var t = original[i];
                 var substituted = SubstituteType(t).Type;
@@ -282,7 +282,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     if (result == null)
                     {
                         result = new TypeSymbol[original.Length];
-                        for (int j = 0; j < i; j++)
+                        for (var j = 0; j < i; j++)
                         {
                             result[j] = original[j];
                         }
@@ -307,7 +307,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             var result = ArrayBuilder<TypeWithModifiers>.GetInstance(original.Length);
 
-            foreach (TypeSymbol t in original)
+            foreach (var t in original)
             {
                 result.Add(SubstituteType(t));
             }
@@ -355,7 +355,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             NamedTypeSymbol[] result = null;
 
-            for (int i = 0; i < original.Length; i++)
+            for (var i = 0; i < original.Length; i++)
             {
                 var t = original[i];
                 var substituted = SubstituteNamedType(t);
@@ -364,7 +364,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     if (result == null)
                     {
                         result = new NamedTypeSymbol[original.Length];
-                        for (int j = 0; j < i; j++)
+                        for (var j = 0; j < i; j++)
                         {
                             result[j] = original[j];
                         }

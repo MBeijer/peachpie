@@ -18,14 +18,12 @@ namespace Peachpie.Library.XmlDom
         /// <summary>
         /// List of the nodes.
         /// </summary>
-        [PhpHidden]
-        readonly List<DOMNode>/*!*/ _list;
+        [PhpHidden] private readonly List<DOMNode>/*!*/ _list;
 
         /// <summary>
         /// Current element index.
         /// </summary>
-        [PhpHidden]
-        int _element;
+        [PhpHidden] private int _element;
 
         /// <summary>
         /// The number of nodes in the list. The range of valid child node indices is 0 to length - 1 inclusive.
@@ -101,7 +99,7 @@ namespace Peachpie.Library.XmlDom
 
         PhpValue ArrayAccess.offsetGet(PhpValue offset)
         {
-            if (!TryConvertOffset(offset, out int index))
+            if (!TryConvertOffset(offset, out var index))
             {
                 return PhpValue.Null;
             }
@@ -123,7 +121,7 @@ namespace Peachpie.Library.XmlDom
 
         bool ArrayAccess.offsetExists(PhpValue offset)
         {
-            if (!TryConvertOffset(offset, out int index))
+            if (!TryConvertOffset(offset, out var index))
             {
                 return false;
             }

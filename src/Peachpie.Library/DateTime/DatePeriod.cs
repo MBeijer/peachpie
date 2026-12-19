@@ -91,7 +91,7 @@ namespace Pchp.Library.DateTime
                 yield break;
             }
 
-            for (int index = 0; ; index++)
+            for (var index = 0; ; index++)
             {
                 current = current.add(interval);
 

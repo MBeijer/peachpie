@@ -16,7 +16,7 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal abstract class AssemblySymbol : Symbol, IAssemblySymbol, IAssemblySymbolInternal
     {
-        AssemblySymbol _corLibrary;
+        private AssemblySymbol _corLibrary;
 
         public override Symbol ContainingSymbol => null;
 
@@ -223,10 +223,10 @@ namespace Pchp.CodeAnalysis.Symbols
                 mdName = MetadataTypeName.FromFullName(parts[0], useCLSCompliantNameArityEncoding);
                 type = GetTypeByMetadataName(mdName.FullName, includeReferences, isWellKnownType);
                 //type = GetTopLevelTypeByMetadataName(ref mdName, assemblyOpt: null, includeReferences: includeReferences, isWellKnownType: isWellKnownType, warnings: warnings);
-                for (int i = 1; (object)type != null && !type.IsErrorType() && i < parts.Length; i++)
+                for (var i = 1; (object)type != null && !type.IsErrorType() && i < parts.Length; i++)
                 {
                     mdName = MetadataTypeName.FromTypeName(parts[i]);
-                    NamedTypeSymbol temp = type.LookupMetadataType(ref mdName);
+                    var temp = type.LookupMetadataType(ref mdName);
                     type = temp;  //(!isWellKnownType || IsValidWellKnownType(temp)) ? temp : null;
                 }
                 //throw new NotImplementedException();
@@ -264,7 +264,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return ((object)type == null || type.IsErrorType()) ? null : type;
         }
 
-        static readonly char[] s_nestedTypeNameSeparators = new char[] { '+' };
+        private static readonly char[] s_nestedTypeNameSeparators = ['+'];
 
         /// <summary>
         /// Not yet known value is represented by ErrorTypeSymbol.UnknownResultType
@@ -283,7 +283,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 {
                     var specialTypeMembers = new Symbol[(int)SpecialMember.Count];
 
-                    for (int i = 0; i < specialTypeMembers.Length; i++)
+                    for (var i = 0; i < specialTypeMembers.Length; i++)
                     {
                         specialTypeMembers[i] = ErrorTypeSymbol.UnknownResultType;
                     }
@@ -292,7 +292,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
 
                 var descriptor = SpecialMembers.GetDescriptor(member);
-                NamedTypeSymbol type = GetDeclaredSpecialType((SpecialType)descriptor.DeclaringTypeId);
+                var type = GetDeclaredSpecialType((SpecialType)descriptor.DeclaringTypeId);
                 Symbol result = null;
 
                 if (!type.IsErrorType())

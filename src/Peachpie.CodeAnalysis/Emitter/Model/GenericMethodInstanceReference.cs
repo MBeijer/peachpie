@@ -23,7 +23,7 @@ namespace Pchp.CodeAnalysis.Emit
 
         IEnumerable<Cci.ITypeReference> Cci.IGenericMethodInstanceReference.GetGenericArguments(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             foreach (var arg in UnderlyingMethod.TypeArguments)
             {

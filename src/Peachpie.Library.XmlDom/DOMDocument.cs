@@ -79,7 +79,7 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                XmlElement root = XmlDocument.DocumentElement;
+                var root = XmlDocument.DocumentElement;
                 return (DOMElement)Create(root);
             }
         }
@@ -135,12 +135,12 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                XmlDeclaration decl = GetXmlDeclaration();
+                var decl = GetXmlDeclaration();
                 return (decl == null || (decl.Standalone != "no"));
             }
             set
             {
-                string stand = (value ? "yes" : "no");
+                var stand = (value ? "yes" : "no");
 
                 var decl = GetXmlDeclaration();
                 if (decl != null)
@@ -171,15 +171,15 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                XmlDeclaration decl = GetXmlDeclaration();
+                var decl = GetXmlDeclaration();
                 return (decl == null ? "1.0" : decl.Version);
             }
             set
             {
-                XmlDeclaration decl = GetXmlDeclaration();
+                var decl = GetXmlDeclaration();
                 if (decl != null)
                 {
-                    XmlDeclaration new_decl = XmlDocument.CreateXmlDeclaration(value, decl.Encoding, decl.Standalone);
+                    var new_decl = XmlDocument.CreateXmlDeclaration(value, decl.Encoding, decl.Standalone);
                     XmlDocument.ReplaceChild(new_decl, decl);
                 }
                 else
@@ -325,7 +325,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMElement"/>.</returns>
         public virtual DOMElement createElement(string name, string value = null)
         {
-            XmlElement element = XmlDocument.CreateElement(name);
+            var element = XmlDocument.CreateElement(name);
             if (value != null) element.InnerText = value;
             return new DOMElement(element);
         }
@@ -336,7 +336,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMDocumentFragment"/>.</returns>
         public virtual DOMDocumentFragment createDocumentFragment()
         {
-            XmlDocumentFragment fragment = XmlDocument.CreateDocumentFragment();
+            var fragment = XmlDocument.CreateDocumentFragment();
             return new DOMDocumentFragment(fragment);
         }
 
@@ -347,7 +347,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMText"/>.</returns>
         public virtual DOMText createTextNode(string data)
         {
-            XmlText text = XmlDocument.CreateTextNode(data);
+            var text = XmlDocument.CreateTextNode(data);
             return new DOMText(text);
         }
 
@@ -358,7 +358,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMComment"/>.</returns>
         public virtual DOMComment createComment(string data)
         {
-            XmlComment comment = XmlDocument.CreateComment(data);
+            var comment = XmlDocument.CreateComment(data);
             return new DOMComment(comment);
         }
 
@@ -369,7 +369,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMCdataSection"/>.</returns>
         public virtual DOMCdataSection createCDATASection(string data)
         {
-            XmlCDataSection cdata = XmlDocument.CreateCDataSection(data);
+            var cdata = XmlDocument.CreateCDataSection(data);
             return new DOMCdataSection(cdata);
         }
 
@@ -381,7 +381,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMProcessingInstruction"/>.</returns>
         public virtual DOMProcessingInstruction createProcessingInstruction(string target, string data = null)
         {
-            XmlProcessingInstruction pi = XmlDocument.CreateProcessingInstruction(target, data);
+            var pi = XmlDocument.CreateProcessingInstruction(target, data);
             return new DOMProcessingInstruction(pi);
         }
 
@@ -392,7 +392,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMAttr"/>.</returns>
         public virtual DOMAttr createAttribute(string name)
         {
-            XmlAttribute attribute = XmlDocument.CreateAttribute(name);
+            var attribute = XmlDocument.CreateAttribute(name);
             return new DOMAttr(attribute);
         }
 
@@ -403,7 +403,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMEntityReference"/>.</returns>
         public DOMEntityReference createEntityReference(string name)
         {
-            XmlEntityReference entref = XmlDocument.CreateEntityReference(name);
+            var entref = XmlDocument.CreateEntityReference(name);
             return new DOMEntityReference(entref);
         }
 
@@ -416,7 +416,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMElement"/>.</returns>
         public virtual DOMElement createElementNS(string namespaceURI, string qualifiedName, string value = null)
         {
-            XmlElement element = XmlDocument.CreateElement(qualifiedName, namespaceURI);
+            var element = XmlDocument.CreateElement(qualifiedName, namespaceURI);
             if (value != null) element.InnerText = value;
             return new DOMElement(element);
         }
@@ -429,7 +429,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A new <see cref="DOMAttr"/>.</returns>
         public virtual DOMAttr createAttributeNS(string namespaceURI, string qualifiedName)
         {
-            XmlAttribute attribute = XmlDocument.CreateAttribute(qualifiedName, namespaceURI);
+            var attribute = XmlDocument.CreateAttribute(qualifiedName, namespaceURI);
             return new DOMAttr(attribute);
         }
 
@@ -444,7 +444,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A <see cref="DOMNodeList"/>.</returns>
         public virtual DOMNodeList getElementsByTagName(string name)
         {
-            DOMNodeList list = new DOMNodeList();
+            var list = new DOMNodeList();
 
             // enumerate elements in the default namespace
             foreach (XmlNode node in XmlDocument.GetElementsByTagName(name))
@@ -454,12 +454,12 @@ namespace Peachpie.Library.XmlDom
             }
 
             // enumerate all namespaces
-            XPathNavigator navigator = XmlDocument.CreateNavigator();
-            XPathNodeIterator iterator = navigator.Select("//namespace::*[not(. = ../../namespace::*)]");
+            var navigator = XmlDocument.CreateNavigator();
+            var iterator = navigator.Select("//namespace::*[not(. = ../../namespace::*)]");
 
             while (iterator.MoveNext())
             {
-                string prefix = iterator.Current.Name;
+                var prefix = iterator.Current.Name;
                 if (!String.IsNullOrEmpty(prefix) && prefix != "xml")
                 {
                     // enumerate elements in this namespace
@@ -482,7 +482,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A <see cref="DOMNodeList"/>.</returns>
         public virtual DOMNodeList getElementsByTagNameNS(string namespaceUri, string localName)
         {
-            DOMNodeList list = new DOMNodeList();
+            var list = new DOMNodeList();
 
             foreach (XmlNode node in XmlDocument.GetElementsByTagName(localName, namespaceUri))
             {
@@ -500,7 +500,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A <see cref="DOMElement"/>.</returns>
         public virtual DOMElement getElementById(string elementId)
         {
-            XmlElement element = XmlDocument.GetElementById(elementId);
+            var element = XmlDocument.GetElementById(elementId);
             return element != null ? new DOMElement(element) : null;
         }
 
@@ -600,7 +600,7 @@ namespace Peachpie.Library.XmlDom
 
             _isHtmlDocument = false;
 
-            using (PhpStream stream = PhpStream.Open(ctx, filename, "rt"))
+            using (var stream = PhpStream.Open(ctx, filename, "rt"))
             {
                 if (stream == null) return false;
 
@@ -711,7 +711,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>The number of bytes written or <B>false</B> on error.</returns>
         public virtual PhpValue save(Context ctx, string filename, int options = 0)
         {
-            using (PhpStream stream = PhpStream.Open(ctx, filename, StreamOpenMode.WriteText))
+            using (var stream = PhpStream.Open(ctx, filename, StreamOpenMode.WriteText))
             {
                 if (stream == null) return PhpValue.Create(false);
 
@@ -761,7 +761,7 @@ namespace Peachpie.Library.XmlDom
         [return: CastToFalse]
         public virtual PhpString saveXML(Context ctx, DOMNode node = null, int options = 0)
         {
-            using (MemoryStream stream = new MemoryStream())
+            using (var stream = new MemoryStream())
             {
                 if (SaveXMLInternal(ctx, stream, node))
                 {
@@ -892,7 +892,7 @@ namespace Peachpie.Library.XmlDom
         /// <param name="options">Unsupported.</param>
         public virtual bool loadHTMLFile(Context ctx, string filename, int options = 0)
         {
-            using (PhpStream stream = PhpStream.Open(ctx, filename, "rt"))
+            using (var stream = PhpStream.Open(ctx, filename, "rt"))
             {
                 if (stream == null) return false;
 
@@ -905,7 +905,7 @@ namespace Peachpie.Library.XmlDom
         /// </summary>
         private protected bool loadHTML(Context ctx, TextReader stream, string filename, int options = 0)
         {
-            HtmlAgilityPack.HtmlDocument htmlDoc = new HtmlAgilityPack.HtmlDocument();
+            var htmlDoc = new HtmlAgilityPack.HtmlDocument();
 
             // setup HTML parser
             htmlDoc.OptionOutputAsXml = true;
@@ -964,7 +964,7 @@ namespace Peachpie.Library.XmlDom
         /// <param name="filename">The path to the saved HTML document.</param>
         public virtual PhpValue saveHTMLFile(Context ctx, string filename)
         {
-            using (PhpStream stream = PhpStream.Open(ctx, filename, "wt"))
+            using (var stream = PhpStream.Open(ctx, filename, "wt"))
             {
                 if (stream == null)
                 {
@@ -1030,7 +1030,7 @@ namespace Peachpie.Library.XmlDom
         public virtual bool schemaValidate(Context ctx, string schemaFile, int flags = 0)
         {
             return
-                TryLoadSchema(ctx, schemaFile, out var rootSchema, out string rootSchemaPath)
+                TryLoadSchema(ctx, schemaFile, out var rootSchema, out var rootSchemaPath)
                 && TryLoadIncludedSchemas(ctx, rootSchema, rootSchemaPath)
                 && ValidateSchemaInternal(rootSchema, flags);
         }
@@ -1120,14 +1120,14 @@ namespace Peachpie.Library.XmlDom
             {
                 foreach (XmlSchemaExternal include in schema.Includes)
                 {
-                    string includePath = ResolveIncludePath(schemaPath, include.SchemaLocation);
+                    var includePath = ResolveIncludePath(schemaPath, include.SchemaLocation);
                     if (includesCache.TryGetValue(includePath, out var cachedSchema))
                     {
                         include.Schema = cachedSchema;
                     }
                     else
                     {
-                        if (!TryLoadSchema(ctx, includePath, out var loadedSchema, out string loadedPath))
+                        if (!TryLoadSchema(ctx, includePath, out var loadedSchema, out var loadedPath))
                         {
                             return false;
                         }
@@ -1179,7 +1179,7 @@ namespace Peachpie.Library.XmlDom
 
         private bool ValidateSchemaInternal(XmlSchema schema, int flags)
         {
-            bool createDefaults = (flags & PhpLibXml.LIBXML_SCHEMA_CREATE) == PhpLibXml.LIBXML_SCHEMA_CREATE;
+            var createDefaults = (flags & PhpLibXml.LIBXML_SCHEMA_CREATE) == PhpLibXml.LIBXML_SCHEMA_CREATE;
 
             try
             {

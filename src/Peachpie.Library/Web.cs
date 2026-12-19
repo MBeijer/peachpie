@@ -33,7 +33,7 @@ namespace Pchp.Library
         public const int PHP_QUERY_RFC1738 = (int)PhpQueryRfc.RFC1738;
         public const int PHP_QUERY_RFC3986 = (int)PhpQueryRfc.RFC3986;
 
-        enum PhpQueryRfc
+        private enum PhpQueryRfc
         {
             RFC1738 = 1,
             RFC3986 = 2,
@@ -111,8 +111,8 @@ namespace Pchp.Library
                 Debug.Assert(str != null);
 
                 StringBuilder sb = null;
-                int last = 0;
-                for (int i = 0; i < str.Length; i++)
+                var last = 0;
+                for (var i = 0; i < str.Length; i++)
                 {
                     if (char.IsControl(str[i]))
                     {
@@ -171,16 +171,16 @@ namespace Pchp.Library
                 return null;
             }
 
-            string scheme = ParseUrlMethods.MatchedString(match.Groups["scheme"]);
-            string user = ParseUrlMethods.MatchedString(match.Groups["user"]);
-            string pass = ParseUrlMethods.MatchedString(match.Groups["pass"]);
-            string host = ParseUrlMethods.MatchedString(match.Groups["host"]);
-            string port = ParseUrlMethods.MatchedString(match.Groups["port"]);
-            string path = ParseUrlMethods.MatchedString(match.Groups["path"]);
-            string query = ParseUrlMethods.MatchedString(match.Groups["query"]);
-            string fragment = ParseUrlMethods.MatchedString(match.Groups["fragment"]);
+            var scheme = ParseUrlMethods.MatchedString(match.Groups["scheme"]);
+            var user = ParseUrlMethods.MatchedString(match.Groups["user"]);
+            var pass = ParseUrlMethods.MatchedString(match.Groups["pass"]);
+            var host = ParseUrlMethods.MatchedString(match.Groups["host"]);
+            var port = ParseUrlMethods.MatchedString(match.Groups["port"]);
+            var path = ParseUrlMethods.MatchedString(match.Groups["path"]);
+            var query = ParseUrlMethods.MatchedString(match.Groups["query"]);
+            var fragment = ParseUrlMethods.MatchedString(match.Groups["fragment"]);
 
-            string scheme_separator = match.Groups["scheme_separator"].Value;   // cannot be null
+            var scheme_separator = match.Groups["scheme_separator"].Value;   // cannot be null
 
             int tmp;
 
@@ -379,7 +379,7 @@ namespace Pchp.Library
             return SetCookieInternal(ctx, name, value, expire, path, domain, secure, httponly, raw: true);
         }
 
-        static bool SetCookieInternal(Context ctx, string name, string value, PhpArray options, bool raw)
+        private static bool SetCookieInternal(Context ctx, string name, string value, PhpArray options, bool raw)
         {
             if (options == null || options.Count == 0)
             {
@@ -401,7 +401,7 @@ namespace Pchp.Library
         /// <summary>
         /// Internal version common for <see cref="setcookie(Context, string, string)"/> and <see cref="setrawcookie(Context, string, string)"/>.
         /// </summary>
-        static bool SetCookieInternal(Context ctx, string name, string value, int expire = 0, string path = null, string domain = null, bool secure = false, bool httponly = false, string samesite = null/* None|Lax|Strict */, bool raw = false)
+        private static bool SetCookieInternal(Context ctx, string name, string value, int expire = 0, string path = null, string domain = null, bool secure = false, bool httponly = false, string samesite = null/* None|Lax|Strict */, bool raw = false)
         {
             var httpctx = ctx.HttpPhpContext;
             if (httpctx == null)
@@ -449,7 +449,7 @@ namespace Pchp.Library
         /// <param name="header">Input string.</param>
         /// <param name="code">If matches, gets the HTTP status code</param>
         /// <returns></returns>
-        static bool TryMatchHttpStatusHeader(ReadOnlySpan<char> header, out int code)
+        private static bool TryMatchHttpStatusHeader(ReadOnlySpan<char> header, out int code)
         {
             code = default;
 
@@ -464,13 +464,13 @@ namespace Pchp.Library
             const string prefix = "HTTP/";
             if (header.StartsWith(prefix.AsSpan(), StringComparison.OrdinalIgnoreCase))
             {
-                header = header.Slice(prefix.Length);
+                header = header[prefix.Length..];
                 var statusAt = header.IndexOf(' ');
                 if (statusAt >= 0)
                 {
-                    header = header.Slice(statusAt + 1);
+                    header = header[(statusAt + 1)..];
                     // naive int.TryParse(span, count);
-                    for (int i = 0; i < header.Length && i < 3; i++)
+                    for (var i = 0; i < header.Length && i < 3; i++)
                     {
                         var c = header[i];
                         var n = c - '0';
@@ -556,13 +556,13 @@ namespace Pchp.Library
             // store header in collection associated with current context - headers can be
             // replaced and are flushed automatically (in BeforeHeadersSent event :-)) on IIS Classic Mode.
 
-            int i = header.IndexOf(':');
+            var i = header.IndexOf(':');
             if (i > 0)
             {
-                var name = header.Slice(0, i).TrimEnd();
+                var name = header[..i].TrimEnd();
                 if (name.Length != 0)
                 {
-                    var value = header.Slice(i + 1).TrimStart().ToString();
+                    var value = header[(i + 1)..].TrimStart().ToString();
                     webctx.SetHeader(name.ToString(), value, append: !replace);
                 }
             }
@@ -736,7 +736,7 @@ namespace Pchp.Library
 
         #region http_build_query, get_browser
 
-        static string UrlEncode(string value, PhpQueryRfc type)
+        private static string UrlEncode(string value, PhpQueryRfc type)
         {
             if (string.IsNullOrEmpty(value))
             {
@@ -759,7 +759,7 @@ namespace Pchp.Library
             }
         }
 
-        static string Encode_RFC3986(string value)
+        private static string Encode_RFC3986(string value)
         {
             if (string.IsNullOrEmpty(value))
             {
@@ -769,7 +769,7 @@ namespace Pchp.Library
             var sb = ObjectPools.GetStringBuilder();
             Span<byte> bytes = stackalloc byte[Encoding.UTF8.GetMaxByteCount(1)];
 
-            for (int i = 0; i < value.Length; i++)
+            for (var i = 0; i < value.Length; i++)
             {
                 // all non-alphanumeric characters except -_.~
                 // replaced with a percent (%) sign followed by two hex digits
@@ -796,7 +796,7 @@ namespace Pchp.Library
                 {
                     // UTF-8
                     var nbytes = Encoding.UTF8.GetBytes(value.AsSpan(i, 1), bytes);
-                    for (int b = 0; b < nbytes; b++)
+                    for (var b = 0; b < nbytes; b++)
                     {
                         // %{X2}
                         sb.Append('%');
@@ -833,7 +833,7 @@ namespace Pchp.Library
             return http_build_query(ctx, formData, numericPrefix, argSeparator ?? "&", (PhpQueryRfc)encType, null);
         }
 
-        static string http_build_query(Context ctx, PhpValue formData, string numericPrefix, string argSeparator, PhpQueryRfc encType, string indexerPrefix)
+        private static string http_build_query(Context ctx, PhpValue formData, string numericPrefix, string argSeparator, PhpQueryRfc encType, string indexerPrefix)
         {
             var result = ObjectPools.GetStringBuilder();
             var first = true;
@@ -846,7 +846,7 @@ namespace Pchp.Library
 
                 // the query parameter name (key name)
                 // the parameter name is URL encoded
-                string keyName = key.IsLong(out var l)
+                var keyName = key.IsLong(out var l)
                     ? UrlEncode(numericPrefix, encType) + l.ToString(CultureInfo.InvariantCulture)
                     : UrlEncode(key.ToStringOrThrow(ctx), encType);
 
@@ -1064,10 +1064,10 @@ namespace Pchp.Library
             return UpperCaseEncodedChars(System.Web.HttpUtility.UrlEncode(str, ctx.StringEncoding));    // ' ' => '+'
         }
 
-        static string UpperCaseEncodedChars(string encoded)
+        private static string UpperCaseEncodedChars(string encoded)
         {
-            char[] temp = encoded.ToCharArray();
-            for (int i = 0; i < temp.Length; i++)
+            var temp = encoded.ToCharArray();
+            for (var i = 0; i < temp.Length; i++)
             {
                 if (temp[i] == '%' && i < temp.Length - 2)
                 {
@@ -1215,7 +1215,7 @@ namespace Pchp.Library
         {
             if (!ctx.IsWebApplication) return true;
 
-            bool result = ctx.Configuration.Core.IgnoreUserAbort;
+            var result = ctx.Configuration.Core.IgnoreUserAbort;
             ctx.Configuration.Core.IgnoreUserAbort = value;
 
             //// enables/disables disconnection tracking:
@@ -1229,7 +1229,7 @@ namespace Pchp.Library
         /// </summary>
         public static int connection_status(Context ctx)
         {
-            int result = CONNECTION_NORMAL;
+            var result = CONNECTION_NORMAL;
 
             var http = ctx.HttpPhpContext;
             if (http != null)

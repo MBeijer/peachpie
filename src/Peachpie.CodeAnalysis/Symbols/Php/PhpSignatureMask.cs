@@ -11,9 +11,9 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal struct PhpSignatureMask
     {
-        ulong _mask;
+        private ulong _mask;
 
-        static ulong BitAt(int index) => (1ul << index);
+        private static ulong BitAt(int index) => (1ul << index);
 
         /// <summary>
         /// Implicitly converts the mask to <see cref="ulong"/> mask.

@@ -23,7 +23,7 @@ namespace Pchp.Core.Reflection
         /// Declared properties.
         /// Cannot be <c>null</c>.
         /// </summary>
-        readonly IReadOnlyDictionary<string, PhpPropertyInfo> _properties;
+        private readonly IReadOnlyDictionary<string, PhpPropertyInfo> _properties;
 
         #endregion
 
@@ -86,9 +86,9 @@ namespace Pchp.Core.Reflection
             _properties = properties.Count != 0 ? properties : EmptyDictionary<string, PhpPropertyInfo>.Singleton;
         }
 
-        static readonly Func<PhpPropertyInfo, bool> s_isInstanceProperty = p => !p.IsStatic;
+        private static readonly Func<PhpPropertyInfo, bool> s_isInstanceProperty = p => !p.IsStatic;
 
-        static bool IsAllowedField(FieldInfo f)
+        private static bool IsAllowedField(FieldInfo f)
         {
             var access = f.Attributes & FieldAttributes.FieldAccessMask;
             return
@@ -103,7 +103,7 @@ namespace Pchp.Core.Reflection
                 ;
         }
 
-        static bool IsAllowedProperty(PropertyInfo p)
+        private static bool IsAllowedProperty(PropertyInfo p)
         {
             var getter = p.GetMethod;
             if (getter != null)
@@ -125,7 +125,7 @@ namespace Pchp.Core.Reflection
             return false;
         }
 
-        static bool IsAllowedExplicitPropertyDef(PropertyInfo p, out string name)
+        private static bool IsAllowedExplicitPropertyDef(PropertyInfo p, out string name)
         {
             const MethodAttributes attrmask =
                 MethodAttributes.Private |
@@ -149,7 +149,7 @@ namespace Pchp.Core.Reflection
                 var dot = p.Name.LastIndexOf('.');
                 if (dot >= 0)
                 {
-                    name = p.Name.Substring(dot + 1);
+                    name = p.Name[(dot + 1)..];
                     return ReflectionUtils.IsAllowedPhpName(name);
                 }
             }

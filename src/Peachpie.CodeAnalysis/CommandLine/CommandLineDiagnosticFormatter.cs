@@ -48,10 +48,9 @@ namespace Pchp.CodeAnalysis.CommandLine
             var normalizedDirectory = PathUtilities.GetDirectoryName(normalizedPath);
             if (PathUtilities.IsSameDirectoryOrChildOf(normalizedDirectory, normalizedBaseDirectory))
             {
-                return normalizedPath.Substring(
-                    PathUtilities.IsDirectorySeparator(normalizedBaseDirectory.Last())
-                        ? normalizedBaseDirectory.Length
-                        : normalizedBaseDirectory.Length + 1);
+                return normalizedPath[(PathUtilities.IsDirectorySeparator(normalizedBaseDirectory.Last())
+                                          ? normalizedBaseDirectory.Length
+                                          : normalizedBaseDirectory.Length + 1)..];
             }
 
             return normalizedPath;

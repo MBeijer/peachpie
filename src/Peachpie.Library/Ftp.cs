@@ -583,7 +583,7 @@ namespace Pchp.Library
 
             // as PHP: TYPE I (only if the type differs), then SIZE, the number from a 213 reply, otherwise -1;
             // does not depend on the server's feature list
-            if (remote_file == null || remote_file.IndexOfAny(new[] { '\r', '\n' }) >= 0)
+            if (remote_file == null || remote_file.IndexOfAny(['\r', '\n']) >= 0)
             {
                 return -1;
             }

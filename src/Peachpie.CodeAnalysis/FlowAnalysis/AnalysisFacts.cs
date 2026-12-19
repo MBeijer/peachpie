@@ -36,7 +36,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Determines if given global function symbol is unconditionally declared (always declared).
         /// </summary>
-        static bool IsUnconditionalDeclaration(IPhpRoutineSymbol symbol)
+        private static bool IsUnconditionalDeclaration(IPhpRoutineSymbol symbol)
         {
             // method declaration in a referenced assembly,
             // not within a compiled source script:
@@ -71,7 +71,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         public static void HandleSpecialFunctionCall<T>(BoundGlobalFunctionCall call, ExpressionAnalysis<T> analysis, ConditionBranch branch)
         {
             // Only direct function names
-            if (!HasSimpleName(call, out string name))
+            if (!HasSimpleName(call, out var name))
             {
                 return;
             }
@@ -118,7 +118,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                             var tmp = (TypeSymbol)analysis.Model.ResolveType(NameUtils.MakeQualifiedName(class_name, true));
                             if (tmp is PENamedTypeSymbol && !tmp.IsPhpUserType())   // TODO: + SourceTypeSymbol when reachable unconditional declaration
                             {
-                                bool @interface = (name == "interface_exists");
+                                var @interface = (name == "interface_exists");
                                 if (tmp.TypeKind == (@interface ? TypeKind.Interface : TypeKind.Class))
                                 {
                                     call.ConstantValue = ConstantValueExtensions.AsOptional(true);
@@ -192,7 +192,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     break;
 
                 case "strlen":
-                    if (args.Length == 1 && args[0].Value.ConstantValue.TryConvertToString(out string value) && StringUtils.IsAsciiString(value))
+                    if (args.Length == 1 && args[0].Value.ConstantValue.TryConvertToString(out var value) && StringUtils.IsAsciiString(value))
                     {
                         call.ConstantValue = new Optional<object>(value.Length);
                     }
@@ -236,7 +236,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     // create project relative path
                     // not starting with a directory separator!
                     path = routine.ContainingFile.DirectoryRelativePath + path;
-                    if (path.Length != 0 && Roslyn.Utilities.PathUtilities.IsAnyDirectorySeparator(path[0])) path = path.Substring(1);   // make nicer when we have a helper method for that
+                    if (path.Length != 0 && Roslyn.Utilities.PathUtilities.IsAnyDirectorySeparator(path[0])) path = path[1..];   // make nicer when we have a helper method for that
                     script = model.ResolveFile(path);
                 }
                 else // include (RootPath . path)
@@ -246,7 +246,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 {
                     // create project relative path
                     // not starting with a directory separator!
-                    if (path.Length != 0 && Roslyn.Utilities.PathUtilities.IsAnyDirectorySeparator(path[0])) path = path.Substring(1);   // make nicer when we have a helper method for that
+                    if (path.Length != 0 && Roslyn.Utilities.PathUtilities.IsAnyDirectorySeparator(path[0])) path = path[1..];   // make nicer when we have a helper method for that
                     script = model.ResolveFile(path);
                 }
             }
@@ -397,7 +397,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                         currentType =>
                         {
                             // Closure and lambdas are specified in both branches
-                            TypeRefMask targetType = typeCtx.GetClosureTypeMask();
+                            var targetType = typeCtx.GetClosureTypeMask();
                             targetType |= typeCtx.GetLambdasFromMask(currentType);
 
                             if (branch == ConditionBranch.ToTrue)
@@ -497,7 +497,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             // Model negative type checks (such as $x != null) by inverting branches for the core checking function
             var branchHlp = isPositiveCheck ? branch : branch.NegativeBranch();
 
-            bool isFeasible = HandleTypeChecking(currentType, targetType, branchHlp, flowState, handle, skipPositiveIfAnyType);
+            var isFeasible = HandleTypeChecking(currentType, targetType, branchHlp, flowState, handle, skipPositiveIfAnyType);
 
             // If the constant value was not meant to be updated, skip its computation
             if (checkExpr == null)
@@ -554,7 +554,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             bool skipTrueIfAnyType)
         {
             // Information whether this path can ever be taken
-            bool isFeasible = true;
+            var isFeasible = true;
 
             if (branch == ConditionBranch.ToTrue)
             {
@@ -652,7 +652,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             {
                 key = ("", default);
             }
-            else if (keyConst.TryConvertToLong(out long l))
+            else if (keyConst.TryConvertToLong(out var l))
             {
                 key = (null, l);
             }

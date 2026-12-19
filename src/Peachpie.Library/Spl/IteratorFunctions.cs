@@ -17,7 +17,7 @@ namespace Pchp.Library.Spl
             if (iterator != null)
             {
                 // iterate through the iterator:
-                int n = 0;
+                var n = 0;
 
                 iterator.rewind();
 
@@ -115,7 +115,7 @@ namespace Pchp.Library.Spl
                 : Array.Empty<PhpValue>();
 
             //
-            int n = 0;
+            var n = 0;
 
             iterator.rewind();
 

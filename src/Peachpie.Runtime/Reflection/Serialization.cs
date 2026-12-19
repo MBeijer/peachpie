@@ -79,17 +79,17 @@ namespace Pchp.Core.Reflection
                     // probably a protected field
                     visibility = FieldAttributes.Family;
                     typeName = null;
-                    return name.Substring(3);
+                    return name[3..];
                 }
                 else
                 {
                     // probably a private property
-                    int index = name.IndexOf('\0', 2);
+                    var index = name.IndexOf('\0', 2);
                     if (index > 0)
                     {
                         visibility = FieldAttributes.Private;
-                        typeName = name.Substring(1, index - 1);  // TODO
-                        return name.Substring(index + 1);
+                        typeName = name[1..index];  // TODO
+                        return name[(index + 1)..];
                     }
                 }
             }

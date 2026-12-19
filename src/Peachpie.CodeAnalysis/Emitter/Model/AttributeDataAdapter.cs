@@ -30,7 +30,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.IMethodReference Cci.ICustomAttribute.Constructor(EmitContext context, bool reportDiagnostics)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             return (Cci.IMethodReference)moduleBeingBuilt.Translate(this.AttributeConstructor, /*context.SyntaxNodeOpt, */context.Diagnostics, false);
         }
 
@@ -68,7 +68,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.ITypeReference Cci.ICustomAttribute.GetType(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             return moduleBeingBuilt.Translate(this.AttributeClass, syntaxNodeOpt: context.SyntaxNodeOpt, diagnostics: context.Diagnostics);
         }
 
@@ -111,7 +111,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             var metadataExprs = new Cci.IMetadataExpression[values.Length];
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 metadataExprs[i] = CreateMetadataExpression(values[i], context);
             }
@@ -133,7 +133,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         private static MetadataConstant CreateMetadataConstant(ITypeSymbol type, object value, EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             return moduleBeingBuilt.CreateConstant((TypeSymbol)type, value, syntaxNodeOpt: context.SyntaxNodeOpt, diagnostics: context.Diagnostics);
         }
 
@@ -152,7 +152,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 type = ((PropertySymbol)symbol).Type;
             }
 
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             return new MetadataNamedArgument(symbol, moduleBeingBuilt.Translate(type, syntaxNodeOpt: context.SyntaxNodeOpt, diagnostics: context.Diagnostics), value);
         }
 

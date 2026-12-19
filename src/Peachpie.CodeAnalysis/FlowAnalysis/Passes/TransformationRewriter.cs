@@ -51,7 +51,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
         /// Map of well-known routines and corresponding rewrite rule that can return a new expression as a replacement for the routine call.
         /// Return <c>null</c> if the routine was not rewritten.
         /// </summary>
-        readonly Dictionary<QualifiedName, Func<BoundGlobalFunctionCall, BoundExpression>> _special_functions;
+        private readonly Dictionary<QualifiedName, Func<BoundGlobalFunctionCall, BoundExpression>> _special_functions;
 
         private TransformationRewriter()
         {
@@ -198,7 +198,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                     if (x.ArgumentsInSourceOrder.Length == 1 &&
                         x.ArgumentsInSourceOrder[0].Value.ConstantValue.TryConvertToString(out var ext_name))
                     {
-                        bool hasextension = DeclaringCompilation.HasPhpExtenion(ext_name);
+                        var hasextension = DeclaringCompilation.HasPhpExtenion(ext_name);
 
                         // CONSIDER: only when hasextension == True ? Can we add extensions in runtime ?
 
@@ -340,7 +340,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
             // trim leading \
             if (constName[0] == QualifiedName.Separator)
-                constName = constName.Substring(1);
+                constName = constName[1..];
 
             //
             var sepidx = constName.IndexOf(Name.ClassMemberSeparator);
@@ -386,8 +386,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                     return (condVal ? x.IfTrue : x.IfFalse).WithAccess(x);
                 }
 
-                if (x.IfTrue.ConstantValue.IsBool(out bool trueVal) &&
-                    x.IfFalse.ConstantValue.IsBool(out bool falseVal))
+                if (x.IfTrue.ConstantValue.IsBool(out var trueVal) &&
+                    x.IfFalse.ConstantValue.IsBool(out var falseVal))
                 {
                     if (trueVal && !falseVal)
                     {
@@ -474,8 +474,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
                 // *
                 case Ast.Operations.Mul:
-                    if ((x.Left.ConstantValue.TryConvertToLong(out long leftCons) && leftCons == -1)
-                        || (x.Right.ConstantValue.TryConvertToLong(out long rightCons) && rightCons == -1))
+                    if ((x.Left.ConstantValue.TryConvertToLong(out var leftCons) && leftCons == -1)
+                        || (x.Right.ConstantValue.TryConvertToLong(out var rightCons) && rightCons == -1))
                     {
                         // X * -1, -1 * X -> -X
                         TransformationCount++;
@@ -532,7 +532,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
                 // A = A +/- 1; => ++A; / --A;
                 if ((binOp.Operation == Ast.Operations.Add || binOp.Operation == Ast.Operations.Sub)
-                    && binOp.Right.ConstantValue.IsInteger(out long rightVal) && rightVal == 1)
+                    && binOp.Right.ConstantValue.IsInteger(out var rightVal) && rightVal == 1)
                 {
                     TransformationCount++;
                     return new BoundIncDecEx(newTrg, binOp.Operation == Ast.Operations.Add, false).WithAccess(x);
@@ -564,7 +564,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
         public override object VisitCFGConditionalEdge(ConditionalEdge x)
         {
-            if (x.Condition.ConstantValue.TryConvertToBool(out bool condValue))
+            if (x.Condition.ConstantValue.TryConvertToBool(out var condValue))
             {
                 TransformationCount++;
                 NotePossiblyUnreachable(condValue ? x.FalseTarget : x.TrueTarget);
@@ -661,8 +661,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                 // accumulate evaluated string value if possible:
                 if (newargs[i].Value.ConstantValue.TryConvertToString(out var value))
                 {
-                    string result = value;
-                    int end = i + 1;
+                    var result = value;
+                    var end = i + 1;
                     while (end < newargs.Length && newargs[end].Value.ConstantValue.TryConvertToString(out var tmp))
                     {
                         result += tmp;
@@ -786,7 +786,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             {
                 var args = call.ArgumentsInSourceOrder;
                 if (call.Name.NameValue == NameUtils.SpecialNames.define && args.Length == 2
-                    && args[0].Value.ConstantValue.TryConvertToString(out string constName)
+                    && args[0].Value.ConstantValue.TryConvertToString(out var constName)
                     && args[1].Value.ConstantValue.HasValue)
                 {
                     // define("CONST", "value") -> const \CONST = value
@@ -886,7 +886,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                     // parse the expression
                     // transform it to BoundConcatEx
 
-                    for (int pos = 0; pos < expression.Length;)
+                    for (var pos = 0; pos < expression.Length;)
                     {
                         var brace = expression.IndexOf('{', pos);
                         var closing = brace < 0 ? -1 : expression.IndexOf('}', brace);

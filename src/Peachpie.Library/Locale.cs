@@ -17,7 +17,7 @@ namespace Pchp.Library
     {
         public const int CHAR_MAX = 127;
 
-        static readonly char[] CultureNameSeparators = new char[] { '-', '_' };
+        private static readonly char[] CultureNameSeparators = ['-', '_'];
 
         #region Categorized Cultures
 
@@ -115,7 +115,7 @@ namespace Pchp.Library
             // sets specific culture:
             if (category == Category.All)
             {
-                for (int i = 0; i < cultures.Length; i++)
+                for (var i = 0; i < cultures.Length; i++)
                     cultures[i] = culture;
             }
             else
@@ -146,13 +146,13 @@ namespace Pchp.Library
         /// <summary>
         /// Converts .NET groups information to PHP array.
         /// </summary>
-        static PhpArray GetGroupingArray(int[] groups)
+        private static PhpArray GetGroupingArray(int[] groups)
         {
             Debug.Assert(groups != null);
 
-            int length = groups.Length;
+            var length = groups.Length;
             var result = new PhpArray(length);
-            for (int i = 0; i < length; i++)
+            for (var i = 0; i < length; i++)
             {
                 result.Add(i, (PhpValue)(groups[i] == 0 ? CHAR_MAX : groups[i]));
             }
@@ -257,7 +257,7 @@ namespace Pchp.Library
         /// <param name="moreLocales">If <paramref name="locale"/> is not of type <see cref="PhpArray"/> contains locales, ignored otherwise.</param>
         /// <param name="culture">The resulting culture. A <B>null</B> reference means no culture has been found.</param>
         /// <returns>Whether a culture settings should be changed.</returns>
-        static bool GetFirstExistingCulture(Context ctx, PhpValue locale, PhpValue[] moreLocales, out CultureInfo culture)
+        private static bool GetFirstExistingCulture(Context ctx, PhpValue locale, PhpValue[] moreLocales, out CultureInfo culture)
         {
             PhpArray array;
             IEnumerator<PhpValue> locales;
@@ -318,7 +318,7 @@ namespace Pchp.Library
             }
         }
 
-        static CultureInfo TryCreateCulture(string name)
+        private static CultureInfo TryCreateCulture(string name)
         {
             try
             {
@@ -342,17 +342,17 @@ namespace Pchp.Library
         /// Recognizes "C", "", "0" and <B>null</B> as invariant culture.
         /// Note, PHP swaps language and country codes.
         /// </summary>
-        static CultureInfo GetCultureByName(string name)
+        private static CultureInfo GetCultureByName(string name)
         {
-            int separator = name.IndexOfAny(CultureNameSeparators);
+            var separator = name.IndexOfAny(CultureNameSeparators);
             if (separator < 0)
             {
                 return TryCreateCulture(name);
             }
             else
             {
-                string part1 = name.Substring(0, separator);
-                string part2 = name.Substring(separator + 1);
+                var part1 = name[..separator];
+                var part2 = name[(separator + 1)..];
 
                 return TryCreateCulture(string.Concat(part1, "-", part2))
                     ?? TryCreateCulture(string.Concat(part2, "-", part1));

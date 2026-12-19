@@ -14,12 +14,12 @@ namespace Pchp.Core.Reflection
     /// </summary>
     sealed class AutoloadClassMap
     {
-        readonly Dictionary<string, TypeNode> _typemap = new Dictionary<string, TypeNode>(StringComparer.InvariantCultureIgnoreCase);
+        private readonly Dictionary<string, TypeNode> _typemap = new Dictionary<string, TypeNode>(StringComparer.InvariantCultureIgnoreCase);
 
-        struct TypeNode
+        private struct TypeNode
         {
-            public readonly byte AutoloadFlag;
-            object _TypeInfoOrArray; // PhpTypeInfo[] or PhpTypeInfo
+            public readonly byte   AutoloadFlag;
+            private         object _TypeInfoOrArray; // PhpTypeInfo[] or PhpTypeInfo
 
             public PhpTypeInfo? SingleTypeInfo() => _TypeInfoOrArray as PhpTypeInfo;
 
@@ -56,7 +56,7 @@ namespace Pchp.Core.Reflection
                 }
                 else if (_TypeInfoOrArray is PhpTypeInfo tinfo1)
                 {
-                    return new TypeNode((byte)(AutoloadFlag | autoload), new[] { tinfo1, tinfo, });
+                    return new TypeNode((byte)(AutoloadFlag | autoload), [tinfo1, tinfo]);
                 }
                 else
                 {

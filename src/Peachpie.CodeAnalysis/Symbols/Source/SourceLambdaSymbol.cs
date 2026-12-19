@@ -16,7 +16,7 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal partial class SourceLambdaSymbol : SourceRoutineSymbol
     {
-        readonly LambdaFunctionExpr _syntax;
+        private readonly LambdaFunctionExpr _syntax;
 
         /// <summary>
         /// The type containing declaration of this lambda method.
@@ -28,7 +28,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         internal bool UseThis { get; }
 
-        FieldSymbol _lazyRoutineInfoField;    // internal static RoutineInfo !name;
+        private FieldSymbol _lazyRoutineInfoField;    // internal static RoutineInfo !name;
 
         public SourceLambdaSymbol(LambdaFunctionExpr syntax, NamedTypeSymbol container)
         {
@@ -59,11 +59,11 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override IEnumerable<ParameterSymbol> BuildImplicitParams()
         {
-            return new[]
-            {
+            return
+            [
                 // Closure <closure> // treated as synthesized not implicit
                 new SynthesizedParameterSymbol(this, DeclaringCompilation.CoreTypes.Closure, 0, RefKind.None, name: "<closure>"),
-            };
+            ];
         }
 
         protected override IEnumerable<SourceParameterSymbol> BuildSrcParams(Signature signature)
@@ -94,7 +94,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                return ImmutableArray.Create(Location.Create(ContainingFile.SyntaxTree, _syntax.Span.ToTextSpan()));
+                return [Location.Create(ContainingFile.SyntaxTree, _syntax.Span.ToTextSpan())];
             }
         }
 
@@ -119,19 +119,20 @@ namespace Pchp.CodeAnalysis.Symbols
 
     internal partial class SourceArrowFnSymbol : SourceLambdaSymbol
     {
-        readonly ImmutableArray<Statement> _body;
-        readonly FormalParam[] _useparams;
+        private readonly ImmutableArray<Statement> _body;
+        private readonly FormalParam[]             _useparams;
 
         public SourceArrowFnSymbol(ArrowFunctionExpr syntax, NamedTypeSymbol container)
             : base(syntax, container)
         {
-            _body = ImmutableArray.Create<Statement>(new JumpStmt(syntax.Expression.Span, JumpStmt.Types.Return, syntax.Expression));
-            _useparams = EnumerateCapturedVariables(syntax)
-                .Select(v => new FormalParam(Span.Invalid, new VariableName(v.Value)))
-                .ToArray();
+            _body = [new JumpStmt(syntax.Expression.Span, JumpStmt.Types.Return, syntax.Expression)];
+            _useparams =
+            [
+                .. EnumerateCapturedVariables(syntax).Select(v => new FormalParam(Span.Invalid, new VariableName(v.Value))),
+            ];
         }
 
-        static IReadOnlyCollection<VariableName> EnumerateCapturedVariables(ArrowFunctionExpr fn)
+        private static IReadOnlyCollection<VariableName> EnumerateCapturedVariables(ArrowFunctionExpr fn)
         {
             var capturedvars = new HashSet<VariableName>();
 

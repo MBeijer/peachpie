@@ -25,8 +25,8 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// </summary>
         internal string DebugDisplay => $"{FlowState?.Routine?.RoutineName}: {DebugName} #{Ordinal}";
 
-        readonly List<BoundStatement>/*!*/_statements;
-        Edge _next;
+        private readonly List<BoundStatement>/*!*/ _statements;
+        private          Edge                      _next;
 
         /// <summary>
         /// Tag used for graph algorithms.

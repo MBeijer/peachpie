@@ -86,7 +86,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     class CoreTypes
     {
-        readonly PhpCompilation _compilation;
+        private readonly PhpCompilation _compilation;
 
         /// <summary>
         /// Root namespace for Peachpie Runtime types.
@@ -253,15 +253,16 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #region Table of types
 
-        readonly Dictionary<string, CoreType> _table;
-        readonly Dictionary<TypeSymbol, CoreType> _typetable = new Dictionary<TypeSymbol, CoreType>();
+        private readonly Dictionary<string, CoreType> _table;
+
+        private readonly Dictionary<TypeSymbol, CoreType> _typetable = new Dictionary<TypeSymbol, CoreType>();
         //readonly Dictionary<SpecialType, CoreType> _specialTypes = new Dictionary<SpecialType, CoreType>();
 
-        CoreType Create(string name) => CreateFromFullName(PeachpieRuntimeNamespace + "." + name);
+        private CoreType Create(string name) => CreateFromFullName(PeachpieRuntimeNamespace + "." + name);
 
-        CoreType Create(SpecialType type) => CreateFromFullName(SpecialTypes.GetMetadataName(type));
+        private CoreType Create(SpecialType type) => CreateFromFullName(SpecialTypes.GetMetadataName(type));
 
-        CoreType CreateFromFullName(string fullName)
+        private CoreType CreateFromFullName(string fullName)
         {
             var type = new CoreType(fullName);
 
@@ -312,10 +313,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
                     // nested types: todo: in Lookup
                     string nested = null;
-                    int plus = fullname.IndexOf('+');
+                    var plus = fullname.IndexOf('+');
                     if (plus > 0)
                     {
-                        nested = fullname.Substring(plus + 1);
+                        nested   = fullname[(plus + 1)..];
                         fullname = fullname.Remove(plus);
                     }
 

@@ -66,7 +66,7 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                DOMNamedNodeMap map = new DOMNamedNodeMap();
+                var map = new DOMNamedNodeMap();
                 if (IsAssociated)
                 {
                     foreach (XmlAttribute attr in XmlNode.Attributes)
@@ -113,7 +113,7 @@ namespace Peachpie.Library.XmlDom
             if (IsAssociated) return new DOMElement(XmlElement);
             else
             {
-                DOMElement copy = new DOMElement();
+                var copy = new DOMElement();
                 copy.__construct(this._name, this._value, this._namespaceUri);
                 return copy;
             }
@@ -136,7 +136,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (!IsAssociated)
             {
-                XmlElement elem = document.CreateElement(_name, _namespaceUri);
+                var elem = document.CreateElement(_name, _namespaceUri);
                 if (_value != null) elem.InnerText = _value;
 
                 XmlElement = elem;
@@ -156,7 +156,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (IsAssociated)
             {
-                XmlAttribute attr = XmlElement.Attributes[name];
+                var attr = XmlElement.Attributes[name];
                 if (attr != null) return attr.Value;
             }
 
@@ -173,7 +173,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (IsAssociated)
             {
-                XmlAttribute attr = XmlElement.Attributes[localName, namespaceUri];
+                var attr = XmlElement.Attributes[localName, namespaceUri];
                 if (attr != null) return attr.Value;
             }
 
@@ -194,7 +194,7 @@ namespace Peachpie.Library.XmlDom
                 return false;
             }
 
-            XmlAttribute attr = XmlElement.Attributes[name];
+            var attr = XmlElement.Attributes[name];
             if (attr == null)
             {
                 attr = XmlNode.OwnerDocument.CreateAttribute(name);
@@ -453,7 +453,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A <see cref="DOMNodeList"/>.</returns>
         public virtual DOMNodeList getElementsByTagName(string name)
         {
-            DOMNodeList list = new DOMNodeList();
+            var list = new DOMNodeList();
 
             if (IsAssociated)
             {
@@ -465,12 +465,12 @@ namespace Peachpie.Library.XmlDom
                 }
 
                 // enumerate all namespaces
-                XPathNavigator navigator = XmlElement.CreateNavigator();
-                XPathNodeIterator iterator = navigator.Select("//namespace::*[not(. = ../../namespace::*)]");
+                var navigator = XmlElement.CreateNavigator();
+                var iterator = navigator.Select("//namespace::*[not(. = ../../namespace::*)]");
 
                 while (iterator.MoveNext())
                 {
-                    string prefix = iterator.Current.Name;
+                    var prefix = iterator.Current.Name;
                     if (!String.IsNullOrEmpty(prefix) && prefix != "xml")
                     {
                         // enumerate elements in this namespace
@@ -494,7 +494,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>A <see cref="DOMNodeList"/>.</returns>
         public virtual DOMNodeList getElementsByTagNameNS(string namespaceUri, string localName)
         {
-            DOMNodeList list = new DOMNodeList();
+            var list = new DOMNodeList();
 
             if (IsAssociated)
             {

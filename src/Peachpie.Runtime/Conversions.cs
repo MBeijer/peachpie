@@ -617,8 +617,8 @@ namespace Pchp.Core
             }
 
             // starts with minus sign?
-            bool sign = false;
-            int index = 0;
+            var sign = false;
+            var index = 0;
 
             // check first character:
             switch (str[0])
@@ -653,7 +653,7 @@ namespace Pchp.Core
 
             while (++index < str.Length)
             {
-                int c = str[index] - '0';
+                var c = str[index] - '0';
                 if (c >= 0 && c <= 9)
                 {
                     // update <result>
@@ -798,13 +798,13 @@ namespace Pchp.Core
             // double:
             doubleValue = 0.0;                  // double value; initialized at the end
             d = -1;                             // last position where the double has ended
-            int e = -1;                         // position where the exponent has started by 'e', 'E', 'd', or 'D'
+            var e = -1;                         // position where the exponent has started by 'e', 'E', 'd', or 'D'
 
             // common:
-            bool contains_digit = false;        // whether a digit is contained in the string (in the integral and fraction part of the nummber, not an exponent)
-            bool sign = false;                  // whether a sign of whole number is minus
-            int state = 0;                      // automaton state
-            int p = from;                       // current index within parsed string
+            var contains_digit = false;        // whether a digit is contained in the string (in the integral and fraction part of the nummber, not an exponent)
+            var sign = false;                  // whether a sign of whole number is minus
+            var state = 0;                      // automaton state
+            var p = from;                       // current index within parsed string
 
             // patterns and states:
             // [:white:]*[+-]?0?[0-9]*[.]?[0-9]*([eE][+-]?[0-9]+)?
@@ -814,7 +814,7 @@ namespace Pchp.Core
 
             while (p < limit)
             {
-                char c = s[p];  // TODO: *fixed, no range check
+                var c = s[p];  // TODO: *fixed, no range check
 
                 switch (state)
                 {
@@ -878,7 +878,7 @@ namespace Pchp.Core
 
                             if (c >= '0' && c <= '9')
                             {
-                                int num = (int)(c - '0');
+                                var num = (int)(c - '0');
                                 contains_digit = true;
 
                                 if (longValue < Int64.MaxValue / 10 || (longValue == Int64.MaxValue / 10 && num <= Int64.MaxValue % 10))
@@ -1027,7 +1027,7 @@ namespace Pchp.Core
                         {
                             result |= NumberInfo.IsHexadecimal;
 
-                            int num = AlphaNumericToDigit(c);
+                            var num = AlphaNumericToDigit(c);
 
                             // unexpected character:
                             if (num <= 15)
@@ -1223,7 +1223,7 @@ namespace Pchp.Core
 
             // calculate max index the parse operation can reach
             // note: {length} can be {Int.MaxValue} which would result in an overflow operation when added with {position}
-            int limit = length < str.Length ? Math.Min(str.Length, position + length) : str.Length;
+            var limit = length < str.Length ? Math.Min(str.Length, position + length) : str.Length;
 
             IsNumber(str, limit, position, out _, out position, out _, out var dval);
 
@@ -1250,7 +1250,7 @@ namespace Pchp.Core
             if (length == 0) return 0;
 
             long result = 0;
-            int sign = +1;
+            var sign = +1;
 
             // reads a sign:
             if (str[position] == '+')
@@ -1270,7 +1270,7 @@ namespace Pchp.Core
 
             while (length-- > 0)
             {
-                int digit = AlphaNumericToDigit(str[position]);
+                var digit = AlphaNumericToDigit(str[position]);
                 if (digit >= @base) break;
 
                 if (!(result < max_div || (result == max_div && digit <= max_rem)))
@@ -1299,7 +1299,7 @@ namespace Pchp.Core
         {
             Debug.Assert(offset >= 0);
 
-            int offsetStart = offset;
+            var offsetStart = offset;
 
             result = 0;
             numDigits = 0;
@@ -1361,7 +1361,7 @@ namespace Pchp.Core
                     var m = Dynamic.ConvertExpression.FindImplicitOperator(value.Object.GetType(), typeof(DateTime));
                     if (m != null)
                     {
-                        return (DateTime)m.Invoke(null, new[] { value.Object });
+                        return (DateTime)m.Invoke(null, [value.Object]);
                     }
 
                     // cannot convert object to DateTime
@@ -1519,7 +1519,7 @@ namespace Pchp.Core
             _ => throw PhpException.TypeErrorException(UsedAsArrayTypeErrorMessage(value)),
         };
 
-        static string UsedAsArrayTypeErrorMessage(PhpValue value) => value.TypeCode switch
+        private static string UsedAsArrayTypeErrorMessage(PhpValue value) => value.TypeCode switch
         {
             PhpTypeCode.Object => string.Format(Resources.ErrResources.object_used_as_array, PhpVariable.GetClassName(value.Object)),
             PhpTypeCode.String => string.Format(Resources.ErrResources.string_used_as_array),

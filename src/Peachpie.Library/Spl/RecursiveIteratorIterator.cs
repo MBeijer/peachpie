@@ -14,7 +14,7 @@ namespace Pchp.Library.Spl
         internal protected /*readonly*/ Iterator _iterator;
         internal protected int _maxDepth = -1;
         internal protected /*readonly*/ int _flags;
-        internal protected readonly List<Iterator> _iterators = new List<Iterator>();
+        internal protected readonly List<Iterator> _iterators = [];
 
         internal protected IEnumerator<KeyValuePair<PhpValue, PhpValue>> _enumerator;
         internal protected bool _valid;
@@ -276,14 +276,14 @@ namespace Pchp.Library.Spl
         protected Context _ctx; // NOTE: well-known field pattern, ignored by runtime and used by compiler if needed
 
         private string[] _prefix =
-        {
+        [
             "",     // PREFIX_LEFT
             "| ",   // PREFIX_MID_HAS_NEXT
             "  ",   // PREFIX_MID_LAST
             "|-",   // PREFIX_END_HAS_NEXT
             "\\-",  // PREFIX_END_LAST
-            ""      // PREFIX_RIGHT
-        };
+            "", // PREFIX_RIGHT
+        ];
         private string _postfix = "";
 
         #endregion
@@ -351,9 +351,9 @@ namespace Pchp.Library.Spl
             
             result.Append(_prefix[PREFIX_LEFT]);
 
-            int depth = getDepth();
+            var depth = getDepth();
             bool hasNext;
-            for (int i = 0; i < depth; ++i)
+            for (var i = 0; i < depth; ++i)
             {
                 hasNext = ((CachingIterator)getSubIterator(i)).hasNext();
                 result.Append(_prefix[hasNext ? PREFIX_MID_HAS_NEXT : PREFIX_MID_LAST]);

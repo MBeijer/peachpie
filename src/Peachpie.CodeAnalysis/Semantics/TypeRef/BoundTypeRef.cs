@@ -20,8 +20,8 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     [DebuggerDisplay("BoundPrimitiveTypeRef ({_type})")]
     sealed class BoundPrimitiveTypeRef : BoundTypeRef
     {
-        public PhpTypeCode TypeCode => _type;
-        readonly PhpTypeCode _type;
+        public           PhpTypeCode TypeCode => _type;
+        private readonly PhpTypeCode _type;
 
         public BoundPrimitiveTypeRef(PhpTypeCode type)
         {
@@ -126,10 +126,10 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
 
     sealed class BoundReservedTypeRef : BoundTypeRef
     {
-        public ReservedType ReservedType => _type;
-        readonly ReservedType _type;
+        public           ReservedType ReservedType => _type;
+        private readonly ReservedType _type;
 
-        readonly SourceTypeSymbol _self;
+        private readonly SourceTypeSymbol _self;
 
         public BoundReservedTypeRef(ReservedType type, SourceTypeSymbol self = null)
         {
@@ -246,7 +246,7 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     [DebuggerDisplay("BoundArrayTypeRef ({_elementType})")]
     sealed class BoundArrayTypeRef : BoundTypeRef
     {
-        readonly TypeRefMask _elementType;
+        private readonly TypeRefMask _elementType;
 
         public BoundArrayTypeRef(TypeRefMask elementType)
         {
@@ -294,7 +294,7 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     [DebuggerDisplay("BoundLambdaTypeRef ({_returnType})")]
     sealed class BoundLambdaTypeRef : BoundTypeRef
     {
-        readonly TypeRefMask _returnType;
+        private readonly TypeRefMask _returnType;
 
         // TODO: signature
 
@@ -343,9 +343,9 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     {
         public QualifiedName ClassName { get; }
 
-        readonly SourceRoutineSymbol _routine;
-        readonly SourceTypeSymbol _self;
-        readonly int _arity;
+        private readonly SourceRoutineSymbol _routine;
+        private readonly SourceTypeSymbol    _self;
+        private readonly int                 _arity;
 
         public BoundClassTypeRef(QualifiedName qname, SourceRoutineSymbol routine, SourceTypeSymbol self, int arity = -1)
         {
@@ -464,8 +464,8 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     [DebuggerDisplay("BoundGenericClassTypeRef ({_targetType,nq}`{_typeArguments.Length})")]
     sealed class BoundGenericClassTypeRef : BoundTypeRef
     {
-        readonly IBoundTypeRef _targetType;
-        readonly ImmutableArray<BoundTypeRef> _typeArguments;
+        private readonly IBoundTypeRef                _targetType;
+        private readonly ImmutableArray<BoundTypeRef> _typeArguments;
 
         public BoundGenericClassTypeRef(IBoundTypeRef targetType, ImmutableArray<BoundTypeRef> typeArguments)
         {
@@ -512,7 +512,7 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
 
             if (other is BoundGenericClassTypeRef gt && gt._targetType.Equals(_targetType) && gt._typeArguments.Length == _typeArguments.Length)
             {
-                for (int i = 0; i < _typeArguments.Length; i++)
+                for (var i = 0; i < _typeArguments.Length; i++)
                 {
                     if (!other.TypeArguments[i].Equals(this.TypeArguments[i])) return false;
                 }
@@ -530,8 +530,8 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
 
     sealed class BoundIndirectTypeRef : BoundTypeRef
     {
-        public BoundExpression TypeExpression => _typeExpression;
-        readonly BoundExpression _typeExpression;
+        public           BoundExpression TypeExpression => _typeExpression;
+        private readonly BoundExpression _typeExpression;
 
         public BoundIndirectTypeRef(BoundExpression typeExpression, bool objectTypeInfoSemantic)
         {
@@ -593,7 +593,7 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
         /// <summary>
         /// Whether this is <c>$this</c> variable used as a type.
         /// </summary>
-        bool IsThisVariable
+        private bool IsThisVariable
         {
             get
             {
@@ -719,7 +719,7 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
             return result ?? compilation.CoreTypes.Object.Symbol;
         }
 
-        static TypeSymbol ResolveTypeSymbol(BoundTypeRef tref, PhpCompilation compilation)
+        private static TypeSymbol ResolveTypeSymbol(BoundTypeRef tref, PhpCompilation compilation)
         {
             var type = (TypeSymbol)tref.ResolveTypeSymbol(compilation);
             // special case, static
@@ -775,9 +775,9 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     /// </summary>
     sealed class BoundTypeRefFromSymbol : BoundTypeRef
     {
-        readonly ITypeSymbol _symbol;
+        private readonly ITypeSymbol _symbol;
 
-        bool IsPeachpieCorLibrary => _symbol.ContainingAssembly is AssemblySymbol ass && ass.IsPeachpieCorLibrary;
+        private bool IsPeachpieCorLibrary => _symbol.ContainingAssembly is AssemblySymbol ass && ass.IsPeachpieCorLibrary;
 
         public override bool IsObject
         {
@@ -878,7 +878,7 @@ namespace Pchp.CodeAnalysis.Semantics.TypeRef
     /// </summary>
     sealed class BoundTypeRefFromPlace : BoundTypeRef
     {
-        readonly IPlace _place;
+        private readonly IPlace _place;
 
         public BoundTypeRefFromPlace(IPlace place)
         {

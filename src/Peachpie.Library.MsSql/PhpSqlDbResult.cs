@@ -55,8 +55,8 @@ namespace Peachpie.Library.MsSql
         {
             var names = base.GetNames(fieldsCount);
 
-            int j = 0;
-            for (int i = 0; i < names.Length; i++)
+            var j = 0;
+            for (var i = 0; i < names.Length; i++)
             {
                 if (string.IsNullOrEmpty(names[i]))
                 {
@@ -78,16 +78,16 @@ namespace Peachpie.Library.MsSql
         {
             var sql_reader = (SqlDataReader)this.Reader;
 
-            object[] oa = new object[sql_reader.FieldCount];
+            var oa = new object[sql_reader.FieldCount];
 
             if (convertTypes)
             {
-                for (int i = 0; i < sql_reader.FieldCount; i++)
+                for (var i = 0; i < sql_reader.FieldCount; i++)
                     oa[i] = ConvertDbValue(sql_reader.GetSqlValue(i));
             }
             else
             {
-                for (int i = 0; i < sql_reader.FieldCount; i++)
+                for (var i = 0; i < sql_reader.FieldCount; i++)
                     oa[i] = sql_reader.GetSqlValue(i);
             }
 

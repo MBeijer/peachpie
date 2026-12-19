@@ -13,7 +13,7 @@ namespace Pchp.CodeAnalysis.Symbols
     class SynthesizedFieldSymbol : FieldSymbol
     {
         [Flags]
-        enum PackedFlags : byte
+        private enum PackedFlags : byte
         {
             //
             // 000|r|s|aaa
@@ -28,11 +28,11 @@ namespace Pchp.CodeAnalysis.Symbols
             IsReadOnlyBit = 1 << 4,  // r
         }
 
-        readonly NamedTypeSymbol _containing;
-        TypeSymbol _type;
-        readonly string _name;
-        readonly PackedFlags _flags;
-        readonly ConstantValue _const;
+        private readonly NamedTypeSymbol _containing;
+        private          TypeSymbol      _type;
+        private readonly string          _name;
+        private readonly PackedFlags     _flags;
+        private readonly ConstantValue   _const;
 
         public SynthesizedFieldSymbol(
             NamedTypeSymbol containing,

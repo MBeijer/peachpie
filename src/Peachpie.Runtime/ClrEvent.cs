@@ -14,7 +14,7 @@ namespace Pchp.Core
 
     internal class ClrEvent<TDelegate> : IPhpConvertible, IClrEvent, IPhpCallable where TDelegate : Delegate
     {
-        sealed class Hook : IDisposable
+        private sealed class Hook : IDisposable
         {
             public Hook(object target, EventInfo eventInfo, TDelegate callback)
             {

@@ -85,7 +85,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        OverrideInfo[] _lazyOverrides;
+        private OverrideInfo[] _lazyOverrides;
 
         /// <summary>
         /// Matches all methods that can be overriden (non-static, public or protected, abstract or virtual)
@@ -114,7 +114,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var members = this.GetMembers();
 
             // resolve overrides of inherited members
-            for (int i = 0; i < overrides.Count; i++)
+            for (var i = 0; i < overrides.Count; i++)
             {
                 var m = overrides[i];
                 if (m.HasOverride == false)
@@ -175,7 +175,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             // handle unresolved abstracts
-            for (int i = 0; i < overrides.Count; i++)
+            for (var i = 0; i < overrides.Count; i++)
             {
                 var m = overrides[i];
 

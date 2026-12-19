@@ -23,18 +23,18 @@ namespace Pchp.Core.Dynamic
         /// Gets count of implicit parameters.
         /// Such parameters are passed by runtime automatically and not read from given arguments.
         /// </summary>
-        static int ImplicitParametersCount(ParameterInfo[] ps)
+        private static int ImplicitParametersCount(ParameterInfo[] ps)
         {
             return ps.TakeWhile(BinderHelpers.IsImplicitParameter).Count();
         }
 
-        static int MandatoryParametersCount(ParameterInfo[] ps, int from)
+        private static int MandatoryParametersCount(ParameterInfo[] ps, int from)
         {
             // gets count of parameters that are mandatory (last parameter that does not have a default value(is not optional))
 
-            int lastmandatory = -1;
+            var lastmandatory = -1;
 
-            for (int i = from; i < ps.Length; i++)
+            for (var i = from; i < ps.Length; i++)
             {
                 if (BinderHelpers.IsMandatoryParameter(ps[i]))
                 {
@@ -45,7 +45,7 @@ namespace Pchp.Core.Dynamic
             return lastmandatory - from + 1;
         }
 
-        static Expression BinaryOr<T>(IList<Expression> ops, Func<T, T, T> combine, MethodInfo or_method)
+        private static Expression BinaryOr<T>(IList<Expression> ops, Func<T, T, T> combine, MethodInfo or_method)
         {
             var const_ops = new List<Expression>();
             var expr_ops = new List<Expression>();
@@ -63,8 +63,8 @@ namespace Pchp.Core.Dynamic
             // combine constants
             if (const_ops.Count != 0)
             {
-                T const_value = default(T);
-                for (int i = 0; i < const_ops.Count; i++)
+                var const_value = default(T);
+                for (var i = 0; i < const_ops.Count; i++)
                 {
                     const_value = combine(const_value, (T)((ConstantExpression)const_ops[i]).Value);
                 }
@@ -77,7 +77,7 @@ namespace Pchp.Core.Dynamic
             {
                 expr2 = expr_ops[0];
 
-                for (int i = 1; i < expr_ops.Count; i++)
+                for (var i = 1; i < expr_ops.Count; i++)
                 {
                     expr2 = Expression.Or(expr2, expr_ops[i], or_method);
                 }
@@ -96,7 +96,7 @@ namespace Pchp.Core.Dynamic
             return Expression.Or(expr1, expr2, or_method);
         }
 
-        static Expression CombineCosts(IList<Expression> ops) => BinaryOr<ConversionCost>(ops, CostOf.Or, Cache.Operators.Or_ConversionCost_ConversionCost);
+        private static Expression CombineCosts(IList<Expression> ops) => BinaryOr<ConversionCost>(ops, CostOf.Or, Cache.Operators.Or_ConversionCost_ConversionCost);
 
         /// <summary>
         /// Gets array of parameters indexes that have different type in provided methods.
@@ -104,13 +104,13 @@ namespace Pchp.Core.Dynamic
         /// </summary>
         /// <remarks>
         /// This optimizes costof() operation for method overloads which have usually same leading parameters.</remarks>
-        static BitArray DifferentArgumentTypeIndexes(MethodBase[] methods)
+        private static BitArray DifferentArgumentTypeIndexes(MethodBase[] methods)
         {
-            int maxlength = 0;
+            var maxlength = 0;
 
             // collect methods parameters
             var mps = new ParameterInfo[methods.Length][];
-            for (int i = 0; i < methods.Length; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 var ps = methods[i].GetParameters();
                 var skip = ImplicitParametersCount(ps);
@@ -128,12 +128,12 @@ namespace Pchp.Core.Dynamic
 
             var result = new BitArray(maxlength);
 
-            for (int i = 0; i < maxlength; i++)
+            for (var i = 0; i < maxlength; i++)
             {
                 // parameter {i}
                 Type pt = null;
 
-                for (int mi = 0; mi < mps.Length; mi++)
+                for (var mi = 0; mi < mps.Length; mi++)
                 {
                     var ps = mps[mi];
                     if (i < ps.Length)
@@ -177,7 +177,7 @@ namespace Pchp.Core.Dynamic
             /// Describes what is computed.
             /// </summary>
             [DebuggerDisplay("{VariableName,nq}")]
-            class TmpVarKey : IEquatable<TmpVarKey>
+            private class TmpVarKey : IEquatable<TmpVarKey>
             {
                 /// <summary>
                 /// Order in which values are initialized.
@@ -215,7 +215,7 @@ namespace Pchp.Core.Dynamic
             /// <summary>
             /// Bound expression to corresponding <see cref="TmpVarKey"/>.
             /// </summary>
-            class TmpVarValue
+            private class TmpVarValue
             {
                 /// <summary>
                 /// The expression to use. Can be constant or variable.
@@ -245,15 +245,15 @@ namespace Pchp.Core.Dynamic
             /// <summary>
             /// Block of code that initializes temporary variables created by subsequent calls to binding methods.
             /// </summary>
-            readonly protected List<Expression> _lazyInitBlock = new List<Expression>();
+            readonly protected List<Expression> _lazyInitBlock = [];
 
             /// <summary>
             /// Temporary variables created by binding operations.
             /// Each variable is bound to an argument index - the argument is provided or not.
             /// </summary>
-            readonly Dictionary<TmpVarKey, TmpVarValue> _tmpvars = new Dictionary<TmpVarKey, TmpVarValue>();
+            private readonly Dictionary<TmpVarKey, TmpVarValue> _tmpvars = new Dictionary<TmpVarKey, TmpVarValue>();
 
-            bool _created = false;
+            private bool _created = false;
 
             #endregion
 
@@ -366,7 +366,7 @@ namespace Pchp.Core.Dynamic
 
                 // create arg variables
                 var expr_argc = BindArgsCount();
-                int? argc_opt = (expr_argc is ConstantExpression) ? (int?)((ConstantExpression)expr_argc).Value : null;
+                var argc_opt = (expr_argc is ConstantExpression) ? (int?)((ConstantExpression)expr_argc).Value : null;
 
                 foreach (var cg in _tmpvars.Where(x => x.Value.TrueInitializer != null).GroupBy(x => x.Key.ArgIndex).OrderBy(x => x.Key))
                 {
@@ -445,12 +445,12 @@ namespace Pchp.Core.Dynamic
                 /// <summary>
                 /// Expression representing array of input arguments.
                 /// </summary>
-                readonly Expression _argsarray;
+                private readonly Expression _argsarray;
 
                 /// <summary>
                 /// Lazily initialized variable with arguments count.
                 /// </summary>
-                ParameterExpression _lazyArgc = null;
+                private ParameterExpression _lazyArgc = null;
 
                 public ArgsSpanBinder(Expression ctx, Expression argsarray)
                     : base(ctx)
@@ -609,17 +609,17 @@ namespace Pchp.Core.Dynamic
                 /// List of given call arguments.
                 /// May contain a runtime chain following an argument (argument of a value type implementing <see cref="IRuntimeChain"/>).
                 /// </summary>
-                readonly Expression[] _args;
+                private readonly Expression[] _args;
 
                 /// <summary>
                 /// Class context for visibility checks.
                 /// </summary>
-                readonly Type _classContext;
+                private readonly Type _classContext;
 
                 /// <summary>
                 /// Lazily initialized variable with arguments count.
                 /// </summary>
-                ConstantExpression _lazyArgc = null;
+                private ConstantExpression _lazyArgc = null;
 
                 public ArgsBinder(Expression ctx, Expression[] args, Type classContext)
                     : base(ctx)
@@ -632,7 +632,7 @@ namespace Pchp.Core.Dynamic
                 {
                     if (_lazyArgc == null)
                     {
-                        int count = 0;
+                        var count = 0;
                         foreach (var x in _args)
                         {
                             if (!BinderHelpers.IsRuntimeChain(x.Type))
@@ -648,13 +648,13 @@ namespace Pchp.Core.Dynamic
                     return _lazyArgc;
                 }
 
-                int MapToArgsIndex(int srcarg)
+                private int MapToArgsIndex(int srcarg)
                 {
                     var args = _args;
                     if (srcarg > 0 && srcarg < args.Length) // [0] is never IRuntimeChain
                     {
                         // skip RuntimeChain's
-                        for (int i = 1; i <= srcarg && i < args.Length; i++)
+                        for (var i = 1; i <= srcarg && i < args.Length; i++)
                         {
                             if (BinderHelpers.IsRuntimeChain(args[i].Type))
                             {
@@ -666,7 +666,7 @@ namespace Pchp.Core.Dynamic
                     return srcarg;
                 }
 
-                bool TryBindArgument(int srcarg, Type targetType, out Expression arg, out Expression expr, bool isClrSemantic)
+                private bool TryBindArgument(int srcarg, Type targetType, out Expression arg, out Expression expr, bool isClrSemantic)
                 {
                     var args = _args;
                     if (srcarg >= 0 && srcarg < args.Length)
@@ -799,7 +799,7 @@ namespace Pchp.Core.Dynamic
                     }
 
                     var values = new List<Expression>(count);
-                    int srcarg = fromarg;
+                    var srcarg = fromarg;
                     while (TryBindArgument(srcarg++, element_type, out var arg, out var expr, isClrSemantic: false))
                     {
                         values.Add(expr);
@@ -834,7 +834,7 @@ namespace Pchp.Core.Dynamic
         /// <param name="costofargs">Indexes of parameters which costof() have to be calculated.</param>
         /// <param name="minCost">Gets minimal compile-time cost of conversion.</param>
         /// <returns>Expression getting cost of conversion.</returns>
-        static Expression BindCostOf(MethodBase method, ArgumentsBinder args, BitArray costofargs, out ConversionCost minCost)
+        private static Expression BindCostOf(MethodBase method, ArgumentsBinder args, BitArray costofargs, out ConversionCost minCost)
         {
             if (method == null || args == null)
                 throw new ArgumentNullException();
@@ -860,13 +860,13 @@ namespace Pchp.Core.Dynamic
              */
 
             var expr_argc = args.BindArgsCount();
-            int? argc_opt = (expr_argc is ConstantExpression) ? (int?)((ConstantExpression)expr_argc).Value : null;
+            var argc_opt = (expr_argc is ConstantExpression) ? (int?)((ConstantExpression)expr_argc).Value : null;
 
             // parameters cost
             var block_cost = new List<Expression>();
             var expr_costs = new List<Expression>();
-            bool hasparams = false;
-            for (int im = 0; im < nmandatory + noptional; im++)
+            var hasparams = false;
+            for (var im = 0; im < nmandatory + noptional; im++)
             {
                 var p = ps[nimplicit + im];
                 if (noptional != 0 && p.Position == ps.Length - 1 && p.IsParamsParameter(out var element_type))
@@ -953,7 +953,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Helper struct containing result of method cost.
         /// </summary>
-        struct MethodCostInfo
+        private struct MethodCostInfo
         {
             /// <summary>
             /// Expression determining the cost of method call.
@@ -985,7 +985,7 @@ namespace Pchp.Core.Dynamic
         /// Helper comparer providing cheaper and shorter methods first.
         /// Handles case when two methods are candidates with the same cost (the first one gets called).
         /// </summary>
-        sealed class MethodCostInfoComparer : IComparer<MethodCostInfo>
+        private sealed class MethodCostInfoComparer : IComparer<MethodCostInfo>
         {
             int IComparer<MethodCostInfo>.Compare(MethodCostInfo x, MethodCostInfo y)
             {
@@ -1022,7 +1022,7 @@ namespace Pchp.Core.Dynamic
         /// <param name="isStaticCallSyntax">Whether the call is in form of a static method call (TYPE::METHOD()).</param>
         /// <param name="lateStaticType">Optional type used to statically invoke the method (late static type).</param>
         /// <returns>Expression representing overload call with resolution or <c>null</c> in case binding should be restarted with updated array of <paramref name="methods"/>.</returns>
-        static Expression BindOverloadCall(Type treturn, Expression target, ref MethodBase[] methods, Expression ctx, ArgumentsBinder args, bool isStaticCallSyntax, object lateStaticType = null)
+        private static Expression BindOverloadCall(Type treturn, Expression target, ref MethodBase[] methods, Expression ctx, ArgumentsBinder args, bool isStaticCallSyntax, object lateStaticType = null)
         {
             if (methods == null || args == null)
                 throw new ArgumentNullException();
@@ -1095,11 +1095,11 @@ namespace Pchp.Core.Dynamic
 
                     if (list.All(c => c.ResolvedCost.HasValue))
                     {
-                        for (int i = 0; i < list.Count; i++)
+                        for (var i = 0; i < list.Count; i++)
                         {
                             if (list[i].ResolvedCost.Value == minresolved)
                             {
-                                list = new List<MethodCostInfo>() { list[i] };
+                                list = [list[i]];
                                 break;
                             }
                         }
@@ -1109,7 +1109,7 @@ namespace Pchp.Core.Dynamic
                         // if minimal cost is greater than some resolved cost, we can reduce it
                         if (minresolved < ConversionCost.Error)
                         {
-                            for (int i = list.Count - 1; i >= 0; i--)
+                            for (var i = list.Count - 1; i >= 0; i--)
                             {
                                 if (list[i].MinimalCost > minresolved)
                                 {
@@ -1123,7 +1123,7 @@ namespace Pchp.Core.Dynamic
                 if (list.Count < methods.Length)
                 {
                     // restart binding with reduced list
-                    methods = list.Select(l => l.Method).ToArray();
+                    methods = [.. list.Select(l => l.Method)];
                     return null;
                 }
 
@@ -1135,8 +1135,8 @@ namespace Pchp.Core.Dynamic
                 // best = Min( cost1, .., costN )
                 var expr_best = Expression.Variable(typeof(ConversionCost), "best");
                 var min_cost_cost = typeof(CostOf).GetMethod("Min", typeof(ConversionCost), typeof(ConversionCost));
-                Expression minexpr = list[0].CostExpr;
-                for (int i = 1; i < list.Count; i++)
+                var minexpr = list[0].CostExpr;
+                for (var i = 1; i < list.Count; i++)
                 {
                     minexpr = Expression.Call(min_cost_cost, list[i].CostExpr, minexpr);
                 }
@@ -1148,7 +1148,7 @@ namespace Pchp.Core.Dynamic
                 list.Sort(new MethodCostInfoComparer());
 
                 // switch over method costs
-                for (int i = list.Count - 1; i >= 0; i--)
+                for (var i = list.Count - 1; i >= 0; i--)
                 {
                     // (best == costI) mI(...) : ...
 
@@ -1172,7 +1172,7 @@ namespace Pchp.Core.Dynamic
         /// In case the method has [return: CastToFalse],
         /// the return value -1 or null is converted to false.
         /// </summary>
-        static Expression BindCastToFalse(Expression expr, bool hasCastToFalse)
+        private static Expression BindCastToFalse(Expression expr, bool hasCastToFalse)
         {
             if (hasCastToFalse)
             {
@@ -1209,7 +1209,7 @@ namespace Pchp.Core.Dynamic
                     // value = x.GetValueOrDefault
 
                     test = Expression.Property(assign, "HasValue"); // nameof(Nullable<>.HasValue)
-                    value = Expression.Call(x, x.Type.GetMethod("GetValueOrDefault", Array.Empty<Type>()));
+                    value = Expression.Call(x, x.Type.GetMethod("GetValueOrDefault", []));
                 }
                 else
                 {
@@ -1226,7 +1226,7 @@ namespace Pchp.Core.Dynamic
                 //
                 return Expression.Block(
                     expr.Type,
-                    new[] { x },
+                    [x],
                     new[] { expr });
             }
             //else if (expr.Type.IsNullable_T(out var t)) // Nullable -> Value | False
@@ -1254,7 +1254,7 @@ namespace Pchp.Core.Dynamic
             return expr;
         }
 
-        static bool DoCastToFalse(MethodBase m, Type returntype)
+        private static bool DoCastToFalse(MethodBase m, Type returntype)
         {
             return returntype != typeof(void) && m is MethodInfo && ((MethodInfo)m).ReturnTypeCustomAttributes.IsDefined(typeof(CastToFalse), false);
         }

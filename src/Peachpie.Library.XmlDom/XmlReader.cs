@@ -141,7 +141,7 @@ namespace Peachpie.Library.XmlDom
             {
                 try
                 {
-                    XmlReader old = _reader;
+                    var old = _reader;
                     _reader = null;
                     old.Close();
                 }
@@ -254,7 +254,7 @@ namespace Peachpie.Library.XmlDom
 
             moveToElement();
             moveToFirstAttribute();
-            int j = 0;
+            var j = 0;
             while (j < index)
             {
                 _reader.MoveToNextAttribute();
@@ -513,7 +513,7 @@ namespace Peachpie.Library.XmlDom
         /// As a workaround, we simply load Uri.ToString() into a new Uri (so the resulting LocalPath is correct).
         /// Result: Z:\Phalanger\Testing\Tests\Xml\xmlReader\dtdexample.dtd
         /// </summary>
-        class FileUriResolver : XmlUrlResolver
+        private class FileUriResolver : XmlUrlResolver
         {
             public override bool SupportsType(Uri absoluteUri, Type type)
             {

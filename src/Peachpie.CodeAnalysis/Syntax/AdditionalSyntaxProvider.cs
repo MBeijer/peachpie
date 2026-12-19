@@ -23,14 +23,14 @@ namespace Peachpie.CodeAnalysis.Syntax
     /// </summary>
     sealed class AdditionalSyntaxProvider : ITokenProvider<TValue, TSpan>, IDisposable
     {
-        readonly PhpTokenProvider _provider;
-        readonly NodesFactory _nodes;
+        private readonly PhpTokenProvider _provider;
+        private readonly NodesFactory     _nodes;
 
         /// <summary>
         /// Factory for <see cref="TypeRef"/>, translates given qualified name using current naming context.
         /// Arguments: (<see cref="QualifiedNameRef"/> typeName, <see cref="bool"/> allowPrimitiveTypeNames).
         /// </summary>
-        readonly Func<QualifiedNameRef, bool, TypeRef> _typeRefFactory;
+        private readonly Func<QualifiedNameRef, bool, TypeRef> _typeRefFactory;
 
         public AdditionalSyntaxProvider(PhpTokenProvider provider, NodesFactory nodes, Func<QualifiedNameRef, bool, TypeRef> typeRefFactory)
         {
@@ -76,7 +76,7 @@ namespace Peachpie.CodeAnalysis.Syntax
 
         #endregion
 
-        bool TryMatchSyntaxExtension(Tokens t)
+        private bool TryMatchSyntaxExtension(Tokens t)
         {
             /* 
              * NOTE:
@@ -97,7 +97,7 @@ namespace Peachpie.CodeAnalysis.Syntax
                 if (_lastToken == Tokens.T_STRING)
                 {
                     // try match "<GenericTypes>" : List<TypeRef>
-                    int p = 0;
+                    var p = 0;
                     if (MatchGenericTypes(ref p, out var types))
                     {
                         var next = NextToken(ref p);
@@ -188,8 +188,9 @@ namespace Peachpie.CodeAnalysis.Syntax
             return false;
         }
 
-        bool _followsNewKeyword = false;
-        Tokens _lastToken = default; // last processed token so we don't lookup if not necessary
+        private bool   _followsNewKeyword = false;
+
+        private Tokens _lastToken         = default; // last processed token so we don't lookup if not necessary
         //List<SourceCustomAttribute> _consumedCustomAttrs;
 
         //bool IsAtDeclarationKeyword(int idx)
@@ -429,13 +430,13 @@ namespace Peachpie.CodeAnalysis.Syntax
         /// Matches token at position and advances the position to next token.
         /// If token does not match, function return <c>false</c> and position is not advanced.
         /// </summary>
-        bool MatchToken(ref int idx, Tokens t) => MatchToken(ref idx, t, out var _);
+        private bool MatchToken(ref int idx, Tokens t) => MatchToken(ref idx, t, out var _);
 
         /// <summary>
         /// Matches token at position and advances the position to next token.
         /// If token does not match, function return <c>false</c> and position is not advanced.
         /// </summary>
-        bool MatchToken(ref int idx, Tokens t, out TokenSnapshot token)
+        private bool MatchToken(ref int idx, Tokens t, out TokenSnapshot token)
         {
             var oldidx = idx;
 
@@ -451,7 +452,7 @@ namespace Peachpie.CodeAnalysis.Syntax
             return false;
         }
 
-        TokenSnapshot NextToken(ref int idx)
+        private TokenSnapshot NextToken(ref int idx)
         {
             TokenSnapshot token;
 
@@ -464,7 +465,7 @@ namespace Peachpie.CodeAnalysis.Syntax
             return token;
         }
 
-        bool MatchQualifiedName(ref int idx, out QualifiedNameRef qname)
+        private bool MatchQualifiedName(ref int idx, out QualifiedNameRef qname)
         {
             // just an ugly loop that matches "QualifiedName" syntax as far as it can
 
@@ -474,9 +475,9 @@ namespace Peachpie.CodeAnalysis.Syntax
             qname = default;
             Name name = default;
             List<Name> names = null;
-            bool fullyQualified = false;
+            var fullyQualified = false;
 
-            int idx2 = idx;
+            var idx2 = idx;
             var span = Span.Invalid;
 
             for (; ; )
@@ -529,7 +530,7 @@ namespace Peachpie.CodeAnalysis.Syntax
         /// <summary>
         /// Matches "&lt;T1,T2&gt;".
         /// </summary>
-        bool MatchGenericTypes(ref int idx, out List<TypeRef> types)
+        private bool MatchGenericTypes(ref int idx, out List<TypeRef> types)
         {
             types = null;
 

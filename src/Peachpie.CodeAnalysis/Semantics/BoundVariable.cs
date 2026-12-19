@@ -97,8 +97,8 @@ namespace Pchp.CodeAnalysis.Semantics
 
         public override string Name => null;
 
-        public BoundExpression NameExpression => _nameExpr;
-        readonly BoundExpression _nameExpr;
+        public           BoundExpression NameExpression => _nameExpr;
+        private readonly BoundExpression _nameExpr;
 
         public BoundIndirectLocal(BoundExpression nameExpr)
             : base(VariableKind.LocalVariable)
@@ -157,7 +157,7 @@ namespace Pchp.CodeAnalysis.Semantics
     /// </summary>
     public partial class BoundThisParameter : BoundVariable
     {
-        readonly SourceRoutineSymbol _routine;
+        private readonly SourceRoutineSymbol _routine;
 
         internal BoundThisParameter(SourceRoutineSymbol routine)
             : base(VariableKind.ThisParameter)

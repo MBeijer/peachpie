@@ -176,33 +176,35 @@ namespace Pchp.Library
 
             #region ObjectWriter
 
-            sealed class ObjectWriter : PhpVariableVisitor
+            private sealed class ObjectWriter : PhpVariableVisitor
             {
                 /// <summary>
                 /// Object ID counter used by the <B>r</B> and <B>R</B> tokens.
                 /// </summary>
-                int _seq;
+                private int _seq;
 
                 /// <summary>
                 /// Maintains a sequence number for every <see cref="object"/> and <see cref="PhpAlias"/> that have already been serialized.
                 /// </summary>
-                Dictionary<object, int> serializedRefs { get { return _serializedRefs ?? (_serializedRefs = new Dictionary<object, int>()); } }
-                Dictionary<object, int> _serializedRefs;
+                private Dictionary<object, int> serializedRefs { get { return _serializedRefs ?? (_serializedRefs = new Dictionary<object, int>()); } }
 
-                Encoding Encoding => _ctx.StringEncoding;
+                private Dictionary<object, int> _serializedRefs;
+
+                private Encoding Encoding => _ctx.StringEncoding;
 
                 /// <summary>
                 /// Result data.
                 /// </summary>
-                readonly PhpString.Blob _result = new PhpString.Blob();
+                private readonly PhpString.Blob _result = new PhpString.Blob();
 
-                readonly Context _ctx;
-                readonly RuntimeTypeHandle _caller;
+                private readonly Context           _ctx;
+                private readonly RuntimeTypeHandle _caller;
 
-                void Write(char ch) => Write(ch.ToString());
-                void Write(string str) => _result.Add(str);
-                void Write(byte[] bytes) => _result.Add(bytes);
-                void Write(PhpString str)
+                private void Write(char ch)      => Write(ch.ToString());
+                private void Write(string str)   => _result.Add(str);
+                private void Write(byte[] bytes) => _result.Add(bytes);
+
+                private void Write(PhpString str)
                 {
                     if (!str.IsEmpty)
                     {
@@ -257,7 +259,7 @@ namespace Pchp.Library
                     Write(Tokens.Semicolon);
                 }
 
-                void Accept(byte[] bytes)
+                private void Accept(byte[] bytes)
                 {
                     Write(Tokens.String);
                     Write(Tokens.Colon);
@@ -385,7 +387,7 @@ namespace Pchp.Library
                     }
                 }
 
-                void SerializeObject(object obj)
+                private void SerializeObject(object obj)
                 {
                     Debug.Assert(obj != null);
 
@@ -510,7 +512,7 @@ namespace Pchp.Library
                     Write(Tokens.BraceClose);
                 }
 
-                IEnumerable<KeyValuePair<string, PhpValue>> EnumerateSerializableProperties(object obj, PhpTypeInfo tinfo, PhpArray properties)
+                private IEnumerable<KeyValuePair<string, PhpValue>> EnumerateSerializableProperties(object obj, PhpTypeInfo tinfo, PhpArray properties)
                 {
                     Debug.Assert(obj != null);
                     Debug.Assert(tinfo != null);
@@ -522,9 +524,9 @@ namespace Pchp.Library
                     while (enumerator.MoveNext())
                     {
                         FieldAttributes visibility;
-                        string name = enumerator.CurrentValue.ToStringOrThrow(_ctx);
+                        var name = enumerator.CurrentValue.ToStringOrThrow(_ctx);
                         string declaring_type_name;
-                        string property_name = Serialization.ParseSerializedPropertyName(name, out declaring_type_name, out visibility);
+                        var property_name = Serialization.ParseSerializedPropertyName(name, out declaring_type_name, out visibility);
 
                         PhpTypeInfo declarer;   // for visibility check
                         if (declaring_type_name == null)
@@ -587,7 +589,7 @@ namespace Pchp.Library
                     }
                 }
 
-                void AcceptObjectProperties(IEnumerable<KeyValuePair<string, PhpValue>> properties)
+                private void AcceptObjectProperties(IEnumerable<KeyValuePair<string, PhpValue>> properties)
                 {
                     foreach (var pair in properties)
                     {
@@ -604,17 +606,17 @@ namespace Pchp.Library
 
             internal sealed class ObjectReader
             {
-                readonly Context _ctx;
-                readonly Encoding _encoding;
-                readonly Stream _stream;
-                readonly RuntimeTypeHandle _caller;
+                private readonly Context           _ctx;
+                private readonly Encoding          _encoding;
+                private readonly Stream            _stream;
+                private readonly RuntimeTypeHandle _caller;
 
                 /// <summary>
                 /// Deserialized objects map.
                 /// </summary>
-                Dictionary<int, PhpAlias> _lazyObjects;
+                private Dictionary<int, PhpAlias> _lazyObjects;
 
-                PhpAlias/*!*/AddSeq()
+                private PhpAlias/*!*/AddSeq()
                 {
                     _lazyObjects ??= new Dictionary<int, PhpAlias>();
 
@@ -688,9 +690,9 @@ namespace Pchp.Library
                 /// </summary>
                 /// <param name="ch">The byte value.</param>
                 /// <returns>Digit value or <c>-1</c> if <paramref name="ch"/> is not a digit.</returns>
-                static int Digit(char ch)
+                private static int Digit(char ch)
                 {
-                    int num = unchecked((int)ch - (int)'0');
+                    var num = unchecked((int)ch - (int)'0');
                     return (num >= 0 && num <= 9) ? num : -1;
                 }
 
@@ -698,7 +700,7 @@ namespace Pchp.Library
                 /// Temporarily used <see cref="StringBuilder"/>. Remember it to save GC.
                 /// This method always returns the same instance of <see cref="StringBuilder"/>, it will always reset its <see cref="StringBuilder.Length"/> to <c>0</c>.
                 /// </summary>
-                StringBuilder/*!*/GetTemporaryStringBuilder(int initialCapacity)
+                private StringBuilder/*!*/GetTemporaryStringBuilder(int initialCapacity)
                 {
                     var tmp = _tmpStringBuilder;
 
@@ -713,7 +715,8 @@ namespace Pchp.Library
 
                     return tmp;
                 }
-                StringBuilder _tmpStringBuilder;
+
+                private StringBuilder _tmpStringBuilder;
 
                 #endregion
 
@@ -724,7 +727,7 @@ namespace Pchp.Library
                 /// </summary>
                 /// <returns>The old (consumed) look ahead character.</returns>
                 /// <remarks>The consumed value is 8-bit, always in range 0x00 - 0xff.</remarks>
-                char Consume()
+                private char Consume()
                 {
                     var b = _stream.ReadByte();
                     if (b == -1)
@@ -740,7 +743,7 @@ namespace Pchp.Library
                 /// </summary>
                 /// <param name="expected">The character that should be consumed.</param>
                 /// <remarks>If <paramref name="expected"/> does not match current look ahead character, <see cref="ThrowUnexpected"/> is called.</remarks>
-                void Consume(char expected)
+                private void Consume(char expected)
                 {
                     var ch = Consume();
                     if (ch != expected)
@@ -755,7 +758,7 @@ namespace Pchp.Library
                 /// Reads a signed 64-bit integer number from the <see cref="_stream"/>.
                 /// </summary>
                 /// <returns>The integer.</returns>
-                long ReadInteger()
+                private long ReadInteger()
                 {
                     // pattern:
                     // [+-]?[0-9]+
@@ -782,7 +785,7 @@ namespace Pchp.Library
 
                     // [0-9]+
 
-                    int digit = Digit(ch);
+                    var digit = Digit(ch);
                     if (digit == -1)
                     {
                         ThrowUnexpected();
@@ -807,10 +810,10 @@ namespace Pchp.Library
                 /// Reads serialized string data in form <c>{length}:"{bytes}"</c>
                 /// </summary>
                 /// <returns></returns>
-                PhpValue ReadString()
+                private PhpValue ReadString()
                 {
                     // <length>
-                    int length = (unchecked((int)ReadInteger()));
+                    var length = (unchecked((int)ReadInteger()));
                     if (length < 0) ThrowInvalidLength();
 
                     if (length != 0)
@@ -864,7 +867,7 @@ namespace Pchp.Library
                 /// </summary>
                 public PhpValue Deserialize() => Parse();
 
-                PhpValue Parse()
+                private PhpValue Parse()
                 {
                     switch (Consume())
                     {
@@ -885,7 +888,7 @@ namespace Pchp.Library
                     }
                 }
 
-                void ParseNull()
+                private void ParseNull()
                 {
                     Consume(Tokens.Semicolon);
                 }
@@ -893,9 +896,9 @@ namespace Pchp.Library
                 /// <summary>
                 /// Parses the <B>b</B> token.
                 /// </summary>
-                bool ParseBoolean()
+                private bool ParseBoolean()
                 {
-                    bool value = false;
+                    var value = false;
 
                     Consume(Tokens.Colon);
                     switch (Consume())
@@ -913,10 +916,10 @@ namespace Pchp.Library
                 /// <summary>
                 /// Parses the <B>i</B> token.
                 /// </summary>
-                long ParseInteger()
+                private long ParseInteger()
                 {
                     Consume(Tokens.Colon);
-                    long i = ReadInteger();
+                    var i = ReadInteger();
                     Consume(Tokens.Semicolon);
 
                     //
@@ -926,7 +929,7 @@ namespace Pchp.Library
                 /// <summary>
                 /// Parses the <B>d</B> token.
                 /// </summary>
-                double ParseDouble()
+                private double ParseDouble()
                 {
                     Consume(Tokens.Colon);
 
@@ -946,7 +949,7 @@ namespace Pchp.Library
                     }
 
                     // mantissa + / -
-                    int sign = 1;
+                    var sign = 1;
                     if (ch == '+') ch = Consume();
                     else if (ch == '-')
                     {
@@ -985,7 +988,7 @@ namespace Pchp.Library
                     return result;
                 }
 
-                PhpValue ParseString()
+                private PhpValue ParseString()
                 {
                     // :
                     Consume(Tokens.Colon);
@@ -999,12 +1002,12 @@ namespace Pchp.Library
                     return str;
                 }
 
-                PhpArray ParseArray()
+                private PhpArray ParseArray()
                 {
                     var seq = AddSeq();
 
                     Consume(Tokens.Colon);
-                    int length = unchecked((int)ReadInteger());
+                    var length = unchecked((int)ReadInteger());
                     if (length < 0) ThrowInvalidLength();
 
                     var arr = new PhpArray(length);
@@ -1039,7 +1042,7 @@ namespace Pchp.Library
                 /// Parses the <B>O</B> and <B>C</B> tokens.
                 /// </summary>
                 /// <param name="serializable">If <B>true</B>, the last token eaten was <B>C</B>, otherwise <B>O</B>.</param>
-                object ParseObject(bool serializable)
+                private object ParseObject(bool serializable)
                 {
                     Debug.Assert(_ctx != null);
 
@@ -1047,7 +1050,7 @@ namespace Pchp.Library
 
                     // :{length}:"{classname}":
                     Consume(Tokens.Colon);  // :
-                    string class_name = ReadString().AsString();   // <length>:"classname"
+                    var class_name = ReadString().AsString();   // <length>:"classname"
                     var tinfo = _ctx?.GetDeclaredType(class_name, true);
 
                     // :{count}:
@@ -1158,7 +1161,7 @@ namespace Pchp.Library
                     return obj;
                 }
 
-                PhpAlias ParseObjectRef()
+                private PhpAlias ParseObjectRef()
                 {
                     var seq = AddSeq();
 

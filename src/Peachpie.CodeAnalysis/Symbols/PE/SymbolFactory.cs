@@ -97,7 +97,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            NamedTypeSymbol genericType = (NamedTypeSymbol)genericTypeDef;
+            var genericType = (NamedTypeSymbol)genericTypeDef;
 
             //// See if it is or its enclosing type is a non-interface closed over NoPia local types. 
             //ImmutableArray<AssemblySymbol> linkedAssemblies = moduleSymbol.ContainingAssembly.GetLinkedReferencedAssemblies();
@@ -138,7 +138,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             // Collect generic parameters for the type and its containers in the order
             // that matches passed in arguments, i.e. sorted by the nesting.
-            ImmutableArray<TypeParameterSymbol> typeParameters = genericType.GetAllTypeParameters();
+            var typeParameters = genericType.GetAllTypeParameters();
             Debug.Assert(typeParameters.Length > 0);
 
             if (typeParameters.Length != arguments.Length)
@@ -146,9 +146,9 @@ namespace Pchp.CodeAnalysis.Symbols
                 return new UnsupportedMetadataTypeSymbol();
             }
 
-            TypeMap substitution = new TypeMap(typeParameters, arguments.SelectAsArray(arg => new TypeWithModifiers(arg.Key, CSharpCustomModifier.Convert(arg.Value))));
+            var substitution = new TypeMap(typeParameters, arguments.SelectAsArray(arg => new TypeWithModifiers(arg.Key, CSharpCustomModifier.Convert(arg.Value))));
 
-            NamedTypeSymbol constructedType = substitution.SubstituteNamedType(genericType);
+            var constructedType = substitution.SubstituteNamedType(genericType);
 
             //if (noPiaIllegalGenericInstantiation)
             //{

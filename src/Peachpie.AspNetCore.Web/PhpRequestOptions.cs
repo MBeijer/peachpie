@@ -40,8 +40,8 @@ namespace Microsoft.AspNetCore.Builder
             Encoding encoding = null,
             string scriptAssemblyName = null)
         {
-            if (encoding != null) this.StringEncoding = encoding;
-            if (scriptAssemblyName != null) this.ScriptAssembliesName = new[] { scriptAssemblyName };
+            if (encoding != null) this.StringEncoding                 = encoding;
+            if (scriptAssemblyName != null) this.ScriptAssembliesName = [scriptAssemblyName];
         }
     }
 }

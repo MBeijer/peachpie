@@ -106,23 +106,24 @@ namespace Peachpie.Library.Graphics
             }
 
             #region signatures
-            static readonly byte[] sig_gif = { (byte)'G', (byte)'I', (byte)'F' };
-            static readonly byte[] sig_psd = { (byte)'8', (byte)'B', (byte)'P', (byte)'S' };
-            static readonly byte[] sig_bmp = { (byte)'B', (byte)'M' };
-            static readonly byte[] sig_swf = { (byte)'F', (byte)'W', (byte)'S' };
-            static readonly byte[] sig_swc = { (byte)'C', (byte)'W', (byte)'S' };
-            static readonly byte[] sig_jpg = { 0xff, 0xd8, 0xff };
-            static readonly byte[] sig_png = { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a };
-            static readonly byte[] sig_tif_ii = { (byte)'I', (byte)'I', 0x2A, 0x00 };
-            static readonly byte[] sig_tif_mm = { (byte)'M', (byte)'M', 0x00, 0x2A };
-            static readonly byte[] sig_jpc = { 0xff, 0x4f, 0xff };
-            static readonly byte[] sig_jp2 = { 0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a };
-            static readonly byte[] sig_iff = { (byte)'F', (byte)'O', (byte)'R', (byte)'M' };
-            static readonly byte[] sig_ico = { (byte)0x00, (byte)0x00, (byte)0x01, 0x00 };
 
-            static ImageType handle_gif(Stream/*!*/stream, ref ImageInfo info)
+            private static readonly byte[] sig_gif    = [(byte)'G', (byte)'I', (byte)'F'];
+            private static readonly byte[] sig_psd    = [(byte)'8', (byte)'B', (byte)'P', (byte)'S'];
+            private static readonly byte[] sig_bmp    = [(byte)'B', (byte)'M'];
+            private static readonly byte[] sig_swf    = [(byte)'F', (byte)'W', (byte)'S'];
+            private static readonly byte[] sig_swc    = [(byte)'C', (byte)'W', (byte)'S'];
+            private static readonly byte[] sig_jpg    = [0xff, 0xd8, 0xff];
+            private static readonly byte[] sig_png    = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+            private static readonly byte[] sig_tif_ii = [(byte)'I', (byte)'I', 0x2A, 0x00];
+            private static readonly byte[] sig_tif_mm = [(byte)'M', (byte)'M', 0x00, 0x2A];
+            private static readonly byte[] sig_jpc    = [0xff, 0x4f, 0xff];
+            private static readonly byte[] sig_jp2    = [0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a];
+            private static readonly byte[] sig_iff    = [(byte)'F', (byte)'O', (byte)'R', (byte)'M'];
+            private static readonly byte[] sig_ico    = [(byte)0x00, (byte)0x00, (byte)0x01, 0x00];
+
+            private static ImageType handle_gif(Stream/*!*/stream, ref ImageInfo info)
             {
-                byte[] dim = new byte[5];
+                var dim = new byte[5];
 
                 stream.Seek(3, SeekOrigin.Current);
                 if (stream.Read(dim, 0, dim.Length) != dim.Length)
@@ -136,9 +137,9 @@ namespace Peachpie.Library.Graphics
                 return ImageType.GIF;
             }
 
-            static ImageType handle_psd(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_psd(Stream/*!*/stream, ref ImageInfo info)
             {
-                byte[] dim = new byte[8];
+                var dim = new byte[8];
 
                 stream.Seek(11, SeekOrigin.Current);
                 if (stream.Read(dim, 0, dim.Length) != dim.Length)
@@ -150,15 +151,15 @@ namespace Peachpie.Library.Graphics
                 return ImageType.PSD;
             }
 
-            static ImageType handle_bmp(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_bmp(Stream/*!*/stream, ref ImageInfo info)
             {
-                byte[] dim = new byte[16];
+                var dim = new byte[16];
 
                 stream.Seek(11, SeekOrigin.Current);
                 if (stream.Read(dim, 0, dim.Length) != dim.Length)
                     return ImageType.Unknown;
 
-                uint size = (((uint)dim[3]) << 24) + (((uint)dim[2]) << 16) + (((uint)dim[1]) << 8) + ((uint)dim[0]);
+                var size = (((uint)dim[3]) << 24) + (((uint)dim[2]) << 16) + (((uint)dim[1]) << 8) + ((uint)dim[0]);
                 if (size == 12)
                 {
                     info.width = (((uint)dim[5]) << 8) + ((uint)dim[4]);
@@ -179,9 +180,9 @@ namespace Peachpie.Library.Graphics
                 return ImageType.BMP;
             }
 
-            static ImageType handle_png(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_png(Stream/*!*/stream, ref ImageInfo info)
             {
-                byte[] dim = new byte[9];
+                var dim = new byte[9];
 
                 stream.Seek(8, SeekOrigin.Current);
                 if (stream.Read(dim, 0, dim.Length) != dim.Length)
@@ -196,7 +197,7 @@ namespace Peachpie.Library.Graphics
 
             // The first WebP chunk contains either the canvas or a frame header.
             // Read just the fixed fields, regardless of the advertised payload size.
-            static ImageType handle_webp(Stream stream, uint riffSize, ref ImageInfo info)
+            private static ImageType handle_webp(Stream stream, uint riffSize, ref ImageInfo info)
             {
                 using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
                 var chunk = reader.ReadUInt32();
@@ -235,16 +236,16 @@ namespace Peachpie.Library.Graphics
                 uint ReadUInt24() => reader.ReadUInt16() | ((uint)reader.ReadByte() << 16);
             }
 
-            static ImageType handle_jpg(Stream/*!*/stream, ref ImageInfo info, bool exif)
+            private static ImageType handle_jpg(Stream/*!*/stream, ref ImageInfo info, bool exif)
             {
                 GetExif(stream, ref info, exif);
 
                 return ImageType.JPEG;
             }
 
-            static ImageType handle_jpc(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_jpc(Stream/*!*/stream, ref ImageInfo info)
             {
-                int first_marker_id = stream.ReadByte();
+                var first_marker_id = stream.ReadByte();
 
                 if (first_marker_id != 0x51) /* Image and tile size */
                 {
@@ -253,36 +254,27 @@ namespace Peachpie.Library.Graphics
 
                 stream.Seek(4, SeekOrigin.Current);
 
-                byte[] buffer = new byte[4];
-
-                // Width
-                stream.Read(buffer, 0, 4);
-                buffer = ReversedBytes(buffer, 0, 4, BitConverter.IsLittleEndian);
-                info.width = (uint)BitConverter.ToInt32(buffer, 0);
-
-                // Height
-                stream.Read(buffer, 0, 4);
-                buffer = ReversedBytes(buffer, 0, 4, BitConverter.IsLittleEndian);
-                info.height = (uint)BitConverter.ToInt32(buffer, 0);
+                Span<byte> dimensions = stackalloc byte[8];
+                stream.ReadExactly(dimensions);
+                info.width = BinaryPrimitives.ReadUInt32BigEndian(dimensions);
+                info.height = BinaryPrimitives.ReadUInt32BigEndian(dimensions[4..]);
 
                 stream.Seek(24, SeekOrigin.Current);
 
-                // Channels
-                buffer = new byte[2];
-                stream.Read(buffer, 0, 2);
-                buffer = ReversedBytes(buffer, 0, 2, BitConverter.IsLittleEndian);
-                int channels = BitConverter.ToInt16(buffer, 0);
+                Span<byte> count = stackalloc byte[2];
+                stream.ReadExactly(count);
+                int channels = BinaryPrimitives.ReadUInt16BigEndian(count);
 
-                if (channels < 0 || channels > 256)
+                if (channels > 256)
                     return ImageType.Unknown;
 
                 info.channels = (uint)channels;
 
                 // Bit depth
-                int highest_bit_depth = 0;
-                for (int i = 0; i < channels; i++)
+                var highest_bit_depth = 0;
+                for (var i = 0; i < channels; i++)
                 {
-                    int bit_depth = stream.ReadByte();
+                    var bit_depth = stream.ReadByte();
                     bit_depth++;
                     if (bit_depth > highest_bit_depth)
                     {
@@ -298,11 +290,11 @@ namespace Peachpie.Library.Graphics
                 return ImageType.JPC;
             }
 
-            static ImageType handle_jp2(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_jp2(Stream/*!*/stream, ref ImageInfo info)
             {
-                byte[] jp2c_box_id = { 0x63, 0x32, 0x70, 0x6a }; // 106 112 50 99
+                byte[] jp2c_box_id = [0x63, 0x32, 0x70, 0x6a]; // 106 112 50 99
 
-                byte[] buffer = new byte[4];
+                var buffer = new byte[4];
 
                 int box_length;
                 int box_type;
@@ -362,14 +354,14 @@ namespace Peachpie.Library.Graphics
                 return ImageType.Unknown;
             }
 
-            static ImageType handle_ico(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_ico(Stream/*!*/stream, ref ImageInfo info)
             {
-                byte[] dim = new byte[16];
+                var dim = new byte[16];
 
                 if (stream.Read(dim, 0, 2) != 2)
                     return ImageType.Unknown;
 
-                uint num_icons = (((uint)dim[1]) << 8) + ((uint)dim[0]);
+                var num_icons = (((uint)dim[1]) << 8) + ((uint)dim[0]);
 
                 if (num_icons < 1 || num_icons > 255)
                     return ImageType.Unknown;
@@ -409,12 +401,12 @@ namespace Peachpie.Library.Graphics
                 if (!reverse && offset == 0 && count == array.Length)
                     return array;
 
-                byte[] result = new byte[count];
+                var result = new byte[count];
 
                 if (reverse)
                 {
-                    int i = 0;
-                    int j = offset + count - 1;
+                    var i = 0;
+                    var j = offset + count - 1;
                     for (; i < count; i++, j--)
                         result[i] = array[j];
                 }
@@ -446,30 +438,30 @@ namespace Peachpie.Library.Graphics
                 TAG_FMT_DOUBLE = 12
             }
 
-            static ImageType handle_tiff(Stream/*!*/stream, ref ImageInfo info, bool IsLittleEndian)
+            private static ImageType handle_tiff(Stream/*!*/stream, ref ImageInfo info, bool IsLittleEndian)
             {
-                bool reverseBytes = IsLittleEndian ^ BitConverter.IsLittleEndian;
+                var reverseBytes = IsLittleEndian ^ BitConverter.IsLittleEndian;
 
-                byte[] a = new byte[4];
+                var a = new byte[4];
                 if (stream.Read(a, 0, 4) != 4)
                     return ImageType.Unknown;
 
                 a = ReversedBytes(a, 0, 4, reverseBytes);
 
-                int ifd_addr = BitConverter.ToInt32(a, 0);
+                var ifd_addr = BitConverter.ToInt32(a, 0);
 
                 stream.Seek(ifd_addr - 8, SeekOrigin.Current);
 
-                byte[] ifd_data = new byte[2];
+                var ifd_data = new byte[2];
                 if (stream.Read(ifd_data, 0, 2) != 2)
                     return ImageType.Unknown;
 
                 ifd_data = ReversedBytes(ifd_data, 0, 2, reverseBytes);
 
-                short num_entries = BitConverter.ToInt16(ifd_data, 0);
+                var num_entries = BitConverter.ToInt16(ifd_data, 0);
 
-                int dir_size = 2/*num dir entries*/ + 12/*length of entry*/* num_entries + 4/* offset to next ifd (points to thumbnail or NULL)*/;
-                int ifd_size = dir_size;
+                var dir_size = 2/*num dir entries*/ + 12/*length of entry*/* num_entries + 4/* offset to next ifd (points to thumbnail or NULL)*/;
+                var ifd_size = dir_size;
 
                 ifd_data = new byte[ifd_size];
 
@@ -478,11 +470,11 @@ namespace Peachpie.Library.Graphics
 
                 //int offset;
                 int entry_value;
-                byte[] buffer = new byte[2];
+                var buffer = new byte[2];
 
-                for (int i = 0; i < num_entries; i++)
+                for (var i = 0; i < num_entries; i++)
                 {
-                    int dir_entry = 2 + i * 12;
+                    var dir_entry = 2 + i * 12;
 
                     buffer[0] = ifd_data[dir_entry + 0];
                     buffer[1] = ifd_data[dir_entry + 1];
@@ -492,14 +484,14 @@ namespace Peachpie.Library.Graphics
 
                     buffer = ReversedBytes(buffer, 0, 2, reverseBytes);
 
-                    ushort entry_tag = (ushort)BitConverter.ToInt16(buffer, 0);
+                    var entry_tag = (ushort)BitConverter.ToInt16(buffer, 0);
 
                     buffer[0] = ifd_data[dir_entry + 2];
                     buffer[1] = ifd_data[dir_entry + 3];
 
                     buffer = ReversedBytes(buffer, 0, 2, reverseBytes);
 
-                    short entry_type = BitConverter.ToInt16(buffer, 0);
+                    var entry_type = BitConverter.ToInt16(buffer, 0);
 
                     switch (entry_type)
                     {
@@ -568,31 +560,31 @@ namespace Peachpie.Library.Graphics
                     return ImageType.TIFF_MM;
             }
 
-            static ImageType handle_iff(Stream/*!*/stream, ref ImageInfo info)
+            private static ImageType handle_iff(Stream/*!*/stream, ref ImageInfo info)
             {
-                bool reversed = BitConverter.IsLittleEndian;
+                var reversed = BitConverter.IsLittleEndian;
 
-                byte[] a = new byte[10];
+                var a = new byte[10];
                 if (stream.Read(a, 0, 8) != 8) return ImageType.Unknown;
 
-                if (!Equals(a, 4, new byte[] { (byte)'I', (byte)'L', (byte)'B', (byte)'M' }, 4) &&
-                    !Equals(a, 4, new byte[] { (byte)'P', (byte)'B', (byte)'M', (byte)' ' }, 4))
+                if (!Equals(a, 4, [(byte)'I', (byte)'L', (byte)'B', (byte)'M'], 4) &&
+                    !Equals(a, 4, [(byte)'P', (byte)'B', (byte)'M', (byte)' '], 4))
                     return ImageType.Unknown;
 
                 /* loop chunks to find BMHD chunk */
                 for (; ; )
                 {
                     if (stream.Read(a, 0, 8) != 8) return ImageType.Unknown;
-                    int chunkId = BitConverter.ToInt32(ReversedBytes(a, 0, 4, reversed), 0);
-                    int size = BitConverter.ToInt32(ReversedBytes(a, 4, 4, reversed), 0);
+                    var chunkId = BitConverter.ToInt32(ReversedBytes(a, 0, 4, reversed), 0);
+                    var size = BitConverter.ToInt32(ReversedBytes(a, 4, 4, reversed), 0);
                     if (size < 0) return ImageType.Unknown;
                     if ((size & 1) == 1) size++;
                     if (chunkId == 0x424d4844)
                     { /* BMHD chunk */
                         if (size < 9 || stream.Read(a, 0, 9) != 9) return ImageType.Unknown;
-                        short width = BitConverter.ToInt16(ReversedBytes(a, 0, 2, reversed), 0);
-                        short height = BitConverter.ToInt16(ReversedBytes(a, 2, 2, reversed), 0);
-                        byte bits = (byte)(a[8] & 0xff);
+                        var width = BitConverter.ToInt16(ReversedBytes(a, 0, 2, reversed), 0);
+                        var height = BitConverter.ToInt16(ReversedBytes(a, 2, 2, reversed), 0);
+                        var bits = (byte)(a[8] & 0xff);
                         if (width > 0 && height > 0 && bits > 0 && bits < 33)
                         {
                             info.width = (uint)width;
@@ -609,7 +601,7 @@ namespace Peachpie.Library.Graphics
                 }
             }
 
-            static ImageType handle_swf(Stream/*!*/stream, ref ImageInfo info, bool compressed)
+            private static ImageType handle_swf(Stream/*!*/stream, ref ImageInfo info, bool compressed)
             {
                 stream.Seek(5, SeekOrigin.Current); // skip file version, and file size
 
@@ -621,15 +613,15 @@ namespace Peachpie.Library.Graphics
 
                 // read RECT:
 
-                byte byTemp = (byte)stream.ReadByte();
-                byte byNbits = (byte)((int)byTemp >> 3);
+                var byTemp = (byte)stream.ReadByte();
+                var byNbits = (byte)((int)byTemp >> 3);
                 byTemp &= 7;
                 byTemp <<= 5;
 
                 int nBitCount = 0, nCurrentValue = 0, nCurrentBit = 2;
                 int xMax = 0, xMin = 0, yMin = 0, yMax = 0;
 
-                for (int i = 0; i < 4; i++)
+                for (var i = 0; i < 4; i++)
                 {
                     while (nBitCount < byNbits)
                     {
@@ -733,10 +725,9 @@ namespace Peachpie.Library.Graphics
             /// <returns></returns>
             private static int ReadMarkerSize(Stream stream)
             {
-                byte[] buffer = new byte[2];
-
-                stream.Read(buffer, 0, 2);
-                return (((int)buffer[0] << 8) | buffer[1]);
+                Span<byte> buffer = stackalloc byte[2];
+                stream.ReadExactly(buffer);
+                return BinaryPrimitives.ReadUInt16BigEndian(buffer);
             }
 
             /// <summary>
@@ -746,7 +737,7 @@ namespace Peachpie.Library.Graphics
             /// <returns></returns>
             private static bool SkipVariable(Stream stream)
             {
-                int length = ReadMarkerSize(stream);
+                var length = ReadMarkerSize(stream);
 
                 if (length < 2)
                 {
@@ -769,7 +760,7 @@ namespace Peachpie.Library.Graphics
             /// <returns></returns>
             private static JpegMarker GetNextMarker(Stream stream, JpegMarker last_marker, int comment_correction, int ff_read)
             {
-                int a = 0;
+                var a = 0;
                 JpegMarker marker;
 
                 /* get marker byte, swallowing possible padding                               */
@@ -844,7 +835,7 @@ namespace Peachpie.Library.Graphics
 
                 buffer = new byte[markerLength];
 
-                ms.Read(buffer, 0, markerLength);
+                ms.ReadExactly(buffer);
 
                 if (!array.Contains(markerName))
                 {
@@ -863,8 +854,8 @@ namespace Peachpie.Library.Graphics
             /// <returns></returns>
             public static bool GetExif(Stream ms, ref ImageInfo info, bool exif)
             {
-                JpegMarker marker = JpegMarker.M_PSEUDO;
-                int ff_read = 1;
+                var marker = JpegMarker.M_PSEUDO;
+                var ff_read = 1;
 
                 for (; ; )
                 {
@@ -888,7 +879,7 @@ namespace Peachpie.Library.Graphics
                         case JpegMarker.M_SOF15:
                             {
                                 /* handle SOFn block */
-                                int length = ReadMarkerSize(ms);
+                                var length = ReadMarkerSize(ms);
                                 info.bits = (uint)ms.ReadByte();
                                 info.height = (uint)ReadMarkerSize(ms);
                                 info.width = (uint)ReadMarkerSize(ms);
@@ -1028,20 +1019,20 @@ namespace Peachpie.Library.Graphics
                 }
             }
 
-            private static byte[] xbm_define = new byte[] { (byte)'#', (byte)'d', (byte)'e', (byte)'f', (byte)'i', (byte)'n', (byte)'e', (byte)' ' };
+            private static byte[] xbm_define = [(byte)'#', (byte)'d', (byte)'e', (byte)'f', (byte)'i', (byte)'n', (byte)'e', (byte)' '];
 
             private static ImageType handle_xbm(MemoryStream/*!*/buffer, Stream/*!*/stream, ref ImageInfo info)
             {
                 buffer.Position = 0;
                 int w = 0, h = 0;
-                int badlines = 0;  // read up to 4 lines, if we did not found any #define
+                var badlines = 0;  // read up to 4 lines, if we did not found any #define
 
                 do
                 {
-                    bool define_found = true;
+                    var define_found = true;
 
                     // read "#define ", otherwise break;
-                    for (int i = 0; i < xbm_define.Length; i++)
+                    for (var i = 0; i < xbm_define.Length; i++)
                     {
                         int b;
                         do b = ReadByte(buffer, stream);
@@ -1063,7 +1054,7 @@ namespace Peachpie.Library.Graphics
                         var bld = new StringBuilder(32);
                         for (; ; )
                         {
-                            int b = ReadByte(buffer, stream);
+                            var b = ReadByte(buffer, stream);
                             if (b == 10 || b == 13 || b <= 0)   // until 13, 10, 0, EOF
                                 break;
 
@@ -1072,7 +1063,7 @@ namespace Peachpie.Library.Graphics
                             if (bld.Length > 4096) return ImageType.Unknown;    // do not read if there are too long lines, invalid file probably.
                         }
 
-                        string[] parts = bld.ToString().Split(' ');
+                        var parts = bld.ToString().Split(' ');
 
                         // read 
                         if (parts.Length == 2)
@@ -1121,8 +1112,8 @@ namespace Peachpie.Library.Graphics
             {
                 Debug.Assert(a != null && b != null && offset + length <= a.Length && length <= b.Length && offset >= 0);
 
-                int i = offset;
-                int j = 0;
+                var i = offset;
+                var j = 0;
                 for (; j < length; i++, j++)
                     if (a[i] != b[j])
                         return false;
@@ -1148,17 +1139,17 @@ namespace Peachpie.Library.Graphics
             {
                 Debug.Assert(stream != null);
 
-                byte[] filetype = new byte[12];
+                var filetype = new byte[12];
                 info = new ImageInfo();
 
-                if (stream.Read(filetype, 0, 3) != 3) return ReadError(quiet);
+                if (stream.ReadAtLeast(filetype.AsSpan(0, 3), 3, throwOnEndOfStream: false) != 3) return ReadError(quiet);
 
                 // 3 byte headers:
                 if (Equals(filetype, sig_gif, 3)) return collectInfo ? handle_gif(stream, ref info) : ImageType.GIF;
                 if (Equals(filetype, sig_jpg, 3)) return collectInfo ? handle_jpg(stream, ref info, collectExif) : ImageType.JPEG;
                 if (Equals(filetype, sig_png, 3))
                 {
-                    if (stream.Read(filetype, 3, 5) != 5) return ReadError(quiet);
+                    if (stream.ReadAtLeast(filetype.AsSpan(3, 5), 5, throwOnEndOfStream: false) != 5) return ReadError(quiet);
                     if (Equals(filetype, sig_png, 8)) return collectInfo ? handle_png(stream, ref info) : ImageType.PNG;
 
                     if (!quiet) PhpException.Throw(PhpError.Warning, "PNG file corrupted by ASCII conversion");
@@ -1170,7 +1161,7 @@ namespace Peachpie.Library.Graphics
                 if (Equals(filetype, sig_bmp, 2)) return collectInfo ? handle_bmp(stream, ref info) : ImageType.BMP;
                 if (Equals(filetype, sig_jpc, 3)) return collectInfo ? handle_jpc(stream, ref info) : ImageType.JPC;
 
-                if (stream.Read(filetype, 3, 1) != 1) return ReadError(quiet);
+                if (stream.ReadAtLeast(filetype.AsSpan(3, 1), 1, throwOnEndOfStream: false) != 1) return ReadError(quiet);
 
                 // 4 byte headers:
                 if (Equals(filetype, sig_tif_ii, 4)) return collectInfo ? handle_tiff(stream, ref info, true) : ImageType.TIFF_II;
@@ -1179,14 +1170,14 @@ namespace Peachpie.Library.Graphics
                 if (Equals(filetype, sig_ico, 4)) return collectInfo ? handle_ico(stream, ref info) : ImageType.ICO;
 
 
-                if (stream.Read(filetype, 4, 8) != 8) return ReadError(quiet);
+                if (stream.ReadAtLeast(filetype.AsSpan(4, 8), 8, throwOnEndOfStream: false) != 8) return ReadError(quiet);
                 // 12 byte headers:
                 if (filetype.AsSpan(0, 4).SequenceEqual("RIFF"u8) && filetype.AsSpan(8, 4).SequenceEqual("WEBP"u8))
                     return collectInfo ? handle_webp(stream, BinaryPrimitives.ReadUInt32LittleEndian(filetype.AsSpan(4)), ref info) : ImageType.WEBP;
                 if (Equals(filetype, sig_jp2, 12)) return collectInfo ? handle_jp2(stream, ref info) : ImageType.JP2;
 
                 // remaining cases:
-                using (MemoryStream ms = new MemoryStream())
+                using (var ms = new MemoryStream())
                 {
                     ms.Write(filetype, 0, 12);
 
@@ -1212,7 +1203,7 @@ namespace Peachpie.Library.Graphics
         public static ImageType DetectImageType(Stream stream) =>
             ImageSignature.ProcessImageType(stream, true, out _, false, false);
 
-        static PhpArray getimagesize(Stream stream, PhpAlias imageinfo)
+        private static PhpArray getimagesize(Stream stream, PhpAlias imageinfo)
         {
             PhpArray exif;
 
@@ -1226,7 +1217,7 @@ namespace Peachpie.Library.Graphics
             return result;
         }
 
-        static PhpArray GetImageSize(Stream/*!*/stream, bool exif, out PhpArray exifarray)
+        private static PhpArray GetImageSize(Stream/*!*/stream, bool exif, out PhpArray exifarray)
         {
             exifarray = null;
 
@@ -1341,8 +1332,8 @@ namespace Peachpie.Library.Graphics
                     break;
 
                 // data, recnum:
-                byte dataset = buffer[inx++];
-                byte recnum = buffer[inx++];
+                var dataset = buffer[inx++];
+                var recnum = buffer[inx++];
 
                 // len:
                 if ((buffer[inx] & (byte)0x80) != 0)
@@ -1361,7 +1352,7 @@ namespace Peachpie.Library.Graphics
                     break;
 
                 // snprintf(key, sizeof(key), "%d#%03d", (unsigned int) dataset, (unsigned int) recnum);
-                string key = string.Format("{0}#{1}", dataset, recnum.ToString("D3"));
+                var key = string.Format("{0}#{1}", dataset, recnum.ToString("D3"));
 
                 // create result array lazily:
                 if (result == null)

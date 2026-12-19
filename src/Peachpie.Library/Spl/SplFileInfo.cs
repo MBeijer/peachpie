@@ -279,7 +279,7 @@ namespace Pchp.Library.Spl
                     }
 
                     _value = (_flags & DROP_NEW_LINE) != 0 && text.Length > 0 && text.LastChar() == '\n'
-                        ? text.Substring(0, text.Length - 1)
+                        ? text[..^1]
                         : text;
 
                     return true;
@@ -473,7 +473,7 @@ namespace Pchp.Library.Spl
                     if (this.stream.Position + count > _maxMemory)
                     {
                         var ms = (MemoryStream)this.stream;
-                        long position = ms.Position;
+                        var position = ms.Position;
 
                         this.stream = CreateTmpFileStream(_tmpFilePath);
                         ms.Position = 0;

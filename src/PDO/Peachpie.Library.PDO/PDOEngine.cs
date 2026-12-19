@@ -20,24 +20,24 @@ namespace Peachpie.Library.PDO
         /// List of known assembly names exporting implementations of <see cref="PDODriver"/> interface.
         /// CONSIDER: TODO: configuration ? We have the 'Context' so we can read the config there ...
         /// </summary>
-        static string[] s_knownAssemblies => new[]
-        {
+        private static string[] s_knownAssemblies =>
+        [
             "Peachpie.Library.PDO.Firebird",
             "Peachpie.Library.PDO.IBM",
             "Peachpie.Library.PDO.MySQL",
             "Peachpie.Library.PDO.PgSQL",
             "Peachpie.Library.PDO.Sqlite",
             "Peachpie.Library.PDO.SqlSrv",
-        };
+        ];
 
-        static ConcurrentDictionary<string, PDODriver> s_drivers = new ConcurrentDictionary<string, PDODriver>(StringComparer.OrdinalIgnoreCase);
+        private static ConcurrentDictionary<string, PDODriver> s_drivers = new ConcurrentDictionary<string, PDODriver>(StringComparer.OrdinalIgnoreCase);
 
-        static int s_driversCollected;
+        private static int s_driversCollected;
 
         /// <summary>
         /// Gets set of loaded PDO drivers.
         /// </summary>
-        static ConcurrentDictionary<string, PDODriver> GetDrivers()
+        private static ConcurrentDictionary<string, PDODriver> GetDrivers()
         {
             if (s_driversCollected == 0)
             {
@@ -48,7 +48,7 @@ namespace Peachpie.Library.PDO
             return s_drivers;
         }
 
-        static void CollectPdoDrivers()
+        private static void CollectPdoDrivers()
         {
             var drivertypes = new List<Type>();
 
@@ -82,7 +82,7 @@ namespace Peachpie.Library.PDO
             return GetDrivers().TryGetValue(driverName, out var driver) || TryGetUriDriver(driverName, out driver) ? driver : null;
         }
 
-        static bool TryGetUriDriver(string driverName, out PDODriver driver)
+        private static bool TryGetUriDriver(string driverName, out PDODriver driver)
         {
             if (driverName == "uri")
             {

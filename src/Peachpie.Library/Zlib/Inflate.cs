@@ -354,8 +354,8 @@ namespace ComponentAce.Compression.Libs.zlib
 
         internal int inflateSetDictionary(ZStream z, byte[] dictionary, int dictLength)
         {
-            int index = 0;
-            int length = dictLength;
+            var index = 0;
+            var length = dictLength;
             if (z == null || z.istate == null || z.istate.mode != DICT0)
                 return Z_STREAM_ERROR;
 
@@ -376,7 +376,7 @@ namespace ComponentAce.Compression.Libs.zlib
             return Z_OK;
         }
 
-        private static byte[] mark = new byte[] { (byte)0, (byte)0, (byte)SupportClass.Identity(0xff), (byte)SupportClass.Identity(0xff) };
+        private static byte[] mark = [(byte)0, (byte)0, (byte)SupportClass.Identity(0xff), (byte)SupportClass.Identity(0xff)];
 
         internal int inflateSync(ZStream z)
         {

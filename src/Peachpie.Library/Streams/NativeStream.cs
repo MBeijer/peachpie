@@ -55,7 +55,7 @@ namespace Pchp.Library.Streams
         {
             try
             {
-                int read = stream.Read(buffer, offset, count);
+                var read = stream.Read(buffer, offset, count);
                 if (read == 0) reportEof = true;
                 return read;
             }
@@ -79,7 +79,7 @@ namespace Pchp.Library.Streams
 
         protected override int RawWrite(byte[] buffer, int offset, int count)
         {
-            long position = stream.CanSeek ? stream.Position : -1;
+            var position = stream.CanSeek ? stream.Position : -1;
 
             try
             {
@@ -139,7 +139,7 @@ namespace Pchp.Library.Streams
         protected override bool RawSeek(int offset, SeekOrigin whence)
         {
             // Store the current position to be able to check for seek()'s success.
-            long position = stream.Position;
+            var position = stream.Position;
             if (stream.Seek(offset, whence) != SeekExpects(position, stream.Length, offset, whence))
             {
                 return false;

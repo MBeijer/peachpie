@@ -29,7 +29,7 @@ namespace Pchp.Core.Utilities
         {
             var str = GetRuntimeInformationalVersion();
             var dash = str.IndexOf('-');
-            return dash < 0 ? string.Empty : str.Substring(dash);
+            return dash < 0 ? string.Empty : str[dash..];
         }
 
         /// <summary>
@@ -64,9 +64,9 @@ namespace Pchp.Core.Utilities
         /// Default context provider that creates a new singleton instance lazily.
         /// This instance is not bound to a runtime context.
         /// </summary>
-        static Func<Context> s_ContextProvider;
+        private static Func<Context> s_ContextProvider;
 
-        static Func<Context> CreateContextProvider()
+        private static Func<Context> CreateContextProvider()
         {
             //// within ASP.NET Core app:
             //var tHttpContextExtension = Type.GetType("Peachpie.AspNetCore.Web.HttpContextExtension", throwOnError: false);
@@ -92,7 +92,8 @@ namespace Pchp.Core.Utilities
                 return value;
             };
         }
-        static AsyncLocal<Context> s_lazyCurrentContext;
+
+        private static AsyncLocal<Context> s_lazyCurrentContext;
 
         /// <summary>
         /// Gets value indicating whether the runtime was built as debug.

@@ -170,7 +170,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                MethodSymbol originalGetMethod = _originalDefinition.GetMethod;
+                var originalGetMethod = _originalDefinition.GetMethod;
                 return (object)originalGetMethod == null ? null : originalGetMethod.AsMember(_containingType);
             }
         }
@@ -179,7 +179,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                MethodSymbol originalSetMethod = _originalDefinition.SetMethod;
+                var originalSetMethod = _originalDefinition.SetMethod;
                 return (object)originalSetMethod == null ? null : originalSetMethod.AsMember(_containingType);
             }
         }
@@ -249,9 +249,9 @@ namespace Pchp.CodeAnalysis.Symbols
             }
             else
             {
-                int count = unsubstitutedParameters.Length;
+                var count = unsubstitutedParameters.Length;
                 var substituted = new ParameterSymbol[count];
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     substituted[i] = new SubstitutedParameterSymbol(this, _containingType.TypeSubstitution, unsubstitutedParameters[i]);
                 }

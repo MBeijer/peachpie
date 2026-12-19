@@ -116,8 +116,8 @@ namespace Pchp.Core.Reflection
     [DebuggerNonUserCode]
     internal class PhpRoutineInfo : RoutineInfo
     {
-        readonly RuntimeMethodHandle _handle;
-        PhpCallable? _lazyDelegate;
+        private readonly RuntimeMethodHandle _handle;
+        private          PhpCallable?        _lazyDelegate;
 
         /// <summary>
         /// CLR method handle.
@@ -126,13 +126,13 @@ namespace Pchp.Core.Reflection
 
         public override int GetHashCode() => _handle.GetHashCode();
 
-        public override MethodInfo[] Methods => new[] { GetMethodFromHandle(_handle) };
+        public override MethodInfo[] Methods => [GetMethodFromHandle(_handle)];
 
         public override PhpTypeInfo? DeclaringType => null;
 
         public override PhpCallable PhpCallable => _lazyDelegate ?? BindDelegate();
 
-        PhpCallable BindDelegate() => _lazyDelegate = Dynamic.BinderHelpers.BindToPhpCallable(Methods);
+        private PhpCallable BindDelegate() => _lazyDelegate = Dynamic.BinderHelpers.BindToPhpCallable(Methods);
 
         private static MethodInfo/*!*/GetMethodFromHandle(RuntimeMethodHandle handle) => (MethodInfo)(MethodBase.GetMethodFromHandle(handle) ?? throw new InvalidOperationException());
 
@@ -151,9 +151,9 @@ namespace Pchp.Core.Reflection
 
         #region PhpRoutineInfoWithOverloads
 
-        sealed class PhpRoutineInfoWithOverloads : PhpRoutineInfo
+        private sealed class PhpRoutineInfoWithOverloads : PhpRoutineInfo
         {
-            readonly RuntimeMethodHandle[] _overloads;
+            private readonly RuntimeMethodHandle[] _overloads;
 
             public PhpRoutineInfoWithOverloads(string name, RuntimeMethodHandle handle, RuntimeMethodHandle[] overloads)
                 : base(name, handle)
@@ -171,7 +171,7 @@ namespace Pchp.Core.Reflection
 
                     var methods = new MethodInfo[1 + overloads.Length];
                     methods[0] = GetMethodFromHandle(Handle);
-                    for (int i = 0; i < overloads.Length; i++)
+                    for (var i = 0; i < overloads.Length; i++)
                     {
                         methods[1 + i] = GetMethodFromHandle(overloads[i]);
                     }
@@ -198,16 +198,16 @@ namespace Pchp.Core.Reflection
     [DebuggerNonUserCode]
     internal class DelegateRoutineInfo : RoutineInfo
     {
-        readonly Delegate _delegate;
-        PhpInvokable? _lazyInvokable;
+        private readonly Delegate      _delegate;
+        private          PhpInvokable? _lazyInvokable;
 
         /// <summary>
         /// Cache of already bound methods,
         /// avoids unnecessary allocations and dynamic code emit.
         /// </summary>
-        static readonly Dictionary<MethodInfo, PhpInvokable> s_bound = new Dictionary<MethodInfo, PhpInvokable>();
+        private static readonly Dictionary<MethodInfo, PhpInvokable> s_bound = new Dictionary<MethodInfo, PhpInvokable>();
 
-        public override MethodInfo[] Methods => new[] { _delegate.GetMethodInfo() };
+        public override MethodInfo[] Methods => [_delegate.GetMethodInfo()];
 
         public override PhpTypeInfo? DeclaringType => null;
 
@@ -217,7 +217,7 @@ namespace Pchp.Core.Reflection
 
         internal PhpInvokable PhpInvokable => _lazyInvokable ?? BindDelegate();
 
-        PhpInvokable BindDelegate()
+        private PhpInvokable BindDelegate()
         {
             var method = _delegate.GetMethodInfo();
 
@@ -225,7 +225,7 @@ namespace Pchp.Core.Reflection
             {
                 lock (s_bound)
                 {
-                    s_bound[method] = _lazyInvokable = Dynamic.BinderHelpers.BindToPhpInvokable(new[] { method });
+                    s_bound[method] = _lazyInvokable = Dynamic.BinderHelpers.BindToPhpInvokable([method]);
                 }
             }
 
@@ -247,9 +247,9 @@ namespace Pchp.Core.Reflection
     [DebuggerNonUserCode]
     internal class ClrRoutineInfo : RoutineInfo
     {
-        PhpCallable? _lazyDelegate;
+        private PhpCallable? _lazyDelegate;
 
-        MethodInfo[] _methods;
+        private MethodInfo[] _methods;
 
         public override MethodInfo[] Methods => _methods;
 
@@ -257,7 +257,7 @@ namespace Pchp.Core.Reflection
 
         public override PhpCallable PhpCallable => _lazyDelegate ?? BindDelegate();
 
-        PhpCallable BindDelegate()
+        private PhpCallable BindDelegate()
         {
             return _lazyDelegate = Dynamic.BinderHelpers.BindToPhpCallable(Methods);
         }
@@ -265,7 +265,7 @@ namespace Pchp.Core.Reflection
         public ClrRoutineInfo(int index, string name, MethodInfo method)
             : base(index, name)
         {
-            _methods = new MethodInfo[] { method };
+            _methods = [method];
         }
 
         internal void AddOverload(MethodInfo method)
@@ -289,7 +289,7 @@ namespace Pchp.Core.Reflection
     {
         #region PhpMethodInfoWithBoundType
 
-        sealed class PhpMethodInfoWithBoundType : PhpMethodInfo
+        private sealed class PhpMethodInfoWithBoundType : PhpMethodInfo
         {
             public override PhpTypeInfo LateStaticType { get; }
 
@@ -327,9 +327,9 @@ namespace Pchp.Core.Reflection
             return new PhpMethodInfo(index, name, methods);
         }
 
-        static bool AllDeclaredInBase(MethodInfo[] methods, Type callertype)
+        private static bool AllDeclaredInBase(MethodInfo[] methods, Type callertype)
         {
-            for (int i = 0; i < methods.Length; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 if (methods[i].DeclaringType == callertype) return false;
             }
@@ -337,13 +337,14 @@ namespace Pchp.Core.Reflection
             return true;
         }
 
-        PhpInvokable? _lazyDelegate;
+        private PhpInvokable? _lazyDelegate;
 
         /// <summary>
         /// Array of CLR methods. Cannot be <c>null</c> or empty.
         /// </summary>
         public override MethodInfo[] Methods => _methods;
-        readonly MethodInfo[] _methods;
+
+        private readonly MethodInfo[] _methods;
 
         public override PhpTypeInfo DeclaringType => _methods[0].DeclaringType.GetPhpTypeInfo();
 
@@ -358,7 +359,7 @@ namespace Pchp.Core.Reflection
 
         internal PhpInvokable PhpInvokable => _lazyDelegate ?? BindDelegate();
 
-        PhpInvokable BindDelegate()
+        private PhpInvokable BindDelegate()
         {
             return _lazyDelegate = Dynamic.BinderHelpers.BindToPhpInvokable(_methods, LateStaticType);
         }

@@ -72,7 +72,7 @@ namespace Pchp.Library.Streams
             }
 
             List<(byte[] Data, int Length)> subchunks = null;
-            int status = zlibConst.Z_OK;
+            var status = zlibConst.Z_OK;
 
             // initialize if necessary
             if (_state == ZlibState.NotStarted)
@@ -100,11 +100,11 @@ namespace Pchp.Library.Streams
                 _stream.next_in_index = inputOffset;
                 _stream.avail_in = input.Length - inputOffset;
 
-                long initial_total_out = _stream.total_out;
-                long initial_total_in = _stream.total_in;
+                var initial_total_out = _stream.total_out;
+                var initial_total_in = _stream.total_in;
 
-                int nextBufferSize = 8;
-                int bufferSizeMax = 65536;
+                var nextBufferSize = 8;
+                var bufferSizeMax = 65536;
 
                 // do while operation does some progress
                 do
@@ -118,7 +118,7 @@ namespace Pchp.Library.Streams
                         nextBufferSize *= 2;
                     }
 
-                    long previous_total_out = _stream.total_out;
+                    var previous_total_out = _stream.total_out;
 
                     status = PerformZlibOperation(_stream, GetFlushFlags(closing));
 
@@ -163,10 +163,10 @@ namespace Pchp.Library.Streams
                 // if the chunk ended or everything is OK, connect the subchunks and return
                 if (subchunks != null && subchunks.Count > 0)
                 {
-                    byte[] result = new byte[_stream.total_out - initial_total_out];
+                    var result = new byte[_stream.total_out - initial_total_out];
                     long resultPos = 0;
 
-                    for (int i = 0; i < subchunks.Count; i++)
+                    for (var i = 0; i < subchunks.Count; i++)
                     {
                         Buffer.BlockCopy(
                             subchunks[i].Data,
@@ -233,8 +233,8 @@ namespace Pchp.Library.Streams
     /// </summary>
     public class DeflateFilter : ZlibFilter
     {
-        int _level;
-        DeflateFilterMode _mode;
+        private int               _level;
+        private DeflateFilterMode _mode;
 
         public DeflateFilter(int level, DeflateFilterMode mode)
             : base()
@@ -269,7 +269,7 @@ namespace Pchp.Library.Streams
             var bInput = input.AsBytes(enc.StringEncoding);
             if (bInput != null)
             {
-                int offset = 0;
+                var offset = 0;
                 return new TextElement(FilterInner(bInput, ref offset, closing));
             }
             else
@@ -316,7 +316,7 @@ namespace Pchp.Library.Streams
             var bInput = input.AsBytes(enc.StringEncoding);
             if (bInput != null)
             {
-                int offset = 0;
+                var offset = 0;
                 return new TextElement(FilterInner(bInput, ref offset, closing));
             }
             else
@@ -340,8 +340,8 @@ namespace Pchp.Library.Streams
             Failed
         }
 
-        PhpHash.HashPhpResource.CRC32B _crc;
-        CompressionState _state;
+        private PhpHash.HashPhpResource.CRC32B _crc;
+        private CompressionState               _state;
 
         public GzipCompresionFilter(int level, DeflateFilterMode mode)
             : base(level, mode)
@@ -386,7 +386,7 @@ namespace Pchp.Library.Streams
                     _state = CompressionState.Data;
                 }
 
-                int outputOffset = 0;
+                var outputOffset = 0;
                 byte[] output;
 
                 try
@@ -412,7 +412,7 @@ namespace Pchp.Library.Streams
 
                 if (closing)
                 {
-                    byte[] crcBytes = _crc.Final();
+                    var crcBytes = _crc.Final();
 
                     footer = new byte[Zlib.GZIP_FOOTER_LENGTH];
 
@@ -432,8 +432,8 @@ namespace Pchp.Library.Streams
 
                 if (header != null || footer != null)
                 {
-                    int offset = 0;
-                    byte[] appended = new byte[(header != null ? header.Length : 0) + output.Length + (footer != null ? footer.Length : 0)];
+                    var offset = 0;
+                    var appended = new byte[(header != null ? header.Length : 0) + output.Length + (footer != null ? footer.Length : 0)];
 
                     if (header != null)
                     {
@@ -487,11 +487,11 @@ namespace Pchp.Library.Streams
             Finished
         }
 
-        PhpHash.HashPhpResource.CRC32B _crc;
-        int? _headerFlags;
-        UncompressionState _state;
-        BinaryChunkQueue _chunkQueue;
-        int? _extraHeaderLength;
+        private PhpHash.HashPhpResource.CRC32B _crc;
+        private int?                           _headerFlags;
+        private UncompressionState             _state;
+        private BinaryChunkQueue               _chunkQueue;
+        private int?                           _extraHeaderLength;
 
         public GzipUncompressionFilter()
             : base()
@@ -546,7 +546,7 @@ namespace Pchp.Library.Streams
                 {
                     #region Header handling
                     //beginning of the stream
-                    byte[] beginning = _chunkQueue.DequeueByteBlock(Zlib.GZIP_HEADER_LENGTH);
+                    var beginning = _chunkQueue.DequeueByteBlock(Zlib.GZIP_HEADER_LENGTH);
 
                     if (beginning == null && !closing)
                     {
@@ -644,7 +644,7 @@ namespace Pchp.Library.Streams
                     // cycle until input ends or zero character is encountered
                     while (true)
                     {
-                        byte? nextByte = _chunkQueue.DequeueByte();
+                        var nextByte = _chunkQueue.DequeueByte();
 
                         if (nextByte == null)
                         {
@@ -693,8 +693,8 @@ namespace Pchp.Library.Streams
                     #region Deflated Data Handling
 
                     //get all available bytes
-                    byte[] inputBytes = _chunkQueue.DequeueByteBlock(_chunkQueue.AvailableBytes);
-                    int inputOffset = 0;
+                    var inputBytes = _chunkQueue.DequeueByteBlock(_chunkQueue.AvailableBytes);
+                    var inputOffset = 0;
 
                     // perform the inner operation
                     try
@@ -749,7 +749,7 @@ namespace Pchp.Library.Streams
 
                         if (trailer.Length >= Zlib.GZIP_FOOTER_LENGTH)
                         {
-                            byte[] crc = _crc.Final();
+                            var crc = _crc.Final();
 
                             if (crc[3] != trailer[0] || crc[2] != trailer[1] || crc[1] != trailer[2] || crc[0] != trailer[3])
                             {

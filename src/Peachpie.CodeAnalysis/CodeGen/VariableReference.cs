@@ -53,9 +53,9 @@ namespace Pchp.CodeAnalysis.Semantics
 
         //bool _lhsUsesStack; // when true, we can safely `.dup` instead of emitting preamble again
 
-        LocalDefinition _receiverTemp; // receiver value had to be stored into temp, we can load it from there
+        private LocalDefinition _receiverTemp; // receiver value had to be stored into temp, we can load it from there
 
-        LocalDefinition _indexTemp;  // name/index value had to be stored into temp, we can load it from there
+        private LocalDefinition _indexTemp;  // name/index value had to be stored into temp, we can load it from there
 
         public TypeSymbol EmitReceiver(CodeGenerator cg, BoundExpression receiver)
         {
@@ -717,7 +717,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        TypeSymbol LoadVariablesArray(CodeGenerator cg)
+        private TypeSymbol LoadVariablesArray(CodeGenerator cg)
         {
             Debug.Assert(Place == null);
 
@@ -874,7 +874,7 @@ namespace Pchp.CodeAnalysis.Semantics
     {
         #region IParameterSource, IParameterTarget
 
-        static void EmitTypeCheck(CodeGenerator cg, IPlace valueplace, SourceParameterSymbol srcparam)
+        private static void EmitTypeCheck(CodeGenerator cg, IPlace valueplace, SourceParameterSymbol srcparam)
         {
             // TODO: check iterable, type if not resolved in ct
             // TODO: check union types
@@ -922,7 +922,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Describes the parameter source place.
         /// </summary>
-        interface IParameterSource
+        private interface IParameterSource
         {
             void EmitTypeCheck(CodeGenerator cg, SourceParameterSymbol srcp);
 
@@ -936,7 +936,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Describes the local variable target slot.
         /// </summary>
-        interface IParameterTarget
+        private interface IParameterTarget
         {
             void StorePrepare(CodeGenerator cg);
             void Store(CodeGenerator cg, TypeSymbol valuetype);
@@ -945,10 +945,10 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Parameter or local is real CLR value on stack.
         /// </summary>
-        sealed class DirectParameter : IParameterSource, IParameterTarget
+        private sealed class DirectParameter : IParameterSource, IParameterTarget
         {
-            readonly IPlace _place;
-            readonly SourceParameterSymbol _param;
+            private readonly IPlace                _place;
+            private readonly SourceParameterSymbol _param;
 
             public DirectParameter(IPlace place, SourceParameterSymbol param)
             {
@@ -1044,14 +1044,14 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Parameter is fake and is stored in {varargs} array.
         /// </summary>
-        sealed class IndirectParameterSource : IParameterSource
+        private sealed class IndirectParameterSource : IParameterSource
         {
-            readonly IPlace _varargsplace;
-            readonly int _index;
-            bool _isparams => _p.IsParams;
-            bool _byref => _p.Syntax.PassedByRef;
+            private readonly IPlace _varargsplace;
+            private readonly int    _index;
+            private          bool   _isparams => _p.IsParams;
+            private          bool   _byref    => _p.Syntax.PassedByRef;
 
-            readonly SourceParameterSymbol _p;
+            private readonly SourceParameterSymbol _p;
 
             public IndirectParameterSource(SourceParameterSymbol p, ParameterSymbol varargparam)
             {
@@ -1130,9 +1130,9 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Local variables are unoptimized, parameter must be stored in {locals} array.
         /// </summary>
-        sealed class IndirectLocalTarget : IParameterTarget
+        private sealed class IndirectLocalTarget : IParameterTarget
         {
-            readonly string _localname;
+            private readonly string _localname;
 
             public IndirectLocalTarget(string localname)
             {
@@ -1272,7 +1272,7 @@ namespace Pchp.CodeAnalysis.Semantics
             protected set => throw ExceptionUtilities.Unreachable;
         }
 
-        IPlace _boundplace;
+        private IPlace _boundplace;
 
         public override bool HasAddress => false;
 
@@ -1323,9 +1323,9 @@ namespace Pchp.CodeAnalysis.Semantics
 
     class SuperglobalVariableReference : LocalVariableReference
     {
-        new VariableName Name => BoundName.NameValue;
+        private new VariableName Name => BoundName.NameValue;
 
-        PropertySymbol/*!*/ResolveSuperglobalProperty(PhpCompilation compilation)
+        private PropertySymbol/*!*/ResolveSuperglobalProperty(PhpCompilation compilation)
         {
             PropertySymbol prop;
 
@@ -1586,15 +1586,15 @@ namespace Pchp.CodeAnalysis.Semantics
 
     class IndirectProperty : IVariableReference
     {
-        readonly BoundFieldRef _boundfield;
+        private readonly BoundFieldRef _boundfield;
 
         public BoundVariableName Name => _boundfield.FieldName;
         public BoundExpression Instance => _boundfield.Instance;
         public string NameValueOpt => _boundfield.FieldName.NameValue.Value;
         public BoundAccess Access => _boundfield.Access;
 
-        DynamicOperationFactory.CallSiteData _lazyLoadCallSite = null;
-        DynamicOperationFactory.CallSiteData _lazyStoreCallSite = null;
+        private DynamicOperationFactory.CallSiteData _lazyLoadCallSite  = null;
+        private DynamicOperationFactory.CallSiteData _lazyStoreCallSite = null;
 
         public IndirectProperty(BoundFieldRef boundfield)
         {
@@ -1609,7 +1609,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         public IPlace Place => null;
 
-        void EmitLoadPreamble(CodeGenerator cg, ref LhsStack lhs)
+        private void EmitLoadPreamble(CodeGenerator cg, ref LhsStack lhs)
         {
             if (_lazyLoadCallSite == null)
                 _lazyLoadCallSite = cg.Factory.StartCallSite("get_" + this.NameValueOpt);
@@ -1812,7 +1812,7 @@ namespace Pchp.CodeAnalysis.Semantics
     /// </summary>
     sealed class InvokeReference : IVariableReference
     {
-        readonly IPlace _funcplace;
+        private readonly IPlace _funcplace;
 
         public InvokeReference(IPlace funcplace)
         {

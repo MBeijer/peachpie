@@ -15,7 +15,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     class SynthesizedScriptTypeSymbol : NamedTypeSymbol
     {
-        readonly PhpCompilation _compilation;
+        private readonly PhpCompilation _compilation;
 
         /// <summary>
         /// Optional. Real assembly entry point method.

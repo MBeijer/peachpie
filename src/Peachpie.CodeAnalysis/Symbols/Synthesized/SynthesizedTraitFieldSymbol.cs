@@ -23,11 +23,11 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #endregion
 
-        NamedTypeSymbol DeclaringType => (NamedTypeSymbol)base.ContainingSymbol;
-        bool RequiresHolder => PhpFieldSymbolExtension.RequiresHolder(this, _traitmember.FieldKind);
+        private NamedTypeSymbol DeclaringType  => (NamedTypeSymbol)base.ContainingSymbol;
+        private bool            RequiresHolder => PhpFieldSymbolExtension.RequiresHolder(this, _traitmember.FieldKind);
 
-        readonly IPhpPropertySymbol _traitmember;
-        readonly FieldSymbol _traitInstanceField;
+        private readonly IPhpPropertySymbol _traitmember;
+        private readonly FieldSymbol        _traitInstanceField;
 
         public SynthesizedTraitFieldSymbol(SourceTypeSymbol containing, FieldSymbol traitInstanceField, IPhpPropertySymbol sourceField)
             : base(containing, null, sourceField.Name, sourceField.DeclaredAccessibility, isStatic: false, isReadOnly: false)

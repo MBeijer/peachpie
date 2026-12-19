@@ -149,22 +149,22 @@ namespace Pchp.Library.DateTime
         internal static string PrepareDateString(string datestr)
         {
             var sb = new System.Text.StringBuilder(datestr.Length);
-            int i = 0;
+            var i = 0;
             while (i < datestr.Length)
             {
-                char ch = datestr[i];
+                var ch = datestr[i];
                 if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'))
                 {
-                    int start = i;
+                    var start = i;
                     i++;
                     while (i < datestr.Length)
                     {
-                        char c = datestr[i];
+                        var c = datestr[i];
                         if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) i++;
                         else break;
                     }
 
-                    int len = i - start;
+                    var len = i - start;
                     if (len >= 2 && IsUncasedRomanMonth(datestr, start, len))
                         sb.Append('z', len);
                     else
@@ -180,12 +180,12 @@ namespace Pchp.Library.DateTime
             return sb.ToString().ToLowerInvariant();
         }
 
-        static bool IsUncasedRomanMonth(string s, int start, int len)
+        private static bool IsUncasedRomanMonth(string s, int start, int len)
         {
-            bool hasLower = false;
-            for (int i = 0; i < len; i++)
+            var hasLower = false;
+            for (var i = 0; i < len; i++)
             {
-                char c = s[start + i];
+                var c = s[start + i];
                 if (c >= 'a' && c <= 'z') hasLower = true;
                 else if (c < 'A' || c > 'Z') return false;
             }
@@ -219,7 +219,7 @@ namespace Pchp.Library.DateTime
                 var token = scanner.Next();
                 if (token == Tokens.ERROR || scanner.Errors != 0)
                 {
-                    error = string.Format(LibResources.parse_error, scanner.Position, datestr.Substring(scanner.Position));
+                    error = string.Format(LibResources.parse_error, scanner.Position, datestr[scanner.Position..]);
                     return System.DateTime.MinValue;
                 }
 
@@ -275,7 +275,7 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        static string GetTimeZoneString(int offset_minutes)
+        private static string GetTimeZoneString(int offset_minutes)
         {
             // [+-]00:00
             return
@@ -285,7 +285,7 @@ namespace Pchp.Library.DateTime
                 (offset_minutes % 60).ToString("D2");
         }
 
-        string GetTimeZoneString()
+        private string GetTimeZoneString()
         {
             if (have_zone > 0)
             {
@@ -431,7 +431,7 @@ namespace Pchp.Library.DateTime
             if (relative.s <= long.MinValue / TimeSpan.TicksPerSecond) return System.DateTime.MinValue;
 
             // relative seconds
-            long relative_ticks =
+            var relative_ticks =
                 relative.s * TimeSpan.TicksPerSecond +
                 relative.i * TimeSpan.TicksPerMinute +
                 relative.h * TimeSpan.TicksPerHour +
@@ -450,8 +450,8 @@ namespace Pchp.Library.DateTime
             // adds relative weekday:
             if (have_weekday_relative > 0)
             {
-                int dow = (int)result.DayOfWeek;
-                int difference = relative.weekday - dow;
+                var dow = (int)result.DayOfWeek;
+                var difference = relative.weekday - dow;
 
                 if ((relative.d < 0 && difference < 0) || (relative.d >= 0 && difference <= -relative.weekday_behavior))
                     difference += 7;
@@ -570,7 +570,7 @@ namespace Pchp.Library.DateTime
 
             days_overflow = 0;
 
-            int daysinmonth_overflow = d - DateInfo.DaysInMonthFixed(y, m);
+            var daysinmonth_overflow = d - DateInfo.DaysInMonthFixed(y, m);
             if (daysinmonth_overflow > 0)
             {
                 d -= daysinmonth_overflow;
@@ -620,7 +620,7 @@ namespace Pchp.Library.DateTime
         /// <c>last day of +1 month</c> is the last day of the following month.
         /// Hour carry runs after that second snap (<c>last day of +2 hours</c> rolls into the next month).
         /// </summary>
-        void ApplyOfRelative(ref int y, ref int m, ref int d, ref int h, ref int i, ref int s)
+        private void ApplyOfRelative(ref int y, ref int m, ref int d, ref int h, ref int i, ref int s)
         {
             long dd = d;
 
@@ -642,8 +642,8 @@ namespace Pchp.Library.DateTime
 
             if (have_weekday_relative > 0 && y >= 1 && y <= 9999 && m >= 1 && m <= 12 && dd >= 1 && dd <= DaysInMonthFixed(y, m))
             {
-                int dow = (int)new System.DateTime(y, m, (int)dd).DayOfWeek;
-                int difference = relative.weekday - dow;
+                var dow = (int)new System.DateTime(y, m, (int)dd).DayOfWeek;
+                var difference = relative.weekday - dow;
 
                 if ((relative.d < 0 && difference < 0) || (relative.d >= 0 && difference <= -relative.weekday_behavior))
                     difference += 7;
@@ -656,9 +656,9 @@ namespace Pchp.Library.DateTime
                 NormalizeYmd(ref y, ref m, ref dd);
             }
 
-            long hh = h + relative.h;
-            long ii = i + relative.i;
-            long ss = s + relative.s;
+            var hh = h + relative.h;
+            var ii = i + relative.i;
+            var ss = s + relative.s;
             dd += relative.d;
             y += relative.y;
             m += relative.m;
@@ -676,7 +676,7 @@ namespace Pchp.Library.DateTime
             s = (int)ss;
         }
 
-        void ApplyFirstLastDay(ref int m, ref long dd)
+        private void ApplyFirstLastDay(ref int m, ref long dd)
         {
             if (relative.first_last_day_of == FirstDayOfMonth)
             {
@@ -689,13 +689,13 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        static void Carry(ref long value, ref long next, long radix)
+        private static void Carry(ref long value, ref long next, long radix)
         {
             if (value >= 0 && value < radix)
                 return;
 
-            long q = value / radix;
-            long r = value % radix;
+            var q = value / radix;
+            var r = value % radix;
             if (r < 0)
             {
                 r += radix;
@@ -706,11 +706,11 @@ namespace Pchp.Library.DateTime
             next += q;
         }
 
-        static void NormalizeYmd(ref int y, ref int m, ref long d)
+        private static void NormalizeYmd(ref int y, ref int m, ref long d)
         {
             NormalizeMonth(ref y, ref m);
 
-            int guard = 0;
+            var guard = 0;
             while (d <= 0 && guard++ < 24000)
             {
                 m--;
@@ -790,7 +790,7 @@ namespace Pchp.Library.DateTime
                 return -1;
             }
 
-            bool sign = false;
+            var sign = false;
 
             // set sign:
             if (str[pos] == '+')
@@ -877,11 +877,11 @@ namespace Pchp.Library.DateTime
         {
             Debug.Assert(pos < str.Length && str[pos] == '.');
 
-            int begin = pos;
+            var begin = pos;
 
             // dot:
             pos++;
-            int len = 1;
+            var len = 1;
 
             // get substring of digits:
             while (pos < str.Length && Char.IsDigit(str, pos) && len < maxDigits)
@@ -890,7 +890,7 @@ namespace Pchp.Library.DateTime
                 len++;
             }
 
-            string number = str.Substring(begin, len);
+            var number = str.Substring(begin, len);
             return Double.Parse(number, System.Globalization.NumberFormatInfo.InvariantInfo);
         }
 
@@ -945,7 +945,7 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        static readonly Dictionary<string, int> s_month_index = new Dictionary<string, int>(12 * 3, StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, int> s_month_index = new Dictionary<string, int>(12 * 3, StringComparer.OrdinalIgnoreCase)
         {
             { "jan", 1 },
             { "feb", 2 },
@@ -997,7 +997,7 @@ namespace Pchp.Library.DateTime
                 pos++;
             }
 
-            int begin = pos;
+            var begin = pos;
             while (pos < str.Length && char.IsLetter(str, pos))
             {
                 pos++;
@@ -1013,7 +1013,7 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        struct LookupValue
+        private struct LookupValue
         {
             public int Value;
             public int Type;
@@ -1021,7 +1021,7 @@ namespace Pchp.Library.DateTime
             public static implicit operator LookupValue(int value) => new LookupValue { Value = value, };
         }
 
-        static readonly Dictionary<string, LookupValue> s_reltext = new Dictionary<string, LookupValue>(16, StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, LookupValue> s_reltext = new Dictionary<string, LookupValue>(16, StringComparer.OrdinalIgnoreCase)
         {
             { "first", 1 },
             { "next", 1 },
@@ -1051,7 +1051,7 @@ namespace Pchp.Library.DateTime
                 pos++;
             }
 
-            int begin = pos;
+            var begin = pos;
             while (pos < str.Length && Char.IsLetter(str, pos))
             {
                 pos++;
@@ -1069,7 +1069,7 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        static void SkipSpaces(string str, ref int pos) // timelib_eat_spaces
+        private static void SkipSpaces(string str, ref int pos) // timelib_eat_spaces
         {
             while (pos < str.Length && char.IsWhiteSpace(str, pos))
             {
@@ -1082,7 +1082,7 @@ namespace Pchp.Library.DateTime
         /// </summary>
         public static string ReadToSpace(string str, ref int pos)
         {
-            int begin = pos;
+            var begin = pos;
             while (pos < str.Length && str[pos] != ' ')
                 pos++;
 
@@ -1091,8 +1091,8 @@ namespace Pchp.Library.DateTime
 
         public static ReadOnlySpan<char> ReadToDelimiter(string str, ref int pos)
         {
-            int start = pos;
-            int end = -1;
+            var start = pos;
+            var end = -1;
             while (pos < str.Length && end < 0)
             {
                 switch (str[pos])
@@ -1189,7 +1189,7 @@ namespace Pchp.Library.DateTime
         }
 
         /// <summary>Map of a week day name into it's ordinal. Sunday is zero.</summary>
-        readonly static Dictionary<string, int> s_weedays = new Dictionary<string, int>(7 * 2, StringComparer.OrdinalIgnoreCase)
+        private readonly static Dictionary<string, int> s_weedays = new Dictionary<string, int>(7 * 2, StringComparer.OrdinalIgnoreCase)
         {
             { "mon", 1 },
             { "monday", 1 },
@@ -1234,10 +1234,10 @@ namespace Pchp.Library.DateTime
         /// </summary>
         public static int WeekToDay(int year, int week, int day)
         {
-            int dow = (int)new System.DateTime(year, 1, 1).DayOfWeek;
+            var dow = (int)new System.DateTime(year, 1, 1).DayOfWeek;
 
             // the offset for day 1 of week 1:
-            int offset = 0 - (dow > 4 ? dow - 7 : dow);
+            var offset = 0 - (dow > 4 ? dow - 7 : dow);
 
             // add weeks and days:
             return offset + ((week - 1) * 7) + day;
@@ -1280,7 +1280,7 @@ namespace Pchp.Library.DateTime
             }
             else
             {
-                var abbr = str.Substring(pos);
+                var abbr = str[pos..];
                 if (GetZoneOffsetFromAbbr(abbr, out z))
                 {
                     z_abbr = abbr.ToUpperInvariant();
@@ -1302,7 +1302,7 @@ namespace Pchp.Library.DateTime
         /// </summary>
         internal static bool TryParseTimeZoneOffset(string str, int pos, out int minutes)                               // PHP: timelib_parse_tz_cor
         {
-            int length = str.Length - pos;
+            var length = str.Length - pos;
             int value;
 
             switch (length)
@@ -1853,8 +1853,8 @@ namespace Pchp.Library.DateTime
             var time = new DateInfo();
             int len;
 
-            int si = 0; // str index
-            int fi = 0; // format index
+            var si = 0; // str index
+            var fi = 0; // format index
             var allow_extra = false;
 
             for (; fi < format.Length && (si < str.Length || format[fi] == '!' || format[fi] == '|' || format[fi] == '+'); fi++)

@@ -12,6 +12,6 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         internal TypeRefContext EnsureTypeRefContext() => _typeCtx ?? (_typeCtx = TypeRefFactory.CreateTypeRefContext(_containingType));
 
-        TypeRefContext _typeCtx;
+        private TypeRefContext _typeCtx;
     }
 }

@@ -19,7 +19,7 @@ namespace Peachpie.Library.MySql
     [PhpExtension("mysql", Registrator = typeof(Registrator))]
     public static partial class MySql
     {
-        sealed class Registrator
+        private sealed class Registrator
         {
             public Registrator()
             {
@@ -103,9 +103,9 @@ namespace Peachpie.Library.MySql
         /// <summary>
         /// Gets last active connection.
         /// </summary>
-        static MySqlConnectionResource LastConnection(Context ctx) => ctx != null ? MySqlConnectionManager.GetInstance(ctx).GetLastConnection() : null;
+        private static MySqlConnectionResource LastConnection(Context ctx) => ctx != null ? MySqlConnectionManager.GetInstance(ctx).GetLastConnection() : null;
 
-        static MySqlConnectionResource ValidConnection(Context ctx, PhpResource link)
+        private static MySqlConnectionResource ValidConnection(Context ctx, PhpResource link)
         {
             var resource = link ?? LastConnection(ctx);
             if (resource is MySqlConnectionResource mysqllink)
@@ -202,7 +202,7 @@ namespace Peachpie.Library.MySql
         {
             // build connection string:
             string pipe_name = null;
-            int port = -1;
+            var port = -1;
 
             if (server != null)
                 ParseServerName(ref server, out port, out pipe_name);
@@ -241,16 +241,16 @@ namespace Peachpie.Library.MySql
             return builder;
         }
 
-        static void ParseServerName(ref string/*!*/ server, out int port, out string socketPath)
+        private static void ParseServerName(ref string/*!*/ server, out int port, out string socketPath)
         {
             port = -1;
             socketPath = null;
 
-            int i = server.IndexOf(':');
+            var i = server.IndexOf(':');
             if (i == -1) return;
 
-            string port_or_socket = server.Substring(i + 1);
-            server = server.Substring(0, i);
+            var port_or_socket = server[(i + 1)..];
+            server = server[..i];
 
             // socket path:
             if (port_or_socket.Length > 0 && port_or_socket[0] == '/')
@@ -314,18 +314,18 @@ namespace Peachpie.Library.MySql
             //
             List<IDataParameter> parameters = null;
             string commandText = null;
-            int commandTextLast = 0;
+            var commandTextLast = 0;
 
             // Parse values whether it contains non-ascii characters,
             // non-encodable values convert to byte[] parameter:
-            int lastQuote = -1;
-            bool escaped = false;
-            bool containsNonAscii = false;  // whether encoding may corrupt value when storing into BLOB column
-            int escapedChars = 0;    // amount of '\' chars (> 0 means we have to unescape the value)
+            var lastQuote = -1;
+            var escaped = false;
+            var containsNonAscii = false;  // whether encoding may corrupt value when storing into BLOB column
+            var escapedChars = 0;    // amount of '\' chars (> 0 means we have to unescape the value)
 
-            for (int i = 0; i < query.Length; i++)
+            for (var i = 0; i < query.Length; i++)
             {
-                byte b = query[i];
+                var b = query[i];
 
                 if (b == '\'' || b == '\"')
                 {
@@ -344,11 +344,11 @@ namespace Peachpie.Library.MySql
                             commandTextLast = i + 1;
 
                             // param name @paramName
-                            string paramName = string.Concat("_ImplData_", i.ToString());
+                            var paramName = string.Concat("_ImplData_", i.ToString());
 
                             // replace [lastQuote, i] with "@paramName"
                             // and add parameter @paramName
-                            byte[] value = new byte[i - lastQuote - 1 - escapedChars];
+                            var value = new byte[i - lastQuote - 1 - escapedChars];
                             if (escapedChars == 0)
                             {
                                 // we can block-copy the value, there are no escaped characters:
@@ -396,7 +396,7 @@ namespace Peachpie.Library.MySql
                 {
                     // escaped = false
                     // 
-                    byte bnext = ((i + 1) < query.Length) ? query[i + 1] : (byte)0;
+                    var bnext = ((i + 1) < query.Length) ? query[i + 1] : (byte)0;
                     if (b == '/' && bnext == '*') // /*
                     {
                         // /* comment */
@@ -435,12 +435,12 @@ namespace Peachpie.Library.MySql
             Debug.Assert(startFrom >= 0 && startFrom < source.Length);
             Debug.Assert(source.Length - startFrom /* - escapedChars */ >= dest.Length);
 
-            int dest_index = 0; // dest write index
-            int source_length = source.Length;
+            var dest_index = 0; // dest write index
+            var source_length = source.Length;
 
-            for (int i = startFrom; dest_index < dest.Length; i++)
+            for (var i = startFrom; dest_index < dest.Length; i++)
             {
-                byte b = source[i];
+                var b = source[i];
 
                 // unescape the character (invert function to EscapeString)
                 if (b == '\\')// && i < source_length - 1)
@@ -926,7 +926,7 @@ namespace Peachpie.Library.MySql
             return FetchFieldInternal(result, fieldIndex);
         }
 
-        static stdClass FetchFieldInternal(MySqlResultResource/*!*/ result, int fieldIndex)
+        private static stdClass FetchFieldInternal(MySqlResultResource/*!*/ result, int fieldIndex)
         {
             if (!result.CheckFieldIndex(fieldIndex))
                 return null;
@@ -990,14 +990,14 @@ namespace Peachpie.Library.MySql
             var result = MySqlResultResource.ValidResult(resultHandle);
             if (result == null) return null;
 
-            int row_index = result.CurrentRowIndex;
+            var row_index = result.CurrentRowIndex;
             if (row_index < 0) return null;
 
             var array = new PhpArray(result.FieldCount);
 
-            for (int i = 0; i < result.FieldCount; i++)
+            for (var i = 0; i < result.FieldCount; i++)
             {
-                object value = result.GetFieldValue(row_index, i);
+                var value = result.GetFieldValue(row_index, i);
 
                 if (value is PhpString phpstr)
                     array.Add(phpstr.Length);
@@ -1075,7 +1075,7 @@ namespace Peachpie.Library.MySql
             var connection = ValidConnection(null, link);
             if (connection == null) return null;
 
-            object value = connection.QueryGlobalVariable("protocol_version");
+            var value = connection.QueryGlobalVariable("protocol_version");
             return (value != null) ? value.ToString() : DefaultProtocolVersion;
         }
 
@@ -1127,7 +1127,7 @@ namespace Peachpie.Library.MySql
                 }
 
                 var/*!*/result = new ValueList<byte>(bytes.Length);
-                for (int i = 0; i < bytes.Length; i++)
+                for (var i = 0; i < bytes.Length; i++)
                 {
                     switch (bytes[i])
                     {
@@ -1162,7 +1162,7 @@ namespace Peachpie.Library.MySql
             var connection = ValidConnection(ctx, linkIdentifier);
             if (connection == null) return null;
 
-            object value = connection.QueryGlobalVariable("character_set_client");
+            var value = connection.QueryGlobalVariable("character_set_client");
             return (value != null) ? value.ToString() : DefaultClientCharset;
         }
 
@@ -1174,7 +1174,7 @@ namespace Peachpie.Library.MySql
             }
 
             // validate the charset (only a-z, 0-9, _ allowed, see mysqlnd_find_charset_name):
-            for (int i = 0; i < charset.Length; i++)
+            for (var i = 0; i < charset.Length; i++)
             {
                 var c = charset[i];
 

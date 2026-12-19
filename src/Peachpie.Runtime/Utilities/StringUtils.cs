@@ -35,7 +35,7 @@ namespace Pchp.Core.Utilities
                 var bufferpos = 0;
 
                 // appends characters to the result for each byte:
-                for (int i = 0; i < state.bytes.Length; i++)
+                for (var i = 0; i < state.bytes.Length; i++)
                 {
                     var c = state.bytes[i];
 
@@ -81,7 +81,7 @@ namespace Pchp.Core.Utilities
 
             str1.CopyTo(chars);
             chars[str1.Length] = str2;
-            str3.CopyTo(chars.Slice(str1.Length + 1));
+            str3.CopyTo(chars[(str1.Length + 1)..]);
 
             return chars.ToString();
         }
@@ -111,7 +111,7 @@ namespace Pchp.Core.Utilities
                 //    position += spanLength;
                 //}
 
-                for (int i = 0; i < state.Length; i++)
+                for (var i = 0; i < state.Length; i++)
                 {
                     chars[state.Length - i - 1] = state[i];
                 }

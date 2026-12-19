@@ -100,7 +100,8 @@ namespace Pchp.Core.Dynamic
                      * call(...args_var...)
                      */
 
-                    invocation = Expression.Block(new[] { args_var },
+                    invocation = Expression.Block(
+                        [args_var],
                         // args_var = ArgumentsToArray(...).AsSpan()
                         Expression.Assign(args_var, Expression.Call(Cache.Operators.PhpValueArray_AsReadOnlySpan, BinderHelpers.UnpackArgumentsToArray(methods, bound.Arguments, bound.Context, bound.ClassContext))),
                         // 
@@ -163,7 +164,7 @@ namespace Pchp.Core.Dynamic
             }
         }
 
-        MethodBase[] ResolveMethods(CallSiteContext bound, string name, string nameOpt)
+        private MethodBase[] ResolveMethods(CallSiteContext bound, string name, string nameOpt)
         {
             var routine = bound.CurrentContext.GetDeclaredFunction(name) ?? ((nameOpt != null) ? bound.CurrentContext.GetDeclaredFunction(nameOpt) : null);
             if (routine == null)
@@ -234,8 +235,8 @@ namespace Pchp.Core.Dynamic
     [DebuggerNonUserCode]
     class CallInstanceMethodBinder : CallBinder
     {
-        readonly string _name;
-        readonly Type _classCtx;
+        private readonly string _name;
+        private readonly Type   _classCtx;
 
         protected override CallSiteContext CreateContext() => new CallSiteContext(false) { ClassContext = _classCtx, Name = _name };
 
@@ -258,12 +259,10 @@ namespace Pchp.Core.Dynamic
             }
 
             // candidates:
-            return bound.TargetType
-                .SelectRuntimeMethods(bound.Name, bound.ClassContext)
-                .NonStaticPreferably()
-                .SelectVisible(bound.ClassContext)
-                .Construct(bound.TypeArguments)
-                .ToArray();
+            return
+            [
+                .. bound.TargetType.SelectRuntimeMethods(bound.Name, bound.ClassContext).NonStaticPreferably().SelectVisible(bound.ClassContext).Construct(bound.TypeArguments),
+            ];
         }
 
         protected override Expression BindMissingMethod(CallSiteContext bound)
@@ -298,11 +297,11 @@ namespace Pchp.Core.Dynamic
                 {
                     // Template: target.__call(name, array)
                     // regular PHP behavior:
-                    call_args = new Expression[]
-                    {
+                    call_args =
+                    [
                         name_expr,
                         BinderHelpers.NewPhpArray(bound.Arguments, bound.Context, bound.ClassContext),
-                    };
+                    ];
                 }
 
                 return OverloadBinder.BindOverloadCall(_returnType, bound.TargetInstance, call.Methods, bound.Context, call_args, false);
@@ -322,9 +321,9 @@ namespace Pchp.Core.Dynamic
     [DebuggerNonUserCode]
     class CallStaticMethodBinder : CallBinder
     {
-        readonly PhpTypeInfo _type;
-        readonly string _name;
-        readonly Type _classCtx;
+        private readonly PhpTypeInfo _type;
+        private readonly string      _name;
+        private readonly Type        _classCtx;
 
         protected override CallSiteContext CreateContext() => new CallSiteContext(true) { ClassContext = _classCtx, TargetType = _type, Name = _name };
 
@@ -364,7 +363,7 @@ namespace Pchp.Core.Dynamic
                 }
 
                 //
-                return candidates.Construct(bound.TypeArguments).ToArray();
+                return [.. candidates.Construct(bound.TypeArguments)];
             }
             else
             {
@@ -410,11 +409,11 @@ namespace Pchp.Core.Dynamic
                 {
                     // Template: target.__call(name, array)
                     // regular PHP behavior:
-                    call_args = new Expression[]
-                    {
+                    call_args =
+                    [
                         name_expr,
                         BinderHelpers.NewPhpArray(bound.Arguments, bound.Context, bound.ClassContext),
-                    };
+                    ];
                 }
 
                 return OverloadBinder.BindOverloadCall(_returnType, bound.TargetInstance, call.Methods, bound.Context, call_args,

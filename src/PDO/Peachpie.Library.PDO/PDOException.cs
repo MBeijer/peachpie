@@ -27,8 +27,7 @@ namespace Peachpie.Library.PDO
         [PhpHidden]
         private PhpArray? _errorInfo;
 
-        [PhpHidden]
-        readonly PDO.ErrorInfo _error;
+        [PhpHidden] private readonly PDO.ErrorInfo _error;
 
         /// <summary>
         /// SQLSTATE error code.

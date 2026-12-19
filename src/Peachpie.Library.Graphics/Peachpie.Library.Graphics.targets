@@ -1,0 +1,7 @@
+<Project>
+  <!-- Carry the GD fonts through indirect references to Peachpie.App as well. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)Fonts/*" Link="Peachpie.GD/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

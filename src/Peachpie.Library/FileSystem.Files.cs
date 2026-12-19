@@ -42,7 +42,7 @@ namespace Pchp.Library
 		/// </remarks>
 		/// <param name="stat">A <see cref="StatStruct"/> returned by a stream wrapper.</param>
 		/// <returns>A <see cref="PhpArray"/> in the format of the <c>stat()</c> PHP function.</returns>
-		static PhpArray BuildStatArray(StatStruct stat)
+        private static PhpArray BuildStatArray(StatStruct stat)
         {
             // An unitialized StatStruct means an error.
             if (stat.st_ctime == 0) return null;
@@ -560,7 +560,7 @@ namespace Pchp.Library
 
         #region Stat Flags (is_* functions)
 
-        static readonly char[] s_invalidPathChars = Path.GetInvalidPathChars();
+        private static readonly char[] s_invalidPathChars = Path.GetInvalidPathChars();
 
         /// <summary>
         /// Tells whether the path is a directory.
@@ -726,8 +726,8 @@ namespace Pchp.Library
                 return false;
             }
 
-            bool isDir = PhpPath.is_dir(ctx, path);
-            FileSystemInfo fInfo = isDir
+            var isDir = PhpPath.is_dir(ctx, path);
+            var fInfo = isDir
                 ? (FileSystemInfo)new DirectoryInfo(path)
                 : new FileInfo(path);
 
@@ -806,7 +806,7 @@ namespace Pchp.Library
                 {
                     var sepidx = uname.IndexOf('/');
                     var domain_user = sepidx >= 0
-                        ? (uname.Remove(sepidx), uname.Substring(sepidx + 1))
+                        ? (uname.Remove(sepidx), uname[(sepidx + 1)..])
                         : (null, uname);
 
                     identity = new NTAccount(domain_user.Item1, domain_user.Item2);
@@ -832,7 +832,7 @@ namespace Pchp.Library
                 {
                     file.SetOwner(uname);
                 }
-                else if (user.IsLong(out long uid))
+                else if (user.IsLong(out var uid))
                 {
                     file.SetOwner(new UnixUserInfo(uid));
                 }

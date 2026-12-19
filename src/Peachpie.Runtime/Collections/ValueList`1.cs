@@ -12,9 +12,9 @@ namespace Pchp.Core.Collections
     [DebuggerDisplay("{typeof(T).FullName,nq}[{_count}]")]
     public struct ValueList<T> : IList<T>
     {
-        int _count;
+        private int _count;
 
-        T[] _array;
+        private T[] _array;
 
         /// <summary>
         /// Gets new empty list.
@@ -238,7 +238,7 @@ namespace Pchp.Core.Collections
             var count = _count;
             var array = _array;
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 yield return array[i];
             }
@@ -357,10 +357,10 @@ namespace Pchp.Core.Collections
 
         public struct ValueEnumerator
         {
-            readonly T[] _array;
-            readonly int _count;
+            private readonly T[] _array;
+            private readonly int _count;
 
-            int index;
+            private int index;
 
             internal ValueEnumerator(ref ValueList<T> list)
             {
@@ -374,10 +374,10 @@ namespace Pchp.Core.Collections
             public T Current => _array[index];
         }
 
-        sealed class ArraySegmentClass : IReadOnlyList<T>
+        private sealed class ArraySegmentClass : IReadOnlyList<T>
         {
-            readonly T[] _array;
-            readonly int _count;
+            private readonly T[] _array;
+            private readonly int _count;
 
             public ArraySegmentClass(T[] array, int count)
             {
@@ -391,7 +391,7 @@ namespace Pchp.Core.Collections
 
             public IEnumerator<T> GetEnumerator()
             {
-                for (int i = 0; i < _count; i++)
+                for (var i = 0; i < _count; i++)
                 {
                     yield return _array[i];
                 }

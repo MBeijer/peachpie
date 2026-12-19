@@ -35,7 +35,8 @@ namespace Pchp.CodeAnalysis.Symbols
 
         /// <summary><see cref="FullName"/> as string.</summary>
         internal string FullNameString => _FullNameString ??= FullName.ToString();
-        string _FullNameString;
+
+        private string _FullNameString;
 
         /// <summary>
         /// Optional.
@@ -119,7 +120,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        byte _autoloadFlag = 0xff;
+        private byte _autoloadFlag = 0xff;
 
         #endregion
 
@@ -130,7 +131,7 @@ namespace Pchp.CodeAnalysis.Symbols
             /// <summary>
             /// Type using the trait.
             /// </summary>
-            readonly SourceTypeSymbol ContainingType;
+            private readonly SourceTypeSymbol ContainingType;
 
             /// <summary>
             /// Constructed trait type symbol.
@@ -157,13 +158,14 @@ namespace Pchp.CodeAnalysis.Symbols
                     return _lazyTraitInstanceField;
                 }
             }
-            IFieldSymbol _lazyTraitInstanceField;
+
+            private IFieldSymbol _lazyTraitInstanceField;
 
             /// <summary>
             /// Specifies implementation of a trait method in containing class.
             /// </summary>
             [DebuggerDisplay("{Accessibility} {Name,nq} -> {SourceMethod}")]
-            struct DeclaredAs
+            private struct DeclaredAs
             {
                 /// <summary>
                 /// Trait method.
@@ -184,7 +186,7 @@ namespace Pchp.CodeAnalysis.Symbols
             /// <summary>
             /// Gets real accessibility (visibility) of trait member.
             /// </summary>
-            Accessibility DeclaredAccessibility(MethodSymbol m)
+            private Accessibility DeclaredAccessibility(MethodSymbol m)
             {
                 if (m is SynthesizedMethodSymbol sm && sm.ForwardedCall != null)
                 {
@@ -199,7 +201,7 @@ namespace Pchp.CodeAnalysis.Symbols
             /// <summary>
             /// Map of visible trait members how to be declared in containing class.
             /// </summary>
-            Dictionary<Name, DeclaredAs> MembersMap
+            private Dictionary<Name, DeclaredAs> MembersMap
             {
                 get
                 {
@@ -210,9 +212,9 @@ namespace Pchp.CodeAnalysis.Symbols
                         var map = new Dictionary<Name, DeclaredAs>();
 
                         // mehods that will be mapped to containing class:
-                        IEnumerable<MethodSymbol> traitmethods = Symbol.GetMembers()
-                            .OfType<MethodSymbol>()
-                            .Where(m => m.MethodKind == MethodKind.Ordinary); // only regular methods, not constructors
+                        var traitmethods = Symbol.GetMembers()
+                                                 .OfType<MethodSymbol>()
+                                                 .Where(m => m.MethodKind == MethodKind.Ordinary); // only regular methods, not constructors
 
                         // methods from used traits:
                         if (Symbol.OriginalDefinition is SourceTypeSymbol srct && !srct.TraitUses.IsEmpty)
@@ -250,7 +252,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                                 if (a is TraitsUse.TraitAdaptationPrecedence precedence)
                                 {
-                                    if (map.TryGetValue(membername, out DeclaredAs declared) &&
+                                    if (map.TryGetValue(membername, out var declared) &&
                                         precedence.IgnoredTypes.Select(t => t.QualifiedName.Value).Contains(((IPhpTypeSymbol)declared.SourceMethod.ContainingType.OriginalDefinition).FullName))
                                     {
                                         // member was hidden
@@ -263,9 +265,9 @@ namespace Pchp.CodeAnalysis.Symbols
                                     var qname = a.TraitMemberName.Item1 != null ? a.TraitMemberName.Item1.QualifiedName.Value : phpt.FullName;
 
                                     // add an alias to the map:
-                                    if (sourcemembers.TryGetValue(new MemberQualifiedName(qname, membername), out MethodSymbol s))
+                                    if (sourcemembers.TryGetValue(new MemberQualifiedName(qname, membername), out var s))
                                     {
-                                        if (map.TryGetValue(membername, out DeclaredAs declaredas) && declaredas.SourceMethod == s)
+                                        if (map.TryGetValue(membername, out var declaredas) && declaredas.SourceMethod == s)
                                         {
                                             // aliasing the symbol, remove the old declaration
                                             map.Remove(membername);
@@ -299,7 +301,8 @@ namespace Pchp.CodeAnalysis.Symbols
                     return _lazyMembersMap;
                 }
             }
-            Dictionary<Name, DeclaredAs> _lazyMembersMap;
+
+            private Dictionary<Name, DeclaredAs> _lazyMembersMap;
 
             /// <summary>
             /// Gets synthesized members (methods, properties, constants).
@@ -313,9 +316,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 return _lazyMembers;
             }
-            ImmutableArray<Symbol> _lazyMembers;
 
-            IEnumerable<Symbol> CreateMembers()
+            private ImmutableArray<Symbol> _lazyMembers;
+
+            private IEnumerable<Symbol> CreateMembers()
             {
                 // properties
                 foreach (var p in Symbol.EnumerateProperties())
@@ -352,7 +356,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 yield break;
             }
 
-            SynthesizedMethodSymbol CreateTraitMethodImplementation(DeclaredAs declared)
+            private SynthesizedMethodSymbol CreateTraitMethodImplementation(DeclaredAs declared)
             {
                 return new SynthesizedTraitMethodSymbol(
                     ContainingType, declared.Name, declared.SourceMethod, declared.Accessibility,
@@ -372,8 +376,8 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #endregion
 
-        readonly protected TypeDecl _syntax;
-        readonly SourceFileSymbol _file;
+        readonly protected TypeDecl         _syntax;
+        private readonly   SourceFileSymbol _file;
 
         /// <summary>
         /// Resolved base type.
@@ -383,9 +387,9 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Resolved base interfaces.
         /// </summary>
-        ImmutableArray<NamedTypeSymbol> _lazyInterfacesType;
+        private ImmutableArray<NamedTypeSymbol> _lazyInterfacesType;
 
-        ImmutableArray<TraitUse> _lazyTraitUses;
+        private ImmutableArray<TraitUse> _lazyTraitUses;
 
         /// <summary>
         /// Whether is this particular declaration unreachable according to the analysis.
@@ -408,7 +412,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        bool IsUnreachableChecked(ref HashSet<QualifiedName> visited)
+        private bool IsUnreachableChecked(ref HashSet<QualifiedName> visited)
         {
             if (IsMarkedUnreachable || MissingBase != null)
             {
@@ -419,7 +423,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (_syntax.BaseClass != null || _syntax.ImplementsList.Length != 0 || HasTraitUses)
             {
-                if (visited == null) visited = new HashSet<QualifiedName>() { FullName };
+                if (visited == null) visited = [FullName];
 
                 if (_syntax.BaseClass != null)
                 {
@@ -460,8 +464,9 @@ namespace Pchp.CodeAnalysis.Symbols
                 return _nextVersion;
             }
         }
-        SourceTypeSymbol _nextVersion;
-        int _version;
+
+        private SourceTypeSymbol _nextVersion;
+        private int              _version;
 
         /// <summary>
         /// Gets value indicating the class uses traits.
@@ -482,7 +487,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (_nextVersion == null)
             {
-                return this.IsEmittableType() ? ImmutableArray.Create(this) : ImmutableArray<SourceTypeSymbol>.Empty;
+                return this.IsEmittableType() ? [this] : ImmutableArray<SourceTypeSymbol>.Empty;
             }
             else
             {
@@ -500,33 +505,33 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        ImmutableArray<MethodSymbol> _lazyCtors;   // .ctor
-        IFieldSymbol _lazyContextField;   // protected Pchp.Core.Context <ctx>;
-        IFieldSymbol _lazyRuntimeFieldsField; // internal Pchp.Core.PhpArray <runtimeFields>;
-        SynthesizedStaticFieldsHolder/*!*/_staticsContainer; // class __statics { ... }
+        private ImmutableArray<MethodSymbol>       _lazyCtors;   // .ctor
+        private IFieldSymbol                       _lazyContextField;   // protected Pchp.Core.Context <ctx>;
+        private IFieldSymbol                       _lazyRuntimeFieldsField; // internal Pchp.Core.PhpArray <runtimeFields>;
+        private SynthesizedStaticFieldsHolder/*!*/ _staticsContainer; // class __statics { ... }
 
         /// <summary>
         /// Defined type members, methods, fields and constants.
         /// Does not include synthesized members.
         /// </summary>
-        List<Symbol> _lazyMembers;
+        private List<Symbol> _lazyMembers;
 
         /// <summary>
         /// Populated symbol attributes.
         /// </summary>
-        ImmutableArray<AttributeData> _lazyAttributes;
+        private ImmutableArray<AttributeData> _lazyAttributes;
 
         /// <summary>
         /// In case the type is declared conditionally,
         /// postpone reporting the diagnostics so they might get ignored eventually.
         /// </summary>
-        DiagnosticBag _postponedDiagnostics;
+        private DiagnosticBag _postponedDiagnostics;
 
         public SourceFileSymbol ContainingFile => _file;
 
-        Location CreateLocation(TextSpan span) => Location.Create(ContainingFile.SyntaxTree, span);
+        private Location CreateLocation(TextSpan span) => Location.Create(ContainingFile.SyntaxTree, span);
 
-        Location CreateLocation(Devsense.PHP.Text.Span span) => CreateLocation(span.ToTextSpan());
+        private Location CreateLocation(Devsense.PHP.Text.Span span) => CreateLocation(span.ToTextSpan());
 
         #region Construction
 
@@ -635,14 +640,14 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        readonly object _basetypes_sync = new object();
+        private readonly object _basetypes_sync = new object();
 
-        ImmutableArray<NamedTypeSymbol> SelectInterfaces(TypeRefSymbol[] tsignature, ImmutableArray<NamedTypeSymbol> boundtypes)
+        private ImmutableArray<NamedTypeSymbol> SelectInterfaces(TypeRefSymbol[] tsignature, ImmutableArray<NamedTypeSymbol> boundtypes)
         {
             Debug.Assert(tsignature.Length == boundtypes.Length);
             List<NamedTypeSymbol> list = null;
 
-            for (int i = 0; i < tsignature.Length; i++)
+            for (var i = 0; i < tsignature.Length; i++)
             {
                 if (tsignature[i].Attributes.IsInterface())
                 {
@@ -655,12 +660,12 @@ namespace Pchp.CodeAnalysis.Symbols
             return (list != null) ? list.AsImmutableOrEmpty() : ImmutableArray<NamedTypeSymbol>.Empty;
         }
 
-        static ImmutableArray<TraitUse> SelectTraitUses(SourceTypeSymbol owner, TypeRefSymbol[] tsignature, ImmutableArray<NamedTypeSymbol> boundtypes)
+        private static ImmutableArray<TraitUse> SelectTraitUses(SourceTypeSymbol owner, TypeRefSymbol[] tsignature, ImmutableArray<NamedTypeSymbol> boundtypes)
         {
             Debug.Assert(tsignature.Length == boundtypes.Length);
             List<TraitUse> list = null;
 
-            for (int i = 0; i < tsignature.Length; i++)
+            for (var i = 0; i < tsignature.Length; i++)
             {
                 if (tsignature[i].Attributes.IsTrait())
                 {
@@ -673,7 +678,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return (list != null) ? list.AsImmutableOrEmpty() : ImmutableArray<TraitUse>.Empty;
         }
 
-        void ResolveBaseTypesNoLock(TypeRefSymbol[] tsignature, DiagnosticBag diagnostics)
+        private void ResolveBaseTypesNoLock(TypeRefSymbol[] tsignature, DiagnosticBag diagnostics)
         {
             Debug.Assert(tsignature.Length >= 1, "at least base type should be in tsignature");   // [0] is base class
 
@@ -714,8 +719,8 @@ namespace Pchp.CodeAnalysis.Symbols
                 var variations = Variations(tsignature.Select(t => t.Symbol).AsImmutable(), this.ContainingFile);
 
                 // instantiate versions
-                bool self = true;       // first we update bound types in current instance, then we create versions
-                int lastVersion = 0;    // the SourceTypeSymbol version, 0 ~ a single version, >0 ~ multiple version
+                var self = true;       // first we update bound types in current instance, then we create versions
+                var lastVersion = 0;    // the SourceTypeSymbol version, 0 ~ a single version, >0 ~ multiple version
                 foreach (var v in variations)
                 {
                     Debug.Assert(v.Length == tsignature.Length, "variation should be the same length as tsignature");
@@ -789,9 +794,9 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        bool CheckForErrors(List<Diagnostic> errors, TypeRefSymbol[] tsignature, ImmutableArray<NamedTypeSymbol> boundtypes)
+        private bool CheckForErrors(List<Diagnostic> errors, TypeRefSymbol[] tsignature, ImmutableArray<NamedTypeSymbol> boundtypes)
         {
-            int count = errors.Count;
+            var count = errors.Count;
 
             // check the base:
             var v_base = boundtypes[0];
@@ -806,7 +811,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             // check implements and use
-            for (int i = 0; i < tsignature.Length; i++)
+            for (var i = 0; i < tsignature.Length; i++)
             {
                 var target = tsignature[i].Attributes;
                 var bound = boundtypes[i];
@@ -825,7 +830,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return count != errors.Count;
         }
 
-        void CheckForCircularBase(SourceTypeSymbol t, DiagnosticBag diagnostics)
+        private void CheckForCircularBase(SourceTypeSymbol t, DiagnosticBag diagnostics)
         {
             if (t.BaseType != null && t.BaseType.SpecialType != SpecialType.System_Object)
             {
@@ -841,20 +846,20 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static ErrorTypeSymbol CreateInCycleErrorType(QualifiedName name)
+        private static ErrorTypeSymbol CreateInCycleErrorType(QualifiedName name)
         {
             return new MissingMetadataTypeSymbol(name.ClrName(), 0, false);
         }
 
-        static IEnumerable<ImmutableArray<T>> Variations<T>(ImmutableArray<T> types, SourceFileSymbol containingFile) where T : NamedTypeSymbol
+        private static IEnumerable<ImmutableArray<T>> Variations<T>(ImmutableArray<T> types, SourceFileSymbol containingFile) where T : NamedTypeSymbol
         {
             if (types.Length == 0)
             {
-                return new ImmutableArray<T>[] { ImmutableArray<T>.Empty };
+                return [ImmutableArray<T>.Empty];
             }
 
             // skip non ambiguous types
-            int i = 0;
+            var i = 0;
             while (i < types.Length && (types[i] == null || types[i].IsErrorType() == false))
             {
                 i++;
@@ -862,7 +867,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (i == types.Length)
             {
-                return new ImmutableArray<T>[] { types };
+                return [types];
             }
 
             // [prefix, {types[i]}, Variations(types[i+1..])
@@ -879,7 +884,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var best = ambiguity.FirstOrDefault(x => x is SourceTypeSymbol srct && ReferenceEquals(srct.ContainingFile, containingFile) && !srct.Syntax.IsConditional && !srct.IsUnreachable);
             if (best != null)
             {
-                ambiguity = new List<T>(1) { best };
+                ambiguity = [with(1), best];
             }
 
             return ambiguity.SelectMany(t =>
@@ -889,12 +894,14 @@ namespace Pchp.CodeAnalysis.Symbols
                 // prefix + t + |suffixvariations|
                 foreach (var v in suffixvariations)
                 {
-                    var bldr = ImmutableArray.CreateBuilder<T>(types.Length);
-                    bldr.AddRange(prefix);
-                    bldr.Add(t);
-                    bldr.AddRange(v);
                     // prefix + t + v
-                    list.Add(bldr.ToImmutable());
+                    list.Add(
+                        [
+                            .. prefix,
+                            t,
+                            .. v, // prefix + t + v
+                        ]
+                    );
                 }
 
                 //
@@ -902,7 +909,7 @@ namespace Pchp.CodeAnalysis.Symbols
             });
         }
 
-        struct TypeRefSymbol
+        private struct TypeRefSymbol
         {
             public INamedTypeRef TypeRef;
             public NamedTypeSymbol Symbol;
@@ -1071,15 +1078,18 @@ namespace Pchp.CodeAnalysis.Symbols
             GetAttributes();
         }
 
-        List<Symbol> EnsureMembers()
+        private List<Symbol> EnsureMembers()
         {
             if (_lazyMembers == null)
             {
-                var members = new List<Symbol>();
+                List<Symbol> members =
+                [
+                    .. LoadMethods(),
+                    .. LoadFields(),
+                    //
+                ];
 
                 //
-                members.AddRange(LoadMethods());
-                members.AddRange(LoadFields());
 
                 //
                 Interlocked.CompareExchange(ref _lazyMembers, members, null);
@@ -1090,7 +1100,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected virtual MethodSymbol CreateSourceMethod(MethodDecl m) => new SourceMethodSymbol(this, m);
 
-        ImmutableArray<AttributeData> PopulateSourceAttributes()
+        private ImmutableArray<AttributeData> PopulateSourceAttributes()
         {
             var phpattrs = Syntax.GetAttributes();
             if (phpattrs.Count == 0)
@@ -1102,12 +1112,12 @@ namespace Pchp.CodeAnalysis.Symbols
             return binder.BindAttributes(phpattrs);
         }
 
-        IEnumerable<MethodSymbol> LoadMethods()
+        private IEnumerable<MethodSymbol> LoadMethods()
         {
             return _syntax.Members.OfType<MethodDecl>().Select(m => CreateSourceMethod(m));
         }
 
-        IEnumerable<FieldSymbol> LoadFields()
+        private IEnumerable<FieldSymbol> LoadFields()
         {
             var binder = new SemanticsBinder(DeclaringCompilation, ContainingFile.SyntaxTree, locals: null, routine: null, self: this);
 
@@ -1116,7 +1126,7 @@ namespace Pchp.CodeAnalysis.Symbols
             if (ctor != null)
             {
                 var ps = ctor.Signature.FormalParams;
-                for (int i = 0; i < ps.Length; i++)
+                for (var i = 0; i < ps.Length; i++)
                 {
                     var p = ps[i];
                     if (p != null && p.IsConstructorProperty)
@@ -1191,7 +1201,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Gets magic <c>__toString</c> method of class or <c>null</c>.
         /// Gets <c>null</c> if the type is trait or interface or <c>__toString</c> is not defined.
         /// </summary>
-        MethodSymbol TryGetMagicToString()
+        private MethodSymbol TryGetMagicToString()
         {
             if (this.IsInterface || this.IsTrait)
             {
@@ -1204,7 +1214,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 .SingleOrDefault();
         }
 
-        bool HasMagicToString()
+        private bool HasMagicToString()
         {
             return !this.IsInterface && !this.IsTrait &&
                 this.Syntax.Members.Contains(m =>
@@ -1217,7 +1227,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Gets magic <c>__invoke</c> method of class or <c>null</c>.
         /// Gets <c>null</c> if the type is trait or interface or <c>__invoke</c> is not defined.
         /// </summary>
-        MethodSymbol TryGetMagicInvoke()
+        private MethodSymbol TryGetMagicInvoke()
         {
             if (this.IsInterface || this.IsTrait)
             {
@@ -1234,7 +1244,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Gets <c>__destruct</c> method of class or <c>null</c>.
         /// Gets <c>null</c> if the type is trait or interface or <c>__destruct</c> is not defined.
         /// </summary>
-        MethodSymbol TryGetDestruct()
+        private MethodSymbol TryGetDestruct()
         {
             if (this.IsInterface || this.IsTrait)
             {
@@ -1382,7 +1392,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public override bool IsSerializable => false;
 
-        public override ImmutableArray<Location> Locations => ImmutableArray.Create(CreateLocation(_syntax.Span));
+        public override ImmutableArray<Location> Locations => [CreateLocation(_syntax.Span)];
 
         internal override bool ShouldAddWinRTMembers => false;
 
@@ -1455,7 +1465,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 if (TraitUses.IsEmpty)
                 {
-                    return Enumerable.Empty<SynthesizedMethodSymbol>();
+                    return [];
                 }
                 else
                 {
@@ -1470,7 +1480,7 @@ namespace Pchp.CodeAnalysis.Symbols
                             {
                                 if (fieldsset == null)
                                 {
-                                    fieldsset = new HashSet<string>();
+                                    fieldsset = [];
                                 }
 
                                 if (fieldsset.Add(fld.Name) == false)
@@ -1553,11 +1563,11 @@ namespace Pchp.CodeAnalysis.Symbols
         /// - 1: type is marked to be autoloaded.<br/>
         /// - 2: type is marked to be autoloaded and it is the only unconditional declaration in its source file.<br/>
         /// </summary>
-        byte ResolvePhpTypeAutoloadFlag()
+        private byte ResolvePhpTypeAutoloadFlag()
         {
             var options = DeclaringCompilation.Options;
 
-            bool isautoload = false;
+            var isautoload = false;
 
             // match the class in classmap:
             if (options.Autoload_ClassMapFiles != null &&
@@ -1587,10 +1597,10 @@ namespace Pchp.CodeAnalysis.Symbols
                         // "Monolog\" -> "Monolog\"
                         // "A\B\" -> "A\B\"
                         var nsprefix = prefix_path.prefix;
-                        nsprefix = nsprefix.Substring(0, nsprefix.LastIndexOf(QualifiedName.Separator) + 1);
+                        nsprefix = nsprefix[..(nsprefix.LastIndexOf(QualifiedName.Separator) + 1)];
 
                         // path+{fullname without prefix namespace} == {relativeFilePath}
-                        var expectedpath = PhpFileUtilities.NormalizeSlashes(Path.Combine(prefix_path.path, fullname.Substring(nsprefix.Length) + ".php"));
+                        var expectedpath = PhpFileUtilities.NormalizeSlashes(Path.Combine(prefix_path.path, fullname[nsprefix.Length..] + ".php"));
                         if (expectedpath.Equals(relativeFilePath, StringComparison.InvariantCultureIgnoreCase))
                         {
                             isautoload = true;
@@ -1634,7 +1644,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 // ContainingFile.SyntaxTree.Root contains a global code?
                 var statements = new List<Statement>(ContainingFile.SyntaxTree.Root.Statements);
-                for (int i = 0; i < statements.Count; i++)
+                for (var i = 0; i < statements.Count; i++)
                 {
                     var stmt = statements[i];
 
@@ -1699,10 +1709,10 @@ namespace Pchp.CodeAnalysis.Symbols
                 // [PhpTypeAttribute(string FullName, string FileName)]
                 phptypeattr = new SynthesizedAttributeData(
                     DeclaringCompilation.CoreMethods.Ctors.PhpTypeAttribute_string_string,
-                    ImmutableArray.Create(
+                    [
                         DeclaringCompilation.CreateTypedConstant(FullNameString),
                         DeclaringCompilation.CreateTypedConstant(ContainingFile.RelativeFilePath.ToString())
-                    ),
+                    ],
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
             }
             else
@@ -1710,11 +1720,11 @@ namespace Pchp.CodeAnalysis.Symbols
                 // [PhpTypeAttribute(string FullName, string FileName, byte Autoload)]
                 phptypeattr = new SynthesizedAttributeData(
                     DeclaringCompilation.CoreMethods.Ctors.PhpTypeAttribute_string_string_byte,
-                    ImmutableArray.Create(
+                    [
                         DeclaringCompilation.CreateTypedConstant(FullNameString),
                         DeclaringCompilation.CreateTypedConstant(ContainingFile.RelativeFilePath.ToString()),
                         DeclaringCompilation.CreateTypedConstant(autoload)
-                    ),
+                    ],
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
             }
 

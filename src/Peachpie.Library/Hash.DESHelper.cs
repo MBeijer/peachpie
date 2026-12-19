@@ -7,7 +7,7 @@ namespace Pchp.Library
     public static partial class Strings
     {
         // This code was copied and modified from The PHP Interpreter (https://github.com/php/php-src/blob/master/ext/standard/crypt_freesec.c)
-        static class DES
+        private static class DES
         {
             
             #region Variables    
@@ -17,16 +17,17 @@ namespace Pchp.Library
 
             private static byte[,] m_sbox = new byte[4, 4096];
 
-            private static uint[] bits32 = {
-            0x80000000, 0x40000000, 0x20000000, 0x10000000,
+            private static uint[] bits32 =
+            [
+                0x80000000, 0x40000000, 0x20000000, 0x10000000,
             0x08000000, 0x04000000, 0x02000000, 0x01000000,
             0x00800000, 0x00400000, 0x00200000, 0x00100000,
             0x00080000, 0x00040000, 0x00020000, 0x00010000,
             0x00008000, 0x00004000, 0x00002000, 0x00001000,
             0x00000800, 0x00000400, 0x00000200, 0x00000100,
             0x00000080, 0x00000040, 0x00000020, 0x00000010,
-            0x00000008, 0x00000004, 0x00000002, 0x00000001
-            };
+            0x00000008, 0x00000004, 0x00000002, 0x00000001,
+            ];
 
             private static byte[,] sbox = {
             {
@@ -79,37 +80,42 @@ namespace Pchp.Library
             }
             };
 
-            private static byte[] IP = {
+            private static byte[] IP =
+            [
                 58, 50, 42, 34, 26, 18, 10,  2, 60, 52, 44, 36, 28, 20, 12,  4,
                 62, 54, 46, 38, 30, 22, 14,  6, 64, 56, 48, 40, 32, 24, 16,  8,
                 57, 49, 41, 33, 25, 17,  9,  1, 59, 51, 43, 35, 27, 19, 11,  3,
-                61, 53, 45, 37, 29, 21, 13,  5, 63, 55, 47, 39, 31, 23, 15,  7
-            };
+                61, 53, 45, 37, 29, 21, 13,  5, 63, 55, 47, 39, 31, 23, 15,  7,
+            ];
 
-            private static byte[] key_perm = {
+            private static byte[] key_perm =
+            [
                 57, 49, 41, 33, 25, 17,  9,  1, 58, 50, 42, 34, 26, 18,
                 10,  2, 59, 51, 43, 35, 27, 19, 11,  3, 60, 52, 44, 36,
                 63, 55, 47, 39, 31, 23, 15,  7, 62, 54, 46, 38, 30, 22,
-                14,  6, 61, 53, 45, 37, 29, 21, 13,  5, 28, 20, 12,  4
-            };
+                14,  6, 61, 53, 45, 37, 29, 21, 13,  5, 28, 20, 12,  4,
+            ];
 
-            private static byte[] comp_perm = {
+            private static byte[] comp_perm =
+            [
                 14, 17, 11, 24,  1,  5,  3, 28, 15,  6, 21, 10,
                 23, 19, 12,  4, 26,  8, 16,  7, 27, 20, 13,  2,
                 41, 52, 31, 37, 47, 55, 30, 40, 51, 45, 33, 48,
-                44, 49, 39, 56, 34, 53, 46, 42, 50, 36, 29, 32
-            };
+                44, 49, 39, 56, 34, 53, 46, 42, 50, 36, 29, 32,
+            ];
 
-            private static byte[] pbox = {
+            private static byte[] pbox =
+            [
                 16,  7, 20, 21, 29, 12, 28, 17,  1, 15, 23, 26,  5, 18, 31, 10,
-                 2,  8, 24, 14, 32, 27,  3,  9, 19, 13, 30,  6, 22, 11,  4, 25
-            };
+                 2,  8, 24, 14, 32, 27,  3,  9, 19, 13, 30,  6, 22, 11,  4, 25,
+            ];
 
-            private static byte[] bits8 = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
+            private static byte[] bits8 = [0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01];
 
-            private static byte[] key_shifts = {
-                  1, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1
-            };
+            private static byte[] key_shifts =
+            [
+                1, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1,
+            ];
 
             private static uint[,] ip_maskl = new uint[8, 256];
             private static uint[,] ip_maskr = new uint[8, 256];
@@ -135,17 +141,17 @@ namespace Pchp.Library
             {
                 byte bits28Index = 4;
                 byte bits24Index = 8;
-                byte[,] u_sbox = new byte[8, 64];
-                byte[] init_perm = new byte[64];
-                byte[] final_perm = new byte[64];
-                byte[] inv_key_perm = new byte[64];
-                byte[] inv_comp_perm = new byte[56];
-                byte[] un_pbox = new byte[32];
+                var u_sbox = new byte[8, 64];
+                var init_perm = new byte[64];
+                var final_perm = new byte[64];
+                var inv_key_perm = new byte[64];
+                var inv_comp_perm = new byte[56];
+                var un_pbox = new byte[32];
 
                 // Invert the S-boxes, reordering the input bits.
-                int b = 0;
-                for (int i = 0; i < 8; i++)
-                    for (int j = 0; j < 64; j++)
+                var b = 0;
+                for (var i = 0; i < 8; i++)
+                    for (var j = 0; j < 64; j++)
                     {
                         b = (j & 0x20) | ((j & 1) << 4) | ((j >> 1) & 0xf);
                         u_sbox[i, j] = sbox[i, b];
@@ -183,7 +189,7 @@ namespace Pchp.Library
                 int inbit, obit;
                 for (byte k = 0; k < 8; k++)
                 {
-                    for (int i = 0; i < 256; i++)
+                    for (var i = 0; i < 256; i++)
                     {
                         ip_maskl[k, i] = 0;
                         ip_maskr[k, i] = 0;
@@ -246,7 +252,7 @@ namespace Pchp.Library
                     un_pbox[pbox[i] - 1] = i;
 
                 for (b = 0; b < 4; b++)
-                    for (int i = 0; i < 256; i++)
+                    for (var i = 0; i < 256; i++)
                     {
                         psbox[b, i] = 0;
                         for (byte j = 0; j < 8; j++)
@@ -284,31 +290,31 @@ namespace Pchp.Library
                 data.oldRawKey1 = rawKey1;
 
                 // Do key permutation and split into two 28-bit subkeys.
-                uint key0 = key_perm_maskl[0, rawKey0 >> 25]
-                   | key_perm_maskl[1, (rawKey0 >> 17) & 0x7f]
-                   | key_perm_maskl[2, (rawKey0 >> 9) & 0x7f]
-                   | key_perm_maskl[3, (rawKey0 >> 1) & 0x7f]
-                   | key_perm_maskl[4, rawKey1 >> 25]
-                   | key_perm_maskl[5, (rawKey1 >> 17) & 0x7f]
-                   | key_perm_maskl[6, (rawKey1 >> 9) & 0x7f]
-                   | key_perm_maskl[7, (rawKey1 >> 1) & 0x7f];
-                uint key1 = key_perm_maskr[0, rawKey0 >> 25]
-                   | key_perm_maskr[1, (rawKey0 >> 17) & 0x7f]
-                   | key_perm_maskr[2, (rawKey0 >> 9) & 0x7f]
-                   | key_perm_maskr[3, (rawKey0 >> 1) & 0x7f]
-                   | key_perm_maskr[4, rawKey1 >> 25]
-                   | key_perm_maskr[5, (rawKey1 >> 17) & 0x7f]
-                   | key_perm_maskr[6, (rawKey1 >> 9) & 0x7f]
-                   | key_perm_maskr[7, (rawKey1 >> 1) & 0x7f];
+                var key0 = key_perm_maskl[0, rawKey0 >> 25]
+                           | key_perm_maskl[1, (rawKey0 >> 17) & 0x7f]
+                           | key_perm_maskl[2, (rawKey0 >> 9) & 0x7f]
+                           | key_perm_maskl[3, (rawKey0 >> 1) & 0x7f]
+                           | key_perm_maskl[4, rawKey1 >> 25]
+                           | key_perm_maskl[5, (rawKey1 >> 17) & 0x7f]
+                           | key_perm_maskl[6, (rawKey1 >> 9) & 0x7f]
+                           | key_perm_maskl[7, (rawKey1 >> 1) & 0x7f];
+                var key1 = key_perm_maskr[0, rawKey0 >> 25]
+                           | key_perm_maskr[1, (rawKey0 >> 17) & 0x7f]
+                           | key_perm_maskr[2, (rawKey0 >> 9) & 0x7f]
+                           | key_perm_maskr[3, (rawKey0 >> 1) & 0x7f]
+                           | key_perm_maskr[4, rawKey1 >> 25]
+                           | key_perm_maskr[5, (rawKey1 >> 17) & 0x7f]
+                           | key_perm_maskr[6, (rawKey1 >> 9) & 0x7f]
+                           | key_perm_maskr[7, (rawKey1 >> 1) & 0x7f];
 
                 // Rotate subkeys and do compression permutation.
-                int shifts = 0;
-                for (int round = 0; round < 16; round++)
+                var shifts = 0;
+                for (var round = 0; round < 16; round++)
                 {
                     shifts += key_shifts[round];
 
-                    uint t0 = (key0 << shifts) | (key0 >> (28 - shifts));
-                    uint t1 = (key1 << shifts) | (key1 >> (28 - shifts));
+                    var t0 = (key0 << shifts) | (key0 >> (28 - shifts));
+                    var t1 = (key1 << shifts) | (key1 >> (28 - shifts));
 
                     data.decryptKeysL[15 - round] =
                     data.encryptKeysL[round] = comp_maskl[0, (t0 >> 21) & 0x7f]
@@ -335,7 +341,7 @@ namespace Pchp.Library
 
             private static int ConvertASCIIToBin(char ch)
             {
-                sbyte sch = (sbyte)ch;
+                var sch = (sbyte)ch;
                 int retval;
 
                 retval = sch - '.';
@@ -394,46 +400,46 @@ namespace Pchp.Library
                 }
 
                 // Do initial permutation (IP).
-                uint l = ip_maskl[0, l_in >> 24]
-                    | ip_maskl[1, (l_in >> 16) & 0xff]
-                    | ip_maskl[2, (l_in >> 8) & 0xff]
-                    | ip_maskl[3, l_in & 0xff]
-                    | ip_maskl[4, r_in >> 24]
-                    | ip_maskl[5, (r_in >> 16) & 0xff]
-                    | ip_maskl[6, (r_in >> 8) & 0xff]
-                    | ip_maskl[7, r_in & 0xff];
-                uint r = ip_maskr[0, l_in >> 24]
-                    | ip_maskr[1, (l_in >> 16) & 0xff]
-                    | ip_maskr[2, (l_in >> 8) & 0xff]
-                    | ip_maskr[3, l_in & 0xff]
-                    | ip_maskr[4, r_in >> 24]
-                    | ip_maskr[5, (r_in >> 16) & 0xff]
-                    | ip_maskr[6, (r_in >> 8) & 0xff]
-                    | ip_maskr[7, r_in & 0xff];
+                var l = ip_maskl[0, l_in >> 24]
+                        | ip_maskl[1, (l_in >> 16) & 0xff]
+                        | ip_maskl[2, (l_in >> 8) & 0xff]
+                        | ip_maskl[3, l_in & 0xff]
+                        | ip_maskl[4, r_in >> 24]
+                        | ip_maskl[5, (r_in >> 16) & 0xff]
+                        | ip_maskl[6, (r_in >> 8) & 0xff]
+                        | ip_maskl[7, r_in & 0xff];
+                var r = ip_maskr[0, l_in >> 24]
+                        | ip_maskr[1, (l_in >> 16) & 0xff]
+                        | ip_maskr[2, (l_in >> 8) & 0xff]
+                        | ip_maskr[3, l_in & 0xff]
+                        | ip_maskr[4, r_in >> 24]
+                        | ip_maskr[5, (r_in >> 16) & 0xff]
+                        | ip_maskr[6, (r_in >> 8) & 0xff]
+                        | ip_maskr[7, r_in & 0xff];
 
-                uint saltbits = data.saltbits;
+                var saltbits = data.saltbits;
 
                 while (count-- != 0)
                 {
                     uint f = 0;
                     // Do each round.
-                    int klIndex = 0;
-                    int krIndex = 0;
-                    int round = 16;
+                    var klIndex = 0;
+                    var krIndex = 0;
+                    var round = 16;
                     while (round-- != 0)
                     {
                         // Expand R to 48 bits (simulate the E-box).
-                        uint r48l = ((r & 0x00000001) << 23)
-                            | ((r & 0xf8000000) >> 9)
-                            | ((r & 0x1f800000) >> 11)
-                            | ((r & 0x01f80000) >> 13)
-                            | ((r & 0x001f8000) >> 15);
+                        var r48l = ((r & 0x00000001) << 23)
+                                   | ((r & 0xf8000000) >> 9)
+                                   | ((r & 0x1f800000) >> 11)
+                                   | ((r & 0x01f80000) >> 13)
+                                   | ((r & 0x001f8000) >> 15);
 
-                        uint r48r = ((r & 0x0001f800) << 7)
-                            | ((r & 0x00001f80) << 5)
-                            | ((r & 0x000001f8) << 3)
-                            | ((r & 0x0000001f) << 1)
-                            | ((r & 0x80000000) >> 31);
+                        var r48r = ((r & 0x0001f800) << 7)
+                                   | ((r & 0x00001f80) << 5)
+                                   | ((r & 0x000001f8) << 3)
+                                   | ((r & 0x0000001f) << 1)
+                                   | ((r & 0x80000000) >> 31);
 
                         /* Do salting for crypt() and friends, and
                          * XOR with the permuted key. */
@@ -487,17 +493,17 @@ namespace Pchp.Library
 
                 SetupSalt(salt, ref data);
 
-                uint rawLeft = (uint)(byte)inBuffer[3] |
-                    ((uint)(byte)inBuffer[2] << 8) |
-                    ((uint)(byte)inBuffer[1] << 16) |
-                    ((uint)(byte)inBuffer[0] << 24);
+                var rawLeft = (uint)(byte)inBuffer[3] |
+                              ((uint)(byte)inBuffer[2] << 8) |
+                              ((uint)(byte)inBuffer[1] << 16) |
+                              ((uint)(byte)inBuffer[0] << 24);
 
-                uint rawRight = (uint)(byte)inBuffer[7] |
-                    ((uint)(byte)inBuffer[6] << 8) |
-                    ((uint)(byte)inBuffer[5] << 16) |
-                    ((uint)(byte)inBuffer[4] << 24);
+                var rawRight = (uint)(byte)inBuffer[7] |
+                               ((uint)(byte)inBuffer[6] << 8) |
+                               ((uint)(byte)inBuffer[5] << 16) |
+                               ((uint)(byte)inBuffer[4] << 24);
 
-                int result = DoDes(rawLeft, rawRight, ref leftOut, ref rightOut, count, ref data);
+                var result = DoDes(rawLeft, rawRight, ref leftOut, ref rightOut, count, ref data);
 
                 outBuffer[0] = (byte)(leftOut >> 24);
                 outBuffer[1] = (byte)(leftOut >> 16);
@@ -527,13 +533,13 @@ namespace Pchp.Library
                         initialized = true;             
                     }
                 }
-                CryptExtendedData data = new CryptExtendedData();
+                var data = new CryptExtendedData();
                 data.Init();
 
-                int keyIndex = 0;
-                byte[] keyBuffer = new byte[8];
+                var keyIndex = 0;
+                var keyBuffer = new byte[8];
                 
-                for (int i = 0; i < 8; i++)
+                for (var i = 0; i < 8; i++)
                 {
                     keyBuffer[i] |= (byte)(password[keyIndex] << 1);
 
@@ -548,15 +554,15 @@ namespace Pchp.Library
 
                 uint salt = 0;
                 uint count = 0;
-                int outputIndex = 0;
+                var outputIndex = 0;
                 if (setting[0] == passwordEFMT1)
                 {
                     /* "new"-style:
                     *	setting - underscore, 4 chars of count, 4 chars of salt
                     *	key - unlimited characters */
-                    for (int i = 1; i < 5; i++)
+                    for (var i = 1; i < 5; i++)
                     {
-                        int value = ConvertASCIIToBin(setting[i]);
+                        var value = ConvertASCIIToBin(setting[i]);
                         if (ascii64[value] != setting[i])
                             return null;
                         count |= (uint)value << (i - 1) * 6;
@@ -567,7 +573,7 @@ namespace Pchp.Library
 
                     for (byte i = 5; i < 9; i++)
                     {
-                        int value = ConvertASCIIToBin(setting[i]);
+                        var value = ConvertASCIIToBin(setting[i]);
                         if (ascii64[value] != setting[i])
                             return null;
                         salt |= (uint)(value << (i - 5) * 6);
@@ -581,14 +587,14 @@ namespace Pchp.Library
                             return null;
 
                         // And XOR with the next 8 characters of the key.
-                        for (int i = 0; i < 8 && password.Length > keyIndex; i++)
+                        for (var i = 0; i < 8 && password.Length > keyIndex; i++)
                             keyBuffer[i] ^= (byte)(password[keyIndex++] << 1);
 
                         if (SetKey(keyBuffer, ref data) != 0)
                             return null;
                     }
 
-                    for (int i = 0; i < 9; i++)
+                    for (var i = 0; i < 9; i++)
                         data.output[i] = (byte)setting[i];
 
                     data.output[9] = 0;
@@ -643,7 +649,7 @@ namespace Pchp.Library
             }
         }
 
-        struct CryptExtendedData
+        private struct CryptExtendedData
         {
             public bool initialized;
             public uint saltbits;

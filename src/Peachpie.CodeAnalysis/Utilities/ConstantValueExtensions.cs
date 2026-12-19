@@ -179,17 +179,17 @@ namespace Pchp.CodeAnalysis
             return result != null;
         }
 
-        static bool StringToBoolean(string value)
+        private static bool StringToBoolean(string value)
         {
             return !string.IsNullOrEmpty(value) && value != "0";
         }
 
         /// <summary>Boxed <c>boolean</c> to be re-used.</summary>
-        readonly static object s_true = true;
+        private readonly static object s_true = true;
         /// <summary>Boxed <c>boolean</c> to be re-used.</summary>
-        readonly static object s_false = false;
+        private readonly static object s_false = false;
 
-        readonly static object s_int_zero = (int)0;
+        private readonly static object s_int_zero = (int)0;
 
         /// <summary>
         /// Boxes <see cref="bool"/> into object without memory allocation.

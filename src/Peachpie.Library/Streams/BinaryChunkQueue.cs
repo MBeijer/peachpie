@@ -84,7 +84,7 @@ namespace Pchp.Library.Streams
             Debug.Assert(offset >= 0 && offset < chunk.Length);
             Debug.Assert(length > 0 && offset + length <= chunk.Length);
 
-            Chunk newChunk = new Chunk(chunk, offset, length);
+            var newChunk = new Chunk(chunk, offset, length);
 
             _chunks.AddLast(newChunk);
             _availableBytes += length;
@@ -111,13 +111,13 @@ namespace Pchp.Library.Streams
             if (_chunks.First != null && _position != _chunks.First.Value.Offset)
             {
                 //change the first chunk if needed
-                Chunk old = _chunks.First.Value;
-                Chunk replacement = new Chunk(old.Bytes, _position, old.Length - (_position - old.Offset));
+                var old = _chunks.First.Value;
+                var replacement = new Chunk(old.Bytes, _position, old.Length - (_position - old.Offset));
                 _chunks.RemoveFirst();
                 _chunks.AddFirst(replacement);
             }
 
-            Chunk newChunk = new Chunk(chunk, offset, length);
+            var newChunk = new Chunk(chunk, offset, length);
 
             _chunks.AddFirst(newChunk);
             _availableBytes += length;
@@ -137,13 +137,13 @@ namespace Pchp.Library.Streams
             }
             else
             {
-                Chunk current = _chunks.First.Value;
+                var current = _chunks.First.Value;
 
                 Debug.Assert(_position >= current.Offset);
                 Debug.Assert(_position < current.Offset + current.Length);
                 Debug.Assert(_availableBytes > 0);
 
-                byte ret = current.Bytes[_position];
+                var ret = current.Bytes[_position];
 
                 _position++;
                 _availableBytes--;
@@ -180,7 +180,7 @@ namespace Pchp.Library.Streams
             }
             else
             {
-                Chunk current = _chunks.First.Value;
+                var current = _chunks.First.Value;
 
                 Debug.Assert(_position >= current.Offset);
                 Debug.Assert(_position < current.Offset + current.Length);
@@ -212,7 +212,7 @@ namespace Pchp.Library.Streams
             else if (_position == 0 && _chunks.First != null && _chunks.First.Value.Offset == 0 && _chunks.First.Value.Length == length)
             {
                 // fast track for getting the whole first block without copying
-                byte[] ret = _chunks.First.Value.Bytes;
+                var ret = _chunks.First.Value.Bytes;
 
                 // remove the first block
                 _chunks.RemoveFirst();
@@ -234,17 +234,17 @@ namespace Pchp.Library.Streams
             }
             else
             {
-                byte[] block = new byte[length];
-                int offset = 0;
+                var block = new byte[length];
+                var offset = 0;
 
                 while (offset < length)
                 {
                     // there should always be chunk available
                     Debug.Assert(_chunks.First != null);
 
-                    Chunk record = _chunks.First.Value;
-                    int remainingLength = record.Offset + record.Length - _position;
-                    int copyLength = length - offset < remainingLength ? length - offset : remainingLength;
+                    var record = _chunks.First.Value;
+                    var remainingLength = record.Offset + record.Length - _position;
+                    var copyLength = length - offset < remainingLength ? length - offset : remainingLength;
 
                     // position should be inside valid area of the chunk and not past the end
                     Debug.Assert(_position >= record.Offset && _position < record.Offset + record.Length);
@@ -320,16 +320,16 @@ namespace Pchp.Library.Streams
             }
             else
             {
-                int alreadySkipped = 0;
+                var alreadySkipped = 0;
 
                 while (alreadySkipped < length)
                 {
                     // there should always be chunk available
                     Debug.Assert(_chunks.First != null);
 
-                    Chunk chunk = _chunks.First.Value;
-                    int remainingLength = chunk.Offset + chunk.Length - _position;
-                    int advanceLength = length - alreadySkipped < remainingLength ? length - alreadySkipped : remainingLength;
+                    var chunk = _chunks.First.Value;
+                    var remainingLength = chunk.Offset + chunk.Length - _position;
+                    var advanceLength = length - alreadySkipped < remainingLength ? length - alreadySkipped : remainingLength;
 
                     // position should be inside valid area of the chunk and not past the end
                     Debug.Assert(_position >= chunk.Offset && _position < chunk.Offset + chunk.Length);

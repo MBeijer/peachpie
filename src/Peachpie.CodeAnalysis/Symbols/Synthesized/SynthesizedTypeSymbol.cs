@@ -18,10 +18,10 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     class SynthesizedTypeSymbol : NamedTypeSymbol
     {
-        readonly PhpCompilation _compilation;
-        readonly NamedTypeSymbol _containingType;
+        private readonly PhpCompilation  _compilation;
+        private readonly NamedTypeSymbol _containingType;
 
-        ConcurrentBag<Symbol> _lazyMembers;
+        private ConcurrentBag<Symbol> _lazyMembers;
 
         public void AddMember(Symbol symbol)
         {

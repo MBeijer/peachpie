@@ -24,9 +24,9 @@ namespace Peachpie.Library.XmlDom
 
         #region Fields and properties
 
-        System.Xml.XmlWriter _writer;
-        MemoryStream _memoryStream;
-        PhpStream _uriPhpStream;
+        private System.Xml.XmlWriter _writer;
+        private MemoryStream         _memoryStream;
+        private PhpStream            _uriPhpStream;
 
         // Counts nodes created in Comment, PI or CData section in order to close them properly in endComment/Pi/Cdata method.
         private int _unclosedNodesCount = 0;
@@ -46,9 +46,9 @@ namespace Peachpie.Library.XmlDom
         }
 
         // There can be actually two levels, where the state of xmlwriter can be situated. You can move to DtdElement if you are in DTD and you can move to CDATA if you are in PI.
-        Stack<State> _state = new Stack<State>(2);
+        private Stack<State> _state = new Stack<State>(2);
 
-        static readonly XmlWriterSettings DefaultSettings = new XmlWriterSettings()
+        private static readonly XmlWriterSettings DefaultSettings = new XmlWriterSettings()
         {
             Encoding = new UTF8Encoding(false),     // Disable BOM
             Indent = false,
@@ -212,7 +212,7 @@ namespace Peachpie.Library.XmlDom
             _state.Pop();
 
             // Closes dtd section.
-            string end = _writer.Settings.Indent ? _writer.Settings.NewLineChars : "";
+            var end = _writer.Settings.Indent ? _writer.Settings.NewLineChars : "";
             end += _dtdStart ? ">" : "]>";
             _dtdStart = false;
 
@@ -421,7 +421,7 @@ namespace Peachpie.Library.XmlDom
 
             if (string.IsNullOrEmpty(standalone))
             {
-                bool res = CheckedCall(() => _writer.WriteStartDocument());
+                var res = CheckedCall(() => _writer.WriteStartDocument());
                 if (!_writer.Settings.Indent) // Php writes a new line character after prolog.
                     res &= CheckedCall(() => _writer.WriteRaw(_writer.Settings.NewLineChars));
 
@@ -429,7 +429,7 @@ namespace Peachpie.Library.XmlDom
             }
             else
             {
-                bool res = CheckedCall(() => _writer.WriteStartDocument(standalone == "yes"));
+                var res = CheckedCall(() => _writer.WriteStartDocument(standalone == "yes"));
                 if (!_writer.Settings.Indent) // Php writes a new line character after prolog.
                     res &= CheckedCall(() => _writer.WriteRaw(_writer.Settings.NewLineChars));
 
@@ -489,7 +489,7 @@ namespace Peachpie.Library.XmlDom
             }
 
             // Makes a doctype
-            string doctype = $"<!DOCTYPE {qualifiedName}";
+            var doctype = $"<!DOCTYPE {qualifiedName}";
             if (!String.IsNullOrEmpty(publicId))
                 doctype += _writer.Settings.Indent ? $"{_writer.Settings.NewLineChars}PUBLIC \"{publicId}\"" : $" PUBLIC \"{publicId}\"";
             if (!String.IsNullOrEmpty(systemId))
@@ -564,7 +564,7 @@ namespace Peachpie.Library.XmlDom
                 return false;
 
             // WriteAttributeString does not escape "
-            bool res = true;
+            var res = true;
             res &= CheckedCall(() => _writer.WriteStartAttribute(prefix, name, uri));
             res &= CheckedCall(() => _writer.WriteRaw(content.Escape()));
             res &= CheckedCall(() => _writer.WriteEndAttribute());
@@ -577,7 +577,7 @@ namespace Peachpie.Library.XmlDom
                 return false;
 
             // WriteAttributeString does not escape "
-            bool res = true;
+            var res = true;
             res &= CheckedCall(() => _writer.WriteStartAttribute(name));
             res &= CheckedCall(() => _writer.WriteRaw(content.Escape()));
             res &= CheckedCall(() => _writer.WriteEndAttribute());
@@ -675,7 +675,7 @@ namespace Peachpie.Library.XmlDom
             }
 
             // Makes doctype
-            string doctype = $"<!DOCTYPE {name}";
+            var doctype = $"<!DOCTYPE {name}";
             if (!String.IsNullOrEmpty(publicId))
                 doctype += _writer.Settings.Indent ? $"{_writer.Settings.NewLineChars}PUBLIC \"{publicId}\"" : $" PUBLIC \"{publicId}\"";
             if (!String.IsNullOrEmpty(systemId))
@@ -695,7 +695,7 @@ namespace Peachpie.Library.XmlDom
                 return false;
 
             // WriteElementString does not escape "
-            bool res = true;
+            var res = true;
             res &= CheckedCall(() => _writer.WriteStartElement(prefix, name, uri));
             res &= CheckedCall(() => _writer.WriteRaw(content.Escape()));
             res &= CheckedCall(() => _writer.WriteEndElement());
@@ -708,7 +708,7 @@ namespace Peachpie.Library.XmlDom
                 return false;
 
             // WriteElementString does not escape "
-            bool res = true;
+            var res = true;
             res &= CheckedCall(() => _writer.WriteStartElement(name));
             res &= CheckedCall(() => _writer.WriteRaw(content.Escape()));
             res &= CheckedCall(() => _writer.WriteEndElement());
@@ -1322,13 +1322,13 @@ namespace Peachpie.Library.XmlDom
                 if (builder == null)
                 {
                     builder = ObjectPools.GetStringBuilder();
-                    builder.Append(source.Substring(0, index));
+                    builder.Append(source[..index]);
                 }
 
                 builder.Append(charReplacement);
             }
 
-            for (int i = 0; i < source.Length; i++)
+            for (var i = 0; i < source.Length; i++)
             {
                 switch (source[i])
                 {

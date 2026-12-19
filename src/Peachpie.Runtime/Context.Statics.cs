@@ -21,19 +21,19 @@ namespace Pchp.Core
 
     partial class Context
     {
-        static class StaticIndexes
+        private static class StaticIndexes
         {
             public static uint StaticsCount;
 
             public static uint StaticsIndex<T>() => Statics<T>.Index;
 
-            static class Statics<T> { public static readonly uint Index = StaticsCount++; }
+            private static class Statics<T> { public static readonly uint Index = StaticsCount++; }
         }
 
         /// <summary>
         /// Gets static object instance within the context with given index.
         /// </summary>
-        T GetStatic<T>(uint idx) where T : new()
+        private T GetStatic<T>(uint idx) where T : new()
         {
             return GetStatic<T>(ref EnsureStatics(idx));
         }
@@ -62,7 +62,7 @@ namespace Pchp.Core
         /// Ensures the <see cref="_statics"/> array has sufficient size to hold <paramref name="idx"/>;
         /// </summary>
         /// <param name="idx">Index of an object to be stored within statics.</param>
-        ref object EnsureStatics(uint idx)
+        private ref object EnsureStatics(uint idx)
         {
             if (_statics.Length <= idx)
             {
@@ -75,7 +75,7 @@ namespace Pchp.Core
         /// <summary>
         /// Ensures the context static object is initialized.
         /// </summary>
-        T GetStatic<T>(ref object slot) where T : new()
+        private T GetStatic<T>(ref object slot) where T : new()
         {
             T value;
 
@@ -108,6 +108,6 @@ namespace Pchp.Core
         /// Static objects within the context.
         /// Cannot be <c>null</c>.
         /// </summary>
-        object[] _statics;
+        private object[] _statics;
     }
 }

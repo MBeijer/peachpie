@@ -276,7 +276,7 @@ namespace Pchp.Core
                 }
                 else if (path[root.Length] == CurrentPlatform.DirectorySeparator)
                 {
-                    path = (path.Length > root.Length + 1) ? path.Substring(root.Length + 1) : string.Empty;
+                    path = (path.Length > root.Length + 1) ? path[(root.Length + 1)..] : string.Empty;
                 }
                 else
                 {
@@ -298,7 +298,7 @@ namespace Pchp.Core
         /// </summary>
         public bool TryGetConstant(string name, out PhpValue value)
         {
-            int idx = 0;
+            var idx = 0;
             return TryGetConstant(name, out value, ref idx);
         }
 
@@ -312,7 +312,7 @@ namespace Pchp.Core
         /// </summary>
         public bool DefineConstant(string name, PhpValue value, bool ignorecase = false)
         {
-            int idx = 0;
+            var idx = 0;
             return DefineConstant(name, value, ref idx, ignorecase);
         }
 

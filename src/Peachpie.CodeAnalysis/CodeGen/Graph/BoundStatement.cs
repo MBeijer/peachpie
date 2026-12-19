@@ -196,7 +196,7 @@ namespace Pchp.CodeAnalysis.Semantics
             EmitInit(cg.Module, cg.Diagnostics, cg.DeclaringCompilation, holder, Declaration.InitialValue, routine: cg.Routine);
         }
 
-        void EmitInit(Emit.PEModuleBuilder module, DiagnosticBag diagnostic, PhpCompilation compilation, SynthesizedStaticLocHolder holder, BoundExpression initializer, SourceRoutineSymbol routine)
+        private void EmitInit(Emit.PEModuleBuilder module, DiagnosticBag diagnostic, PhpCompilation compilation, SynthesizedStaticLocHolder holder, BoundExpression initializer, SourceRoutineSymbol routine)
         {
             var requiresContext = initializer != null && initializer.RequiresContext;
 
@@ -284,7 +284,7 @@ namespace Pchp.CodeAnalysis.Semantics
             EmitUnset(cg, Variable);
         }
 
-        static void EmitUnset(CodeGenerator cg, BoundReferenceExpression expr)
+        private static void EmitUnset(CodeGenerator cg, BoundReferenceExpression expr)
         {
             if (!expr.Access.IsUnset)
                 throw new ArgumentException();

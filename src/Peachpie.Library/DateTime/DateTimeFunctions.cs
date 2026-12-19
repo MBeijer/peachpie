@@ -440,7 +440,7 @@ namespace Pchp.Library.DateTime
             var escape = false;
             var result = ObjectPools.GetStringBuilder();
 
-            for (int i = 0; i < format.Length; i++)
+            for (var i = 0; i < format.Length; i++)
             {
                 var ch = format[i];
 
@@ -473,7 +473,7 @@ namespace Pchp.Library.DateTime
                             // ISO 8601 date (added in PHP 5) 2004-02-12T15:19:21+00:00
                             result.Append(local.ToString("yyyy-MM-dd'T'HH:mm:ss", DateTimeFormatInfo.InvariantInfo));
 
-                            TimeSpan offset = zone.GetUtcOffset(local);
+                            var offset = zone.GetUtcOffset(local);
                             result.AppendFormat("{0}{1:00}:{2:00}", (offset.Ticks < 0) ? ""/*offset.Hours already < 0*/ : "+", offset.Hours, offset.Minutes);
                             break;
                         }
@@ -560,7 +560,7 @@ namespace Pchp.Library.DateTime
 
                     case 'N':
                         // ISO-8601 numeric representation of the day of the week (added in PHP 5.1.0)
-                        int day_of_week = (int)local.DayOfWeek;
+                        var day_of_week = (int)local.DayOfWeek;
                         result.Append(day_of_week == 0 ? 7 : day_of_week);
                         break;
 
@@ -578,8 +578,8 @@ namespace Pchp.Library.DateTime
                     case 'O':
                         {
                             // Difference to Greenwich time (GMT) in hours Example: +0200
-                            TimeSpan offset = zone.GetUtcOffset(local);
-                            string sign = (offset.Ticks < 0) ? ((offset.Hours < 0) ? string.Empty : "-") : "+";
+                            var offset = zone.GetUtcOffset(local);
+                            var sign = (offset.Ticks < 0) ? ((offset.Hours < 0) ? string.Empty : "-") : "+";
                             result.AppendFormat("{0}{1:00}{2:00}", sign, offset.Hours, offset.Minutes);
                             break;
                         }
@@ -588,8 +588,8 @@ namespace Pchp.Library.DateTime
                         {
                             // same as 'O' but with the extra colon between hours and minutes
                             // Difference to Greenwich time (GMT) in hours Example: +02:00
-                            TimeSpan offset = zone.GetUtcOffset(local);
-                            string sign = (offset.Ticks < 0) ? ((offset.Hours < 0) ? string.Empty : "-") : "+";
+                            var offset = zone.GetUtcOffset(local);
+                            var sign = (offset.Ticks < 0) ? ((offset.Hours < 0) ? string.Empty : "-") : "+";
                             result.AppendFormat("{0}{1:00}:{2:00}", sign, offset.Hours, offset.Minutes);
                             break;
                         }
@@ -686,11 +686,11 @@ namespace Pchp.Library.DateTime
         /// <param name="dt">The <see cref="DateTime"/>.</param>
         /// <param name="week">The ISO week of year number.</param>
         /// <param name="year">The ISO year number.</param>
-        static void GetIsoWeekAndYear(System_DateTime dt, out int week, out int year)
+        private static void GetIsoWeekAndYear(System_DateTime dt, out int week, out int year)
         {
-            int weekDay = (int)dt.DayOfWeek - 1; // Day of week (0 for Monday .. 6 for Sunday)
-            int yearDay = dt.DayOfYear;     // Days since January 1st (1 .. 367)
-            int firstDay = (7 + weekDay - yearDay % 7 + 1) % 7; // Weekday of 1st January
+            var weekDay = (int)dt.DayOfWeek - 1; // Day of week (0 for Monday .. 6 for Sunday)
+            var yearDay = dt.DayOfYear;     // Days since January 1st (1 .. 367)
+            var firstDay = (7 + weekDay - yearDay % 7 + 1) % 7; // Weekday of 1st January
 
             if ((yearDay <= 7 - firstDay) && firstDay > 3)
             {
@@ -713,7 +713,7 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        static int GetSwatchBeat(System_DateTime utc)
+        private static int GetSwatchBeat(System_DateTime utc)
         {
             var seconds = DateTimeUtils.UtcToUnixTimeStamp(utc);
             var beat = (int)(((seconds - (seconds - ((seconds % 86400) + 3600))) * 10) / 864) % 1000;
@@ -729,7 +729,7 @@ namespace Pchp.Library.DateTime
         {
             Debug.Assert(DayNumber >= 1 && DayNumber <= 31);
 
-            int DayNumber10 = DayNumber % 10;
+            var DayNumber10 = DayNumber % 10;
 
             if (DayNumber10 == 1) { if (DayNumber/*%100*/ != 11) return "st"; }
             else if (DayNumber10 == 2) { if (DayNumber/*%100*/ != 12) return "nd"; }
@@ -829,9 +829,9 @@ namespace Pchp.Library.DateTime
 
             var result = ObjectPools.GetStringBuilder();
 
-            bool specialChar = false;
+            var specialChar = false;
 
-            foreach (char ch in format)
+            foreach (var ch in format)
             {
                 if (!specialChar)
                 {
@@ -1261,7 +1261,7 @@ namespace Pchp.Library.DateTime
             // TODO (better)
 
             var dt = new System_DateTime(0);
-            int i = 0;
+            var i = 0;
 
             try
             {
@@ -1373,9 +1373,9 @@ namespace Pchp.Library.DateTime
         /// <param name="ctx">Current runtime context.</param>
         /// <param name="utc">UTC date time.</param>
         /// <returns>Associative array with date information.</returns>
-        static PhpArray GetDate(Context ctx, System_DateTime utc)
+        private static PhpArray GetDate(Context ctx, System_DateTime utc)
         {
-            PhpArray result = new PhpArray(11);
+            var result = new PhpArray(11);
 
             var zone = PhpTimeZone.GetCurrentTimeZone(ctx);
             var local = TimeZoneInfo.ConvertTime(utc, zone);
@@ -1505,7 +1505,7 @@ namespace Pchp.Library.DateTime
         /// Implementation of <see cref="StringToTime(string,int)"/> function.
         /// Returns unix timestamp or <c>-1</c> (FALSE) if time cannot be parsed.
         /// </summary>
-        static long StringToTime(Context ctx, string time, System_DateTime refdate)
+        private static long StringToTime(Context ctx, string time, System_DateTime refdate)
         {
             if (string.IsNullOrWhiteSpace(time))
             {
@@ -1556,7 +1556,7 @@ namespace Pchp.Library.DateTime
                 var token = scanner.Next();
                 if (token == Tokens.ERROR || scanner.Errors > 0)
                 {
-                    DateTimeErrors.AddError(ref errors, string.Format(Resources.LibResources.parse_error, scanner.Position.ToString(), time.Substring(scanner.Position)));
+                    DateTimeErrors.AddError(ref errors, string.Format(Resources.LibResources.parse_error, scanner.Position.ToString(), time[scanner.Position..]));
                     break;
                 }
 
@@ -1570,7 +1570,7 @@ namespace Pchp.Library.DateTime
             return AsArray(ctx, scanner.Time, errors);
         }
 
-        static PhpArray AsArray(Context ctx, DateInfo dateinfo, DateTimeErrors errors)
+        private static PhpArray AsArray(Context ctx, DateInfo dateinfo, DateTimeErrors errors)
         {
             var localtz = PhpTimeZone.GetCurrentTimeZone(ctx);
             var localtime = dateinfo.GetDateTime(System_DateTime.UtcNow, ref localtz);
@@ -1674,7 +1674,7 @@ namespace Pchp.Library.DateTime
             return GetSunTime(ctx, timestamp, format, latitude, longitude, zenith, offset, false);
         }
 
-        static PhpValue GetSunTime(Context ctx, long timestamp, TimeFormats format, double latitude, double longitude, double zenith, double offset, bool getSunrise)
+        private static PhpValue GetSunTime(Context ctx, long timestamp, TimeFormats format, double latitude, double longitude, double zenith, double offset, bool getSunrise)
         {
             var zone = PhpTimeZone.GetCurrentTimeZone(ctx);
             var utc = DateTimeUtils.UnixTimeStampToUtc(timestamp);
@@ -1696,8 +1696,8 @@ namespace Pchp.Library.DateTime
             if (Double.IsNaN(offset))
                 offset = zone.GetUtcOffset(local).TotalHours;
 
-            double result_utc = CalculateSunTime(local.DayOfYear, latitude, longitude, zenith, getSunrise);
-            double result = result_utc + offset;
+            var result_utc = CalculateSunTime(local.DayOfYear, latitude, longitude, zenith, getSunrise);
+            var result = result_utc + offset;
 
             switch (format)
             {

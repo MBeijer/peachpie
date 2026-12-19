@@ -159,7 +159,7 @@ namespace Pchp.Library.Reflection
                 }
                 else
                 {
-                    if (parameter.IsLong(out long index) && index < parameters.Count && index >= 0)
+                    if (parameter.IsLong(out var index) && index < parameters.Count && index >= 0)
                     {
                         SetParameter(parameters[(int)index]);
                         return;

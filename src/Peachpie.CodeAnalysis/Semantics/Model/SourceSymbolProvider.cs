@@ -12,7 +12,7 @@ namespace Pchp.CodeAnalysis.Semantics.Model
 {
     internal sealed class SourceSymbolProvider : ISymbolProvider
     {
-        readonly SourceSymbolCollection _table;
+        private readonly SourceSymbolCollection _table;
 
         public PhpCompilation Compilation => _table.Compilation;
 

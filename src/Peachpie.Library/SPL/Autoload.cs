@@ -13,10 +13,10 @@ namespace Pchp.Library.Spl
     {
         #region SplAutoloadService
 
-        sealed class SplAutoloadService : IPhpAutoloadService
+        private sealed class SplAutoloadService : IPhpAutoloadService
         {
-            readonly Context _ctx;
-            readonly LinkedList<IPhpCallable> _autoloaders = new LinkedList<IPhpCallable>();
+            private readonly Context                  _ctx;
+            private readonly LinkedList<IPhpCallable> _autoloaders = new LinkedList<IPhpCallable>();
 
             public SplAutoloadService(Context ctx)
             {
@@ -34,7 +34,7 @@ namespace Pchp.Library.Spl
             /// </summary>
             public string[] AutoloadExtensions = DefaultAutoloadExtensions;
 
-            internal static string[] DefaultAutoloadExtensions = new[] { ".php" };
+            internal static string[] DefaultAutoloadExtensions = [".php"];
 
             /// <summary>
             /// Finds node within <see cref="_autoloaders"/> matches given callback.
@@ -64,7 +64,7 @@ namespace Pchp.Library.Spl
                 // remove leading \ from the type name
                 if (fullName.Length != 0 && fullName[0] == '\\')
                 {
-                    fullName = fullName.Substring(1);
+                    fullName = fullName[1..];
                 }
 
                 //
@@ -98,7 +98,7 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// A callable implementation invoking <see cref="spl_autoload(Context, string)"/>.
         /// </summary>
-        sealed class SplAutoloadCallback : PhpCallback
+        private sealed class SplAutoloadCallback : PhpCallback
         {
             public readonly static SplAutoloadCallback Instance = new SplAutoloadCallback();
 
@@ -120,7 +120,7 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// The name of <c>spl_autoload</c> default function.
         /// </summary>
-        const string SplAutoloadFunction = "spl_autoload";
+        private const string SplAutoloadFunction = "spl_autoload";
 
         #endregion
 
@@ -153,7 +153,7 @@ namespace Pchp.Library.Spl
         /// </summary>
         public static string spl_autoload_extensions(Context ctx, string fileExtensions)
         {
-            ctx.EnsureSplAutoload().AutoloadExtensions = fileExtensions.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            ctx.EnsureSplAutoload().AutoloadExtensions = fileExtensions.Split([','], StringSplitOptions.RemoveEmptyEntries);
             return fileExtensions;
         }
 
@@ -165,12 +165,12 @@ namespace Pchp.Library.Spl
             var extensions = ctx.GetSplAutoload()?.AutoloadExtensions ?? SplAutoloadService.DefaultAutoloadExtensions;
             PhpTypeInfo resolved = null;
 
-            for (int i = 0; (resolved = ctx.GetDeclaredType(className)) == null && i < extensions.Length; i++)
+            for (var i = 0; (resolved = ctx.GetDeclaredType(className)) == null && i < extensions.Length; i++)
             {
                 var ext = extensions[i];
 
                 // try to dynamically include the file specified by the class name, if it exists
-                string fileName = className + ext;
+                var fileName = className + ext;
                 ctx.Include(null, fileName, true, false);
             }
 
@@ -191,7 +191,7 @@ namespace Pchp.Library.Spl
             var autoload = ctx.GetSplAutoload();
             if (autoload != null)
             {
-                PhpArray result = new PhpArray();
+                var result = new PhpArray();
                 foreach (var func in autoload.Autoloaders)
                 {
                     result.Add(func.ToPhpValue());
@@ -262,12 +262,12 @@ namespace Pchp.Library.Spl
 
         #region helpers
 
-        static SplAutoloadService GetSplAutoload(this Context ctx) => ctx.AutoloadService as SplAutoloadService;
+        private static SplAutoloadService GetSplAutoload(this Context ctx) => ctx.AutoloadService as SplAutoloadService;
 
         /// <summary>
         /// Ensures SPL autoload mechanism is installed in Context.
         /// </summary>
-        static SplAutoloadService EnsureSplAutoload(this Context ctx)
+        private static SplAutoloadService EnsureSplAutoload(this Context ctx)
         {
             var autoload = ctx.AutoloadService as SplAutoloadService;
             if (autoload == null)

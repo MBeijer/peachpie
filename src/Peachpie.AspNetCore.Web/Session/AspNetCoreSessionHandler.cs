@@ -19,9 +19,9 @@ namespace Peachpie.AspNetCore.Web.Session
 
         private AspNetCoreSessionHandler() { }
 
-        static HttpContext GeHttpContext(IHttpPhpContext webctx) => ((RequestContextCore)webctx).HttpContext;
+        private static HttpContext GeHttpContext(IHttpPhpContext webctx) => ((RequestContextCore)webctx).HttpContext;
 
-        static PhpSerialization.PhpSerializer Serializer => PhpSerialization.PhpSerializer.Instance;
+        private static PhpSerialization.PhpSerializer Serializer => PhpSerialization.PhpSerializer.Instance;
 
         /// <summary>
         /// Gets the session name.
@@ -97,7 +97,7 @@ namespace Peachpie.AspNetCore.Web.Session
             {
                 foreach (var key in isession.Keys)
                 {
-                    if (isession.TryGetValue(key, out byte[] bytes))
+                    if (isession.TryGetValue(key, out var bytes))
                     {
                         // try to deserialize bytes using php serializer
                         if (Serializer.TryDeserialize(ctx, bytes, out var value))

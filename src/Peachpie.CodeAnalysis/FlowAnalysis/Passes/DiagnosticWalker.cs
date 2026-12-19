@@ -22,16 +22,16 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 {
     internal partial class DiagnosticWalker<T> : GraphExplorer<T>
     {
-        readonly DiagnosticBag _diagnostics;
-        readonly SourceRoutineSymbol _routine;
+        private readonly DiagnosticBag       _diagnostics;
+        private readonly SourceRoutineSymbol _routine;
 
         private bool CallsParentCtor { get; set; }
 
-        PhpCompilation DeclaringCompilation => _routine.DeclaringCompilation;
+        private PhpCompilation DeclaringCompilation => _routine.DeclaringCompilation;
 
-        TypeRefContext TypeCtx => _routine.TypeRefContext;
+        private TypeRefContext TypeCtx => _routine.TypeRefContext;
 
-        void CheckMissusedPrimitiveType(IBoundTypeRef tref)
+        private void CheckMissusedPrimitiveType(IBoundTypeRef tref)
         {
             if (tref.IsPrimitiveType)
             {
@@ -40,12 +40,12 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        void Add(Devsense.PHP.Text.Span span, Devsense.PHP.Errors.ErrorInfo err, params string[] args)
+        private void Add(Devsense.PHP.Text.Span span, Devsense.PHP.Errors.ErrorInfo err, params string[] args)
         {
             _diagnostics.Add(DiagnosticBagExtensions.ParserDiagnostic(_routine, span, err, args));
         }
 
-        void CannotInstantiate(IPhpOperation op, string kind, IBoundTypeRef t)
+        private void CannotInstantiate(IPhpOperation op, string kind, IBoundTypeRef t)
         {
             _diagnostics.Add(_routine, op.PhpSyntax, ErrorCode.ERR_CannotInstantiateType, kind, t.Type);
         }
@@ -99,7 +99,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
         /// </summary>
         /// <param name="type">Self.</param>
         /// <returns>Whether the base of <paramref name="type"/> has `__construct` method implementation.</returns>
-        static bool HasBaseConstruct(NamedTypeSymbol type)
+        private static bool HasBaseConstruct(NamedTypeSymbol type)
         {
             var btype = type?.BaseType;
             if (btype != null && btype.SpecialType != SpecialType.System_Object && btype.IsClassType() && !btype.IsAbstract)
@@ -117,7 +117,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
         /// <summary>
         /// Determines if both identifiers differ only in casing.
         /// </summary>
-        static bool IsLetterCasingMismatch(string str1, string str2)
+        private static bool IsLetterCasingMismatch(string str1, string str2)
         {
             return str1 != str2 && string.Equals(str1, str2, StringComparison.InvariantCultureIgnoreCase);
         }
@@ -138,7 +138,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        bool CheckParameterDefaultValue(SourceParameterSymbol p)
+        private bool CheckParameterDefaultValue(SourceParameterSymbol p)
         {
             var thint = p.Syntax.TypeHint;
             if (thint != null)
@@ -193,14 +193,14 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             return true;
         }
 
-        void CheckLabels(ImmutableArray<ControlFlowGraph.LabelBlockState> labels)
+        private void CheckLabels(ImmutableArray<ControlFlowGraph.LabelBlockState> labels)
         {
             if (labels == null || labels.Length == 0)
             {
                 return;
             }
 
-            for (int i = 0; i < labels.Length; i++)
+            for (var i = 0; i < labels.Length; i++)
             {
                 var flags = labels[i].Flags;
                 if ((flags & ControlFlowGraph.LabelBlockFlags.Defined) == 0)
@@ -235,7 +235,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
             // Check valid types and uniqueness of the keys
             HashSet<(string, long)> lazyKeyConstSet = null;             // Stores canonic string representations of the keys to check for duplicates
-            for (int i = 0; i < x.Items.Length; i++)
+            for (var i = 0; i < x.Items.Length; i++)
             {
                 var item = x.Items[i];
                 if (item.Key == null)
@@ -252,7 +252,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
                     if (!valid)
                     {
-                        string keyTypeStr = TypeCtx.ToString(keyTypeMask);
+                        var keyTypeStr = TypeCtx.ToString(keyTypeMask);
                         _diagnostics.Add(_routine, item.Key.PhpSyntax, ErrorCode.WRN_InvalidArrayKeyType, keyTypeStr);
                     }
                 }
@@ -289,7 +289,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             // Check that the right case of a class name is used
             if (typeRef.IsObject && typeRef is BoundClassTypeRef ct && ct.Type != null)
             {
-                string refName = ct.ClassName.Name.Value;
+                var refName = ct.ClassName.Name.Value;
 
                 if (ct.Type.Kind != SymbolKind.ErrorType)
                 {
@@ -394,7 +394,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             return base.VisitReturn(x);
         }
 
-        bool IsAllowedToStringReturnType(TypeRefMask tmask)
+        private bool IsAllowedToStringReturnType(TypeRefMask tmask)
         {
             return
                 tmask.IsRef ||
@@ -467,7 +467,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
                             if (Roslyn.Utilities.PathUtilities.IsAnyDirectorySeparator(relativePath[0]))
                             {
-                                relativePath = relativePath.Substring(1); // trim leading slash
+                                relativePath = relativePath[1..]; // trim leading slash
                             }
 
                             _diagnostics.Add(_routine, concat.PhpSyntax ?? x.PhpSyntax, ErrorCode.WRN_CannotIncludeFile, relativePath);
@@ -493,7 +493,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                 var skippedps = 0; // number of implicit parameters provided by compiler
                 var expectsmin = 0;
 
-                for (int i = 0; i < ps.Length; i++)
+                for (var i = 0; i < ps.Length; i++)
                 {
                     if (i == skippedps && ps[i].IsImplicitlyDeclared)
                     {
@@ -518,7 +518,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
                             if (elementType != null)
                             {
-                                int varargIndex = 0;
+                                var varargIndex = 0;
                                 foreach (var arg in x.ArgumentsInSourceOrder)
                                 {
                                     if (SymbolEqualityComparer.Default.Equals(arg.Parameter, p)) // all arguments bound to this Params parameter
@@ -809,7 +809,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             return default;
         }
 
-        void CheckMethodCallTargetInstance(BoundExpression target, string methodName)
+        private void CheckMethodCallTargetInstance(BoundExpression target, string methodName)
         {
             if (target == null)
             {
@@ -859,7 +859,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        static string GetMemberNameForDiagnostic(BoundRoutineCall x)
+        private static string GetMemberNameForDiagnostic(BoundRoutineCall x)
         {
             if (x.TargetMethod.IsValidMethod())
             {
@@ -878,7 +878,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        static string GetMemberNameForDiagnostic(Symbol target, bool isMemberName = false)
+        private static string GetMemberNameForDiagnostic(Symbol target, bool isMemberName = false)
         {
             var name = target.PhpName();
 
@@ -891,7 +891,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             return name;
         }
 
-        static string GetNameForDiagnostic(TypeSymbol t)
+        private static string GetNameForDiagnostic(TypeSymbol t)
         {
             return t.SpecialType switch
             {
@@ -905,7 +905,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             };
         }
 
-        static TextSpan GetMemberNameSpanForDiagnostic(LangElement node)
+        private static TextSpan GetMemberNameSpanForDiagnostic(LangElement node)
         {
             if (node is FunctionCall fnc)
             {
@@ -917,7 +917,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        void CheckObsoleteSymbol(LangElement syntax, Symbol target, bool isMemberCall)
+        private void CheckObsoleteSymbol(LangElement syntax, Symbol target, bool isMemberCall)
         {
             var obsolete = target?.ObsoleteAttributeData;
             if (obsolete != null)

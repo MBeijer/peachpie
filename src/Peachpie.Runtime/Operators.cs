@@ -79,17 +79,17 @@ namespace Pchp.Core
             return PhpValue.Create(x.ToLong() ^ y.ToLong());
         }
 
-        static byte[] BitAnd(byte[] bx, byte[] by)
+        private static byte[] BitAnd(byte[] bx, byte[] by)
         {
-            int length = Math.Min(bx.Length, by.Length);
+            var length = Math.Min(bx.Length, by.Length);
             if (length == 0)
             {
                 return Array.Empty<byte>();
             }
 
-            byte[] result = new byte[length];
+            var result = new byte[length];
 
-            for (int i = 0; i < result.Length; i++)
+            for (var i = 0; i < result.Length; i++)
             {
                 result[i] = (byte)(bx[i] & by[i]);
             }
@@ -97,7 +97,7 @@ namespace Pchp.Core
             return result;
         }
 
-        static byte[] BitOr(byte[] bx, byte[] by)
+        private static byte[] BitOr(byte[] bx, byte[] by)
         {
             if (bx.Length == 0 && by.Length == 0)
             {
@@ -116,7 +116,7 @@ namespace Pchp.Core
                 or = bx;
             }
 
-            for (int i = 0; i < or.Length; i++)
+            for (var i = 0; i < or.Length; i++)
             {
                 result[i] |= or[i];
             }
@@ -124,10 +124,10 @@ namespace Pchp.Core
             return result;
         }
 
-        static byte[] BitXor(byte[] bx, byte[] by)
+        private static byte[] BitXor(byte[] bx, byte[] by)
         {
-            int length = Math.Min(bx.Length, by.Length);
-            byte[] result = new byte[length];
+            var length = Math.Min(bx.Length, by.Length);
+            var result = new byte[length];
 
             return BitXor(result, bx, by);
         }
@@ -139,11 +139,11 @@ namespace Pchp.Core
         /// <param name="x">The first operand.</param>
         /// <param name="y">The second operand</param>
         /// <returns>The reference to the the <paramref name="result"/> array.</returns>
-        static byte[] BitXor(byte[]/*!*/ result, byte[]/*!*/ x, byte[]/*!*/ y)
+        private static byte[] BitXor(byte[]/*!*/ result, byte[]/*!*/ x, byte[]/*!*/ y)
         {
             Debug.Assert(result != null && x != null && y != null && result.Length <= x.Length && result.Length <= y.Length);
 
-            for (int i = 0; i < result.Length; i++)
+            for (var i = 0; i < result.Length; i++)
             {
                 result[i] = unchecked((byte)(x[i] ^ y[i]));
             }
@@ -351,9 +351,9 @@ namespace Pchp.Core
         /// <summary>
         /// Provides <see cref="IPhpArray"/> interface for <see cref="ArrayAccess"/> instance.
         /// </summary>
-        sealed class ArrayAccessAsPhpArray : IPhpArray
+        private sealed class ArrayAccessAsPhpArray : IPhpArray
         {
-            readonly ArrayAccess _array;
+            private readonly ArrayAccess _array;
 
             public ArrayAccessAsPhpArray(ArrayAccess array)
             {
@@ -406,9 +406,9 @@ namespace Pchp.Core
             public void SetItemValue(PhpValue index, PhpValue value) => _array.offsetSet(index, value);
         }
 
-        sealed class ListAsPhpArray : IPhpArray
+        private sealed class ListAsPhpArray : IPhpArray
         {
-            readonly IList _array;
+            private readonly IList _array;
 
             public ListAsPhpArray(IList array)
             {
@@ -416,7 +416,7 @@ namespace Pchp.Core
                 _array = array;
             }
 
-            object ToObject(PhpValue value) => value.ToClr();    // TODO, type conversion
+            private object ToObject(PhpValue value) => value.ToClr();    // TODO, type conversion
 
             public int Count => _array.Count;
 
@@ -503,9 +503,9 @@ namespace Pchp.Core
         /// <summary>
         /// Helper class representing array access for classes with CLR "get_Item" / "set_Item" indexer method.
         /// </summary>
-        sealed class GetSetItemAsPhpArray : IPhpArray
+        private sealed class GetSetItemAsPhpArray : IPhpArray
         {
-            readonly object/*!*/_instance;
+            private readonly object/*!*/_instance;
 
             public GetSetItemAsPhpArray(object/*!*/instance)
             {
@@ -1293,7 +1293,7 @@ namespace Pchp.Core
                 if (__isset != null)
                 {
                     // int subkey1 = access.Write() ? 1 : access.Unset() ? 2 : access.Isset() ? 3 : 4;
-                    int subkey = propertyName.GetHashCode() ^ (1 << 4/*subkey1*/);
+                    var subkey = propertyName.GetHashCode() ^ (1 << 4/*subkey1*/);
 
                     using (var token = new Context.RecursionCheckToken(ctx, instance, subkey))
                     {
@@ -1309,7 +1309,7 @@ namespace Pchp.Core
             if (__get != null)
             {
                 // int subkey1 = access.Write() ? 1 : access.Unset() ? 2 : access.Isset() ? 3 : 4;
-                int subkey = propertyName.GetHashCode() ^ (1 << 4/*subkey1*/);
+                var subkey = propertyName.GetHashCode() ^ (1 << 4/*subkey1*/);
 
                 using (var token = new Context.RecursionCheckToken(ctx, instance, subkey))
                 {
@@ -1401,8 +1401,8 @@ namespace Pchp.Core
         [DebuggerNonUserCode, DebuggerStepThrough]
         private sealed class PhpIteratorEnumerator : IPhpEnumerator
         {
-            readonly Iterator _iterator;
-            bool _hasmoved;
+            private readonly Iterator _iterator;
+            private          bool     _hasmoved;
 
             public PhpIteratorEnumerator(Iterator iterator)
             {
@@ -1480,8 +1480,8 @@ namespace Pchp.Core
         /// </summary>
         private sealed class PhpFieldsEnumerator : IPhpEnumerator
         {
-            readonly IEnumerator<KeyValuePair<IntStringKey, PhpValue>> _enumerator;
-            bool _valid;
+            private readonly IEnumerator<KeyValuePair<IntStringKey, PhpValue>> _enumerator;
+            private          bool                                              _valid;
 
             public PhpFieldsEnumerator(object obj, RuntimeTypeHandle caller)
             {
@@ -1581,7 +1581,7 @@ namespace Pchp.Core
 
         #region ClrEnumeratorFactory
 
-        abstract class ClrEnumeratorFactory
+        private abstract class ClrEnumeratorFactory
         {
             public static IPhpEnumerator CreateEnumerator(IEnumerable enumerable)
             {
@@ -1627,14 +1627,14 @@ namespace Pchp.Core
                 return new EnumerableEnumerator(enumerable.GetEnumerator());
             }
 
-            abstract class ClrEnumerator : IPhpEnumerator
+            private abstract class ClrEnumerator : IPhpEnumerator
             {
                 abstract protected IEnumerator Enumerator { get; }
 
                 /// <summary>
                 /// Current key and value.
                 /// </summary>
-                PhpValue _key, _value;
+                private PhpValue _key, _value;
 
                 abstract protected void FetchCurrent(ref PhpValue key, ref PhpValue value);
 
@@ -1691,13 +1691,13 @@ namespace Pchp.Core
             /// <summary>
             /// Enumerator of <see cref="IEnumerable"/>.
             /// </summary>
-            sealed class EnumerableEnumerator : ClrEnumerator
+            private sealed class EnumerableEnumerator : ClrEnumerator
             {
-                readonly IEnumerator _enumerator;
+                private readonly IEnumerator _enumerator;
 
                 protected override IEnumerator Enumerator => _enumerator;
 
-                long _key;
+                private long _key;
 
                 public override bool MoveFirst()
                 {
@@ -1728,13 +1728,13 @@ namespace Pchp.Core
             /// <summary>
             /// Enumerator of <see cref="IEnumerable{PhpValue}"/>.
             /// </summary>
-            sealed class PhpValueEnumerator : ClrEnumerator
+            private sealed class PhpValueEnumerator : ClrEnumerator
             {
-                readonly IEnumerator<PhpValue> _enumerator;
+                private readonly IEnumerator<PhpValue> _enumerator;
 
                 protected override IEnumerator Enumerator => _enumerator;
 
-                long _key;
+                private long _key;
 
                 public override bool MoveFirst()
                 {
@@ -1765,9 +1765,9 @@ namespace Pchp.Core
             /// <summary>
             /// Enumerator of <see cref="IDictionary"/>
             /// </summary>
-            sealed class DictionaryEnumerator : ClrEnumerator
+            private sealed class DictionaryEnumerator : ClrEnumerator
             {
-                readonly IDictionaryEnumerator _enumerator;
+                private readonly IDictionaryEnumerator _enumerator;
                 protected override IEnumerator Enumerator => _enumerator;
 
                 protected override void FetchCurrent(ref PhpValue key, ref PhpValue value)
@@ -1784,9 +1784,9 @@ namespace Pchp.Core
                 }
             }
 
-            sealed class ValueTupleEnumerator<K, V> : ClrEnumerator
+            private sealed class ValueTupleEnumerator<K, V> : ClrEnumerator
             {
-                readonly IEnumerator<(K, V)> _enumerator;
+                private readonly IEnumerator<(K, V)> _enumerator;
                 protected override IEnumerator Enumerator => _enumerator;
 
                 protected override void FetchCurrent(ref PhpValue key, ref PhpValue value)
@@ -1803,9 +1803,9 @@ namespace Pchp.Core
                 }
             }
 
-            sealed class KeyValueEnumerator<K, V> : ClrEnumerator
+            private sealed class KeyValueEnumerator<K, V> : ClrEnumerator
             {
-                readonly IEnumerator<KeyValuePair<K, V>> _enumerator;
+                private readonly IEnumerator<KeyValuePair<K, V>> _enumerator;
                 protected override IEnumerator Enumerator => _enumerator;
 
                 protected override void FetchCurrent(ref PhpValue key, ref PhpValue value)
@@ -2148,9 +2148,9 @@ namespace Pchp.Core
         /// <param name="stack">The list with unpacked arguments.</param>
         /// <param name="array">Value to be unpacked.</param>
         /// <param name="byrefs">Bit mask of parameters that are passed by reference. Arguments corresponding to <c>1</c>-bit are aliased.</param>
-        static void Unpack(List<PhpValue> stack, Array array, ulong byrefs)
+        private static void Unpack(List<PhpValue> stack, Array array, ulong byrefs)
         {
-            for (int i = 0; i < array.Length; i++)
+            for (var i = 0; i < array.Length; i++)
             {
                 stack.Add(PhpValue.FromClr(array.GetValue(i)));
             }
@@ -2235,7 +2235,7 @@ namespace Pchp.Core
             }
         }
 
-        static void AddRange(this PhpArray array, PhpArray other)
+        private static void AddRange(this PhpArray array, PhpArray other)
         {
             // only string keys are preserved
 

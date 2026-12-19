@@ -198,7 +198,7 @@ namespace Pchp.CodeAnalysis.Symbols
             get
             {
                 // Dev10 gives preference to the getter.
-                MethodSymbol accessor = GetMethod ?? SetMethod;
+                var accessor = GetMethod ?? SetMethod;
 
                 // false is a reasonable default if there are no accessors (e.g. not done typing).
                 return (object)accessor != null && accessor.HidesBaseMethodsByName;
@@ -209,7 +209,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             var accessingType = ((object)accessingTypeOpt == null ? this.ContainingType : accessingTypeOpt).OriginalDefinition;
 
-            PropertySymbol p = this;
+            var p = this;
             while (p.IsOverride && !p.HidesBasePropertiesByName)
             {
                 // We might not be able to access the overridden method. For example,
@@ -232,7 +232,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 //   }
                 //
                 // See InternalsVisibleToAndStrongNameTests: IvtVirtualCall1, IvtVirtualCall2, IvtVirtual_ParamsAndDynamic.
-                PropertySymbol overridden = p.OverriddenProperty;
+                var overridden = p.OverriddenProperty;
                 //HashSet<DiagnosticInfo> useSiteDiagnostics = null;
                 if ((object)overridden == null) // || !AccessCheck.IsSymbolAccessible(overridden, accessingType, ref useSiteDiagnostics))
                 {
@@ -279,7 +279,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public bool HasRefOrOutParameter()
         {
-            foreach (ParameterSymbol param in this.Parameters)
+            foreach (var param in this.Parameters)
             {
                 if (param.RefKind != RefKind.None)
                 {
@@ -405,7 +405,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public override int GetHashCode()
         {
-            int hash = 1;
+            var hash = 1;
             hash = Hash.Combine(this.ContainingType, hash);
             hash = Hash.Combine(this.Name, hash);
             hash = Hash.Combine(hash, this.ParameterCount);

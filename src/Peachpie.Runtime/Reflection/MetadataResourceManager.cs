@@ -15,7 +15,7 @@ namespace Peachpie.Runtime.Reflection
         /// <summary>
         /// Cache or resource managers created for '.source.metadata.resources' of assemblies.
         /// </summary>
-        static Dictionary<Assembly, ResourceManager> s_resourceManagers;
+        private static Dictionary<Assembly, ResourceManager> s_resourceManagers;
 
         /// <summary>
         /// Gets resource manager for assembly metadata (<c>.source.metadata.resources</c>).

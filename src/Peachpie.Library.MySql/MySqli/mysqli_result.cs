@@ -16,7 +16,7 @@ namespace Peachpie.Library.MySql.MySqli
     [DebuggerDisplay("mysqli_result")]
     public sealed class mysqli_result : Iterator
     {
-        readonly MySqlResultResource _result;
+        private readonly MySqlResultResource _result;
 
         internal mysqli_result(MySqlResultResource result)
         {
@@ -88,7 +88,7 @@ namespace Peachpie.Library.MySql.MySqli
             return PhpValue.False;
         }
 
-        stdClass fetch_field_internal(int field)
+        private stdClass fetch_field_internal(int field)
         {
             if (!_result.CheckFieldIndex(field))
                 return null;
@@ -157,7 +157,7 @@ namespace Peachpie.Library.MySql.MySqli
             var n = _result.FieldCount;
             var arr = new PhpArray(n);
 
-            for (int i = 0; i < n; i++)
+            for (var i = 0; i < n; i++)
             {
                 arr.Add(PhpValue.FromClass(fetch_field_internal(i)));
             }
@@ -175,7 +175,7 @@ namespace Peachpie.Library.MySql.MySqli
                 return _result.FetchStdClass();
             }
 
-            if (_result.TryReadRow(out object[] oa, out string[] names))
+            if (_result.TryReadRow(out var oa, out var names))
             {
                 // instantiate class dynamically:
                 var ctx = _result.Connection.Context;
@@ -183,7 +183,7 @@ namespace Peachpie.Library.MySql.MySqli
                 var obj = phpt.Creator(ctx, (class_params == null) ? Array.Empty<PhpValue>() : class_params.GetValues());
 
                 // set object properties using reflection:
-                for (int i = 0; i < names.Length; i++)
+                for (var i = 0; i < names.Length; i++)
                 {
                     // TODO: Operators.PropertySetValue( obj, names[i], FromClr(oa[i]) );
 

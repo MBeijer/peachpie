@@ -25,9 +25,10 @@ namespace Pchp.Core.Reflection
         /// Positive number is context-wide function.
         /// Zero is not used.
         /// </summary>
-        static readonly ConcurrentDictionary<string, int> s_nameToIndex = new ConcurrentDictionary<string, int>(StringComparer.InvariantCultureIgnoreCase);
-        static readonly List<ClrRoutineInfo> s_appRoutines = new List<ClrRoutineInfo>(2048);
-        static readonly RoutinesCount s_contextRoutinesCounter = new RoutinesCount();
+        private static readonly ConcurrentDictionary<string, int> s_nameToIndex = new ConcurrentDictionary<string, int>(StringComparer.InvariantCultureIgnoreCase);
+
+        private static readonly List<ClrRoutineInfo> s_appRoutines            = new List<ClrRoutineInfo>(2048);
+        private static readonly RoutinesCount        s_contextRoutinesCounter = new RoutinesCount();
 
         /// <summary>
         /// Adds referenced symbol into the map.
@@ -62,9 +63,9 @@ namespace Pchp.Core.Reflection
 
         #endregion
 
-        sealed class RoutinesCount
+        private sealed class RoutinesCount
         {
-            int _count;
+            private int _count;
 
             /// <summary>
             /// Returns new indexes indexed from <c>1</c>.
@@ -78,7 +79,7 @@ namespace Pchp.Core.Reflection
             public int Count => _count;
         }
 
-        RoutineInfo[] _contextRoutines;
+        private RoutineInfo[] _contextRoutines;
 
         public RoutinesTable()
         {
@@ -86,7 +87,7 @@ namespace Pchp.Core.Reflection
         }
 
         /// <exception cref="PhpFatalErrorException">The routine is already defined as a user routine.</exception>
-        static void RedeclarationError(string name)
+        private static void RedeclarationError(string name)
         {
             PhpException.Throw(PhpError.Error, Resources.ErrResources.function_redeclared, name);
         }
@@ -104,7 +105,7 @@ namespace Pchp.Core.Reflection
         {
             Debug.Assert(routine != null);
 
-            int index = routine.Index;
+            var index = routine.Index;
             if (index == 0)
             {
                 index = s_nameToIndex.GetOrAdd(routine.Name, newname =>
@@ -133,7 +134,7 @@ namespace Pchp.Core.Reflection
             DeclarePhpRoutine(ref _contextRoutines[index - 1], routine);
         }
 
-        void DeclarePhpRoutine(ref RoutineInfo slot, RoutineInfo routine)
+        private void DeclarePhpRoutine(ref RoutineInfo slot, RoutineInfo routine)
         {
             if (ReferenceEquals(slot, null))
             {
@@ -159,7 +160,7 @@ namespace Pchp.Core.Reflection
             {
                 if (name[0] == PhpClassName.NamespaceSeparator)
                 {
-                    name = name.Substring(1);
+                    name = name[1..];
                 }
 
                 if (s_nameToIndex.TryGetValue(name, out var index))

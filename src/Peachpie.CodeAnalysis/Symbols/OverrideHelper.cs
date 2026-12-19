@@ -211,7 +211,7 @@ namespace Pchp.CodeAnalysis.Symbols
         public static MethodSymbol ResolveMethodImplementation(MethodSymbol method, NamedTypeSymbol type)
         {
             // ignoring System.Object (we don't override its methods from PHP)
-            bool ignoreSystemObject = method.ContainingType.IsPhpType();
+            var ignoreSystemObject = method.ContainingType.IsPhpType();
 
             for (; type != null; type = type.BaseType)
             {
@@ -234,7 +234,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Enumerates base types and interfaces of given type (i.e. types that can contain methods that can be overriden).
         /// </summary>
-        static IEnumerable<NamedTypeSymbol> EnumerateOverridableTypes(NamedTypeSymbol type)
+        private static IEnumerable<NamedTypeSymbol> EnumerateOverridableTypes(NamedTypeSymbol type)
         {
             Debug.Assert(type != null);
 
@@ -314,7 +314,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return !method.IsStatic && method.DeclaredAccessibility != Accessibility.Private;
         }
 
-        static bool IsAllowedCost(ConversionCost cost) => cost < ConversionCost.NoConversion;
+        private static bool IsAllowedCost(ConversionCost cost) => cost < ConversionCost.NoConversion;
 
         /// <summary>
         /// Calculates override cost, i.e. whether the override is possible and its value.
@@ -327,7 +327,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             // NOTE: there shouldn't be any implicit parameters (Context and LateBoundType are known from this instance)
 
-            for (int i = 0; i < givenps.Length; i++)
+            for (var i = 0; i < givenps.Length; i++)
             {
                 if (i < baseps.Length)
                 {
@@ -359,7 +359,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            for (int i = givenps.Length; i < baseps.Length; i++)
+            for (var i = givenps.Length; i < baseps.Length; i++)
             {
                 if (baseps[i].IsOptional || baseps[i].Initializer != null)
                 {
@@ -382,7 +382,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <param name="method">Source method.</param>
         /// <param name="basemethod">A hypothetical base method.</param>
         /// <returns></returns>
-        static ConversionCost OverrideCost(MethodSymbol method, MethodSymbol basemethod)
+        private static ConversionCost OverrideCost(MethodSymbol method, MethodSymbol basemethod)
         {
             Contract.ThrowIfNull(method);
             Contract.ThrowIfNull(basemethod);
@@ -443,7 +443,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 return false;
             }
 
-            for (int i = 0; i < ps1.Length; i++)
+            for (var i = 0; i < ps1.Length; i++)
             {
                 var p1 = ps1[i];
                 var p2 = ps2[i];

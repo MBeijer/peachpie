@@ -66,7 +66,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>The <see cref="DOMDocument"/>.</returns>
         public DOMDocument createDocument(string namespaceUri = null, string qualifiedName = null, DOMDocumentType docType = null)
         {
-            XmlDocument doc = XmlImplementation.CreateDocument();
+            var doc = XmlImplementation.CreateDocument();
 
             if (docType != null)
             {

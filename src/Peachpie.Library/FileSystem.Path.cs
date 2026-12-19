@@ -101,14 +101,14 @@ namespace Pchp.Library
         {
             if (string.IsNullOrEmpty(path)) return string.Empty;
 
-            int end = path.Length - 1;
+            var end = path.Length - 1;
             while (end >= 0 && path[end].IsDirectorySeparator()) end--;
 
-            int start = end;
+            var start = end;
             while (start >= 0 && !path[start].IsDirectorySeparator()) start--;
             start++;
 
-            int name_length = end - start + 1;
+            var name_length = end - start + 1;
             if (!string.IsNullOrEmpty(suffix) &&
                 suffix.Length < name_length &&
                 string.Compare(path, end - suffix.Length + 1, suffix, 0, suffix.Length, StringComparison.CurrentCultureIgnoreCase) == 0)
@@ -148,7 +148,7 @@ namespace Pchp.Library
             return pathspan.ToString();
         }
 
-        static ReadOnlySpan<char> dirname(ReadOnlySpan<char> path)
+        private static ReadOnlySpan<char> dirname(ReadOnlySpan<char> path)
         {
             if (path.IsEmpty)
             {
@@ -161,8 +161,8 @@ namespace Pchp.Library
                 return ".".AsSpan();
             }
 
-            int start = 0;
-            int end = path.Length - 1;
+            var start = 0;
+            var end = path.Length - 1;
 
             // advance start position beyond drive specifier:
             if (path.Length >= 2 && path[1] == ':' && (path[0] >= 'a' && path[0] <= 'z' || path[0] >= 'A' && path[0] <= 'Z'))
@@ -177,20 +177,20 @@ namespace Pchp.Library
             // strip slashes from the end:
             while (end >= start && path[end].IsDirectorySeparator()) end--;
             if (end < start)
-                return (path.Slice(0, end + 1).ToString() + CurrentPlatform.DirectorySeparator).AsSpan();
+                return (path[..(end + 1)].ToString() + CurrentPlatform.DirectorySeparator).AsSpan();
 
             // strip file name:
             while (end >= start && !path[end].IsDirectorySeparator()) end--;
             if (end < start)
-                return (path.Slice(0, end + 1).ToString() + ".").AsSpan();
+                return (path[..(end + 1)].ToString() + ".").AsSpan();
 
             // strip slashes from the end:
             while (end >= start && path[end].IsDirectorySeparator()) end--;
             if (end < start)
-                return (path.Slice(0, end + 1).ToString() + CurrentPlatform.DirectorySeparator).AsSpan();
+                return (path[..(end + 1)].ToString() + CurrentPlatform.DirectorySeparator).AsSpan();
 
             // result:
-            return path.Slice(0, end + 1);
+            return path[..(end + 1)];
         }
 
         /// <summary>
@@ -218,16 +218,16 @@ namespace Pchp.Library
 
             if ((options & PathInfoOptions.Extension) != 0)
             {
-                int last_dot = basename.LastIndexOf('.');
+                var last_dot = basename.LastIndexOf('.');
                 if (last_dot >= 0)
-                    extension = basename.Substring(last_dot + 1);
+                    extension = basename[(last_dot + 1)..];
             }
 
             if ((options & PathInfoOptions.FileName) != 0)
             {
-                int last_dot = basename.LastIndexOf('.');
+                var last_dot = basename.LastIndexOf('.');
                 if (last_dot >= 0)
-                    filename = basename.Substring(0, last_dot);
+                    filename = basename[..last_dot];
                 else
                     filename = basename;
             }

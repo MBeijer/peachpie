@@ -15,23 +15,24 @@ namespace Peachpie.Library.MySql.MySqli
     /// </summary>
     [PhpType(PhpTypeAttribute.InheritName)]
     [PhpExtension(Constants.ExtensionName)]
+#pragma warning disable CS8981 // The public CLR name matches the lowercase PHP class name.
     public class mysqli
+#pragma warning restore CS8981
     {
         [PhpHidden]
         internal MySqlConnectionResource/*!*/Connection { get; private set; }
 
         // The provider buffers rows when executing the command. Only real_query
         // leaves that buffer available for a subsequent store_result call.
-        MySqlResultResource _pendingResult;
+        private MySqlResultResource _pendingResult;
 
-        [PhpHidden]
-        List<(int option, PhpValue value)> _lazyoptions;
+        [PhpHidden] private List<(int option, PhpValue value)> _lazyoptions;
 
         /// <summary>
         /// A number that represents given version in format: main_version*10000 + minor_version *100 + sub_version.
         /// </summary>
         /// 
-        static int VersionAsInteger(Version v) => v.Major * 10000 + v.Minor * 100 + v.Build;
+        private static int VersionAsInteger(Version v) => v.Major * 10000 + v.Minor * 100 + v.Build;
 
         internal static string ClientInfo => MySql.EquivalentNativeLibraryVersion.ToString();
         internal static int ClientVersion => VersionAsInteger(MySql.EquivalentNativeLibraryVersion);
@@ -122,7 +123,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// <remarks>
         /// The form of this version number is main_version * 10000 + minor_version * 100 + sub_version (i.e. version 4.1.0 is 40100).
         /// </remarks>
-        public int server_version => Version.TryParse(Connection.ServerVersion, out Version v) ? VersionAsInteger(v) : 0;
+        public int server_version => Version.TryParse(Connection.ServerVersion, out var v) ? VersionAsInteger(v) : 0;
 
         //string $info;
 
@@ -157,7 +158,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// </summary>
         public string character_set_name()
         {
-            object value = Connection.QueryGlobalVariable("character_set_client");
+            var value = Connection.QueryGlobalVariable("character_set_client");
             return (value != null) ? value.ToString() : MySql.DefaultClientCharset;
         }
 
@@ -171,7 +172,7 @@ namespace Peachpie.Library.MySql.MySqli
             return true;
         }
 
-        void DiscardPendingResult()
+        private void DiscardPendingResult()
         {
             _pendingResult?.Dispose();
             _pendingResult = null;
@@ -249,7 +250,7 @@ namespace Peachpie.Library.MySql.MySqli
             }
         }
 
-        void SetOption(int option, PhpValue value)
+        private void SetOption(int option, PhpValue value)
         {
             if (_lazyoptions == null)
             {
@@ -343,7 +344,7 @@ namespace Peachpie.Library.MySql.MySqli
             // p:
             if (host != null && host.StartsWith("p:", StringComparison.Ordinal))
             {
-                host = host.Substring(2);
+                host  =  host[2..];
                 flags |= (int)MySql.ConnectFlags.Pooling;
             }
 
@@ -357,7 +358,7 @@ namespace Peachpie.Library.MySql.MySqli
             if (_lazyoptions != null)
             {
                 // process additional options
-                for (int i = 0; i < _lazyoptions.Count; i++)
+                for (var i = 0; i < _lazyoptions.Count; i++)
                 {
                     var pair = _lazyoptions[i];
                     switch (pair.option)
@@ -373,7 +374,7 @@ namespace Peachpie.Library.MySql.MySqli
             }
 
             DiscardPendingResult();
-            Connection = manager.CreateConnection(connection_string.ToString(), true, -1, out bool success);
+            Connection = manager.CreateConnection(connection_string.ToString(), true, -1, out var success);
 
             if (success)
             {

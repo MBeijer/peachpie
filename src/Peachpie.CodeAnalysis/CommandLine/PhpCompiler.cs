@@ -23,8 +23,8 @@ namespace Pchp.CodeAnalysis.CommandLine
 {
     internal class PhpCompiler : CommonCompiler
     {
-        readonly DiagnosticFormatter _diagnosticFormatter;
-        readonly string _tempDirectory;
+        private readonly DiagnosticFormatter _diagnosticFormatter;
+        private readonly string              _tempDirectory;
 
         protected internal new PhpCommandLineArguments Arguments { get { return (PhpCommandLineArguments)base.Arguments; } }
 
@@ -42,7 +42,7 @@ namespace Pchp.CodeAnalysis.CommandLine
         /// <summary>
         /// Result of the <see cref="ParseFile"/> operation.
         /// </summary>
-        struct ParsedSource
+        private struct ParsedSource
         {
             /// <summary>
             /// Resulting syntax tree of source file
@@ -62,7 +62,7 @@ namespace Pchp.CodeAnalysis.CommandLine
 
         public override Compilation CreateCompilation(TextWriter consoleOutput, TouchedFileLogger touchedFilesLogger, ErrorLogger errorLogger, ImmutableArray<AnalyzerConfigOptionsResult> analyzerConfigOptions)
         {
-            bool hadErrors = false;
+            var hadErrors = false;
             var sourceFiles = Arguments.SourceFiles;
 
             IEnumerable<PhpSyntaxTree> sourceTrees;
@@ -103,7 +103,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                 }
                 else
                 {
-                    for (int i = 0; i < sourceFiles.Length; i++)
+                    for (var i = 0; i < sourceFiles.Length; i++)
                     {
                         ProcessParsedSource(i, ParseFile(consoleOutput, parseOptions, scriptParseOptions, ref hadErrors, sourceFiles[i], errorLogger));
                     }
@@ -274,7 +274,7 @@ namespace Pchp.CodeAnalysis.CommandLine
             }
         }
 
-        static string GetPharStub(Devsense.PHP.Phar.PharFile phar)
+        private static string GetPharStub(Devsense.PHP.Phar.PharFile phar)
         {
             var stub = phar.StubCode;
 
@@ -287,12 +287,12 @@ namespace Pchp.CodeAnalysis.CommandLine
             if (stub[0] == '#')
             {
                 // ignore this the first line
-                for (int i = 1; i < stub.Length; i++)
+                for (var i = 1; i < stub.Length; i++)
                 {
                     var nl = TextUtils.LengthOfLineBreak(stub, i);
                     if (nl != 0)
                     {
-                        stub = stub.Substring(i + nl);
+                        stub = stub[(i + nl)..];
                         break;
                     }
                 }

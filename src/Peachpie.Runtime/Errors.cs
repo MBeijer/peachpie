@@ -132,15 +132,15 @@ namespace Pchp.Core
             };
         }
 
-        static string PeachpieLibraryAssembly => "Peachpie.Library";
-        static string ErrorClass => "Pchp.Library.Spl.Error";
-        static string TypeErrorClass => "Pchp.Library.Spl.TypeError";
-        static string ArgumentCountErrorClass => "Pchp.Library.Spl.ArgumentCountError";
-        static string AssertionErrorClass => "Pchp.Library.Spl.AssertionError";
+        private static string PeachpieLibraryAssembly => "Peachpie.Library";
+        private static string ErrorClass              => "Pchp.Library.Spl.Error";
+        private static string TypeErrorClass          => "Pchp.Library.Spl.TypeError";
+        private static string ArgumentCountErrorClass => "Pchp.Library.Spl.ArgumentCountError";
+        private static string AssertionErrorClass     => "Pchp.Library.Spl.AssertionError";
 
-        static Type _Error, _TypeError, _AssertionError, _ArgumentCountError;
+        private static Type _Error, _TypeError, _AssertionError, _ArgumentCountError;
 
-        static Exception Exception(ref Type _type, string _typename, string message)
+        private static Exception Exception(ref Type _type, string _typename, string message)
         {
             if (_type == null)
             {

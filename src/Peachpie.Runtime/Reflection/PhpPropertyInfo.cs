@@ -27,16 +27,16 @@ namespace Pchp.Core.Reflection
 
             public override MemberInfo Member => Field;
 
-            readonly Lazy<Func<Context, object?, PhpValue>> _lazyGetter;
-            readonly Lazy<Action<Context, object?, PhpValue>> _lazySetValue;
-            readonly Lazy<Func<Context, object?, PhpAlias>> _lazyEnsureAlias;
-            readonly Lazy<Func<Context, object?, object>> _lazyEnsureObject;
-            readonly Lazy<Func<Context, object?, IPhpArray>> _lazyEnsureArray;
+            private readonly Lazy<Func<Context, object?, PhpValue>>   _lazyGetter;
+            private readonly Lazy<Action<Context, object?, PhpValue>> _lazySetValue;
+            private readonly Lazy<Func<Context, object?, PhpAlias>>   _lazyEnsureAlias;
+            private readonly Lazy<Func<Context, object?, object>>     _lazyEnsureObject;
+            private readonly Lazy<Func<Context, object?, IPhpArray>>  _lazyEnsureArray;
 
             /// <summary>
             /// Creates Func&lt;Context, object, T&gt; depending on the access.
             /// </summary>
-            Delegate CompileAccess(AccessMask access)
+            private Delegate CompileAccess(AccessMask access)
             {
                 var pctx = Expression.Parameter(typeof(Context));
                 var pinstance = Expression.Parameter(typeof(object));
@@ -52,7 +52,7 @@ namespace Pchp.Core.Reflection
                 }
 
                 //
-                return Expression.Lambda(expr, tailCall: true, parameters: new[] { pctx, pinstance }).Compile();
+                return Expression.Lambda(expr, tailCall: true, parameters: [pctx, pinstance]).Compile();
             }
 
             public ClrFieldProperty(PhpTypeInfo tinfo, FieldInfo field)
@@ -223,8 +223,8 @@ namespace Pchp.Core.Reflection
 
             public override MemberInfo? Member => Property;
 
-            readonly Lazy<Func<object?, PhpValue>> _lazyGetter;
-            readonly Lazy<Action<Context, object?, PhpValue>> _lazySetValue;
+            private readonly Lazy<Func<object?, PhpValue>>            _lazyGetter;
+            private readonly Lazy<Action<Context, object?, PhpValue>> _lazySetValue;
 
             public ClrProperty(PhpTypeInfo tinfo, PropertyInfo property)
                 : base(tinfo)
@@ -356,17 +356,18 @@ namespace Pchp.Core.Reflection
 
         internal sealed class ClrEvent : PhpPropertyInfo
         {
-            Type ConstructedClrEventType
+            private Type ConstructedClrEventType
             {
                 get
                 {
                     return _constructedClrEventType ??= typeof(ClrEvent<>).MakeGenericType(Event.EventHandlerType ?? throw new NotSupportedException());
                 }
             }
-            Type? _constructedClrEventType;
 
-            ConstructorInfo ConstructorInfo
-                => ConstructedClrEventType.GetConstructor(BindingFlags.NonPublic | BindingFlags.DeclaredOnly | BindingFlags.Instance, null, new[] { typeof(Context), typeof(object), typeof(EventInfo) }, null)
+            private Type? _constructedClrEventType;
+
+            private ConstructorInfo ConstructorInfo
+                => ConstructedClrEventType.GetConstructor(BindingFlags.NonPublic | BindingFlags.DeclaredOnly | BindingFlags.Instance, null, [typeof(Context), typeof(object), typeof(EventInfo)], null)
                 ?? throw new InvalidOperationException()
                 ;
 
@@ -438,7 +439,7 @@ namespace Pchp.Core.Reflection
 
         internal sealed class RuntimeProperty : PhpPropertyInfo
         {
-            readonly IntStringKey _name;
+            private readonly IntStringKey _name;
 
             public override MemberInfo? Member => null;
 

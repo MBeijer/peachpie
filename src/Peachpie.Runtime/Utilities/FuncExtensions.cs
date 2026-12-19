@@ -13,7 +13,7 @@ namespace Pchp.Core.Utilities
         /// <summary>Cached <see cref="Func{T, TResult}"/> instance.</summary>
         public static readonly Func<object, bool> s_not_null = obj => obj != null;
 
-        static class IdentityHolder<T>
+        private static class IdentityHolder<T>
         {
             public static readonly Func<T, T> s_identity = x => x;
         }

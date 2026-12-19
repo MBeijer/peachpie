@@ -44,7 +44,7 @@ namespace Pchp.Library
         /// <summary>
         /// Integer representing '*' repeater.
         /// </summary>
-        const int InfiniteRepeater = -1;
+        private const int InfiniteRepeater = -1;
 
         /// <summary>
         /// Formats given integers to a string of bytes according to specified format string.
@@ -65,7 +65,7 @@ namespace Pchp.Library
             var repeaters = new int[format.Length];
 
             // parses specifiers and repeaters into the arrays, returns the number of used slots:
-            int count = ParseFormat(ctx, format, args, specifiers, repeaters);
+            var count = ParseFormat(ctx, format, args, specifiers, repeaters);
             if (count == 0) return new PhpString();
 
             // determines the result length (length) and the working buffer size (size):
@@ -89,18 +89,18 @@ namespace Pchp.Library
         /// Some arguments are also converted to another form (e.g. to string) because we will need that form later.
         /// </summary>
         /// <returns>Returns the number of parsed specifiers or 0 on error.</returns>
-        static int ParseFormat(Context ctx, string format, PhpValue[] args, char[] specifiers, int[] repeaters)
+        private static int ParseFormat(Context ctx, string format, PhpValue[] args, char[] specifiers, int[] repeaters)
         {
             var encoding = ctx.StringEncoding;
 
-            int i = 0;       // current position in format
-            int a = 0;       // current argument index
-            int result = 0;  // number of parsed specifiers
+            var i = 0;       // current position in format
+            var a = 0;       // current argument index
+            var result = 0;  // number of parsed specifiers
 
             while (i < format.Length)
             {
-                char specifier = format[i++];
-                int repeater = ParseRepeater(format, ref i);
+                var specifier = format[i++];
+                var repeater = ParseRepeater(format, ref i);
 
                 switch (specifier)
                 {
@@ -130,7 +130,7 @@ namespace Pchp.Library
                             }
 
                             // converts the current argument to a string and stores it back:
-                            string s = args[a].ToString(ctx);
+                            var s = args[a].ToString(ctx);
                             args[a] = (PhpValue)s;
                             a++;
 
@@ -213,7 +213,7 @@ namespace Pchp.Library
         /// <returns>
         /// The value of repeater. Either non-negative integer or <see cref="InfiniteRepeater"/> (asterisk).
         /// </returns>
-        static int ParseRepeater(string format, ref int i)
+        private static int ParseRepeater(string format, ref int i)
         {
             // no repeater:
             if (i == format.Length) return 1;
@@ -225,8 +225,8 @@ namespace Pchp.Library
                 return InfiniteRepeater;
             }
 
-            int j = i;
-            long result = Core.Convert.SubstringToLongInteger(format, format.Length - j, ref j);
+            var j = i;
+            var result = Core.Convert.SubstringToLongInteger(format, format.Length - j, ref j);
 
             // invalid repeater or no repeater:
             if (result < 0 || i == j || unchecked((int)result) != result)   // not an int or too big int
@@ -241,15 +241,15 @@ namespace Pchp.Library
         /// Computes the total size of binary data according to given specifiers and repeaters.
         /// Only <c>count</c> of them are valid.
         /// </summary>
-        static void GetPackedDataSize(char[] specifiers, int[] repeaters, int count, out int resultLength, out int maxLength)
+        private static void GetPackedDataSize(char[] specifiers, int[] repeaters, int count, out int resultLength, out int maxLength)
         {
             long result = 0;
             maxLength = 0;
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 long repeater = repeaters[i];
-                char specifier = specifiers[i];
+                var specifier = specifiers[i];
 
                 switch (specifier)
                 {
@@ -334,20 +334,20 @@ namespace Pchp.Library
         /// Packs arguments into the buffer according to given specifiers and repeaters.
         /// Count specifies the number of valid specifiers/repeaters.
         /// </summary>
-        static void PackInternal(Context ctx, byte[] buffer, PhpValue[] args, char[] specifiers, int[] repeaters, int count)
+        private static void PackInternal(Context ctx, byte[] buffer, PhpValue[] args, char[] specifiers, int[] repeaters, int count)
         {
             var encoding = ctx.StringEncoding;
-            bool le = BitConverter.IsLittleEndian;
-            int a = 0;            // index of the current argument
-            int pos = 0;          // the position in the buffer
+            var le = BitConverter.IsLittleEndian;
+            var a = 0;            // index of the current argument
+            var pos = 0;          // the position in the buffer
 
             PhpNumber num;
             bool le2;
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
-                char specifier = specifiers[i];
-                int repeater = repeaters[i];
+                var specifier = specifiers[i];
+                var repeater = repeaters[i];
 
                 switch (specifier)
                 {
@@ -373,10 +373,10 @@ namespace Pchp.Library
                     case 'A': // SPACE-padded string 
                         {
                             // argument has already been converted to string:
-                            string s = args[a++].ToString(ctx);
+                            var s = args[a++].ToString(ctx);
 
-                            int length = Math.Min(s.Length, repeater);
-                            int byte_count = encoding.GetBytes(s, 0, length, buffer, pos);
+                            var length = Math.Min(s.Length, repeater);
+                            var byte_count = encoding.GetBytes(s, 0, length, buffer, pos);
                             Debug.Assert(byte_count == length, "Multibyte characters not supported");
 
                             // padding:
@@ -391,13 +391,13 @@ namespace Pchp.Library
                     case 'H':
                         {
                             // argument has already been converted to string:
-                            string s = args[a++].ToString(ctx);
+                            var s = args[a++].ToString(ctx);
 
-                            int nibble_shift = (specifier == 'h') ? 0 : 4;
+                            var nibble_shift = (specifier == 'h') ? 0 : 4;
 
-                            for (int j = 0; j < repeater; j++)
+                            for (var j = 0; j < repeater; j++)
                             {
-                                int digit = Core.Convert.AlphaNumericToDigit(s[j]);
+                                var digit = Core.Convert.AlphaNumericToDigit(s[j]);
                                 if (digit > 15)
                                 {
                                     PhpException.Throw(PhpError.Warning, LibResources.GetString("illegal_hex_digit", specifier, s[j]));
@@ -490,11 +490,11 @@ namespace Pchp.Library
         /// <param name="toLittleEndian">Whether the result should be in little endian encoding.</param>
         /// <param name="buffer">The buffer where to copy the covnerted number.</param>
         /// <param name="pos">The position where to start in the buffer. Advanced by the length of bytes.</param>
-        static void PackNumber(byte[] bytes, bool toLittleEndian, byte[] buffer, ref int pos)
+        private static void PackNumber(byte[] bytes, bool toLittleEndian, byte[] buffer, ref int pos)
         {
             if (BitConverter.IsLittleEndian ^ toLittleEndian)
             {
-                for (int i = 0; i < bytes.Length; i++)
+                for (var i = 0; i < bytes.Length; i++)
                     buffer[pos + i] = bytes[bytes.Length - 1 - i];
             }
             else
@@ -515,14 +515,14 @@ namespace Pchp.Library
         public static PhpArray unpack(Context ctx, string format, PhpString data)
         {
             if (format == null) return null;
-            byte[] buffer = data.ToBytes(ctx);
+            var buffer = data.ToBytes(ctx);
 
             var encoding = ctx.StringEncoding;
-            byte[] reversed = new byte[4]; // used for reversing the order of bytes in buffer
+            var reversed = new byte[4]; // used for reversing the order of bytes in buffer
 
-            int i = 0;
-            int pos = 0;
-            PhpArray result = new PhpArray();
+            var i = 0;
+            var pos = 0;
+            var result = new PhpArray();
 
             while (i < format.Length)
             {
@@ -533,7 +533,7 @@ namespace Pchp.Library
                 // parses specifier, repeater, and name from the format string:
                 ParseFormatToken(format, ref i, out specifier, out repeater, out name);
 
-                int remains = buffer.Length - pos;          // the number of bytes remaining in the buffer
+                var remains = buffer.Length - pos;          // the number of bytes remaining in the buffer
                 int size;                                   // a size of data to be extracted corresponding to the specifier  
 
                 // repeater of '@' specifier has a special meaning:
@@ -559,7 +559,7 @@ namespace Pchp.Library
 
                 // repeats operation determined by specifier "op_count" times;
                 // if op_count is infinite then stops when the number of remaining characters is zero:
-                for (int j = 0; j < op_count || op_count == InfiniteRepeater; j++)
+                for (var j = 0; j < op_count || op_count == InfiniteRepeater; j++)
                 {
                     if (size > remains)
                     {
@@ -587,9 +587,9 @@ namespace Pchp.Library
                         case 'a': // NUL-padded string
                         case 'A': // SPACE-padded string 
                             {
-                                byte pad = (byte)(specifier == 'a' ? 0x00 : 0x20);
+                                var pad = (byte)(specifier == 'a' ? 0x00 : 0x20);
 
-                                int last = pos + size - 1;
+                                var last = pos + size - 1;
                                 while (last >= pos && buffer[last] == pad)
                                     last--;
 
@@ -600,11 +600,11 @@ namespace Pchp.Library
                         case 'h': // Hex string, low/high nibble first - converts to a string, takes n hex digits from string:
                         case 'H':
                             {
-                                int p = pos;
-                                int nibble_shift = (specifier == 'h') ? 0 : 4;
+                                var p = pos;
+                                var nibble_shift = (specifier == 'h') ? 0 : 4;
 
                                 var sb = ObjectPools.GetStringBuilder();
-                                for (int k = 0; k < size; k++)
+                                for (var k = 0; k < size; k++)
                                 {
                                     const string hex_digits = "0123456789ABCDEF";
 
@@ -696,7 +696,7 @@ namespace Pchp.Library
         /// <summary>
         /// Gets a size of data to be unpacked according to the specifier.
         /// </summary>
-        static bool GetSizeToUnpack(char specifier, int remains, int repeater, out int op_count, out int size)
+        private static bool GetSizeToUnpack(char specifier, int remains, int repeater, out int op_count, out int size)
         {
             switch (specifier)
             {
@@ -779,7 +779,7 @@ namespace Pchp.Library
                 return;
             }
 
-            int slash = format.IndexOf('/', i);
+            var slash = format.IndexOf('/', i);
             if (slash >= 0)
             {
                 name = format.Substring(i, slash - i);
@@ -787,8 +787,8 @@ namespace Pchp.Library
             }
             else
             {
-                name = format.Substring(i);
-                i = format.Length;
+                name = format[i..];
+                i    = format.Length;
             }
         }
 
@@ -815,7 +815,7 @@ namespace Pchp.Library
         /// </summary>
         static private byte[] LoadReverseBuffer(byte[] reverse, byte[] buffer, int pos, int count)
         {
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
                 reverse[i] = buffer[pos + count - i - 1];
 
             return reverse;

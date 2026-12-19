@@ -106,14 +106,14 @@ namespace Pchp.Library
             }
 
             // we're using binary mode because CR/LF stuff should be preserved for multiline values
-            using (PhpStream stream = PhpStream.Open(ctx, fileName, "rb", StreamOpenOptions.ReportErrors, StreamContext.Default))
+            using (var stream = PhpStream.Open(ctx, fileName, "rb", StreamOpenOptions.ReportErrors, StreamContext.Default))
             {
                 if (stream == null)
                 {
                     return null;//new PhpArray();
                 }
 
-                ArrayBuilder builder = new ArrayBuilder(ctx, processSections);
+                var builder = new ArrayBuilder(ctx, processSections);
                 try
                 {
                     // parse the stream and let the builder build the resulting array
@@ -141,24 +141,24 @@ namespace Pchp.Library
         /// The format of the resulting <see cref="PhpArray"/> complies to the <c>parse_ini_file</c>
         /// return value.
         /// </remarks>
-        sealed class ArrayBuilder : IParserCallbacks
+        private sealed class ArrayBuilder : IParserCallbacks
         {
             #region Fields and Properties
 
             /// <summary>
             /// The resulting array.
             /// </summary>
-            PhpArray _result;
+            private PhpArray _result;
 
             /// <summary>
             /// The section currently being processed.
             /// </summary>
-            PhpArray _currentSection;
+            private PhpArray _currentSection;
 
             /// <summary>
             /// The <see cref="ScriptContext"/> used to lookup constants.
             /// </summary>
-            Context _ctx;
+            private Context _ctx;
 
             /// <summary>
             /// A flag that affects the way the <see cref="_result"/> is built up.
@@ -168,7 +168,7 @@ namespace Pchp.Library
             /// INI sections. If <B>false</B>, section names are completely disregarded and the resulting
             /// array contains directly key-value pairs from all sections.
             /// </remarks>
-            bool _processSections;
+            private bool _processSections;
 
             /// <summary>
             /// Returns the resulting array.
@@ -282,7 +282,7 @@ namespace Pchp.Library
             if (callbacks == null)
                 throw new ArgumentNullException("callbacks");
 
-            PhpIniParser parser = new PhpIniParser(stream, callbacks, scanner_mode);
+            var parser = new PhpIniParser(stream, callbacks, scanner_mode);
             parser.TopLevel(ctx);
         }
 
@@ -293,7 +293,7 @@ namespace Pchp.Library
             if (callbacks == null)
                 throw new ArgumentNullException("callbacks");
 
-            PhpIniParser parser = new PhpIniParser(ini, callbacks, scanner_mode);
+            var parser = new PhpIniParser(ini, callbacks, scanner_mode);
             parser.TopLevel(ctx);
         }
 
@@ -633,7 +633,7 @@ namespace Pchp.Library
         {
             Debug.Assert(start >= 0 && start <= line.Length && (start + length) <= line.Length && length > 0);
 
-            int radix = 10;
+            var radix = 10;
             if (line[start] == '0')
             {
                 if (length > 2 && (line[start + 1] == 'x' || line[start + 1] == 'X'))
@@ -647,8 +647,8 @@ namespace Pchp.Library
                 else radix = 8;
             }
 
-            int pos = start;
-            int res = (int)Core.Convert.SubstringToLongStrict(line, length, radix, Int32.MaxValue, ref pos);
+            var pos = start;
+            var res = (int)Core.Convert.SubstringToLongStrict(line, length, radix, Int32.MaxValue, ref pos);
 
             if (pos == start + length) return new IntStringKey(res);
             else return new IntStringKey(line.Substring(start, length));
@@ -721,8 +721,8 @@ namespace Pchp.Library
         private void TopLevel(Context ctx)
         {
             StringBuilder val = null;
-            bool multiline = false;
-            IntStringKey key = default(IntStringKey);
+            var multiline = false;
+            var key = default(IntStringKey);
 
             while (LoadLine())
             {
@@ -737,7 +737,7 @@ namespace Pchp.Library
                 else
                 {
                     ConsumeWhiteSpace();
-                    char la = LookAhead;
+                    var la = LookAhead;
 
                     // check for end-of-line and comment (line starting with ;)
                     if (la == Tokens.EndOfLine || la == Tokens.Semicolon) continue;
@@ -755,7 +755,7 @@ namespace Pchp.Library
                             key = kopt.Value;
 
                             // this line denotes an ordinary entry
-                            string s = Value(ctx, ref multiline);
+                            var s = Value(ctx, ref multiline);
                             if (!multiline) callbacks.ProcessOption(key, s);
                             else val = new StringBuilder(s);
                         }
@@ -873,7 +873,7 @@ namespace Pchp.Library
         private string QuotedValue(out bool moreLinesFollow)
         {
             char ch;
-            bool nextQuoteIsEscaped = false;
+            var nextQuoteIsEscaped = false;
             var sb = new StringBuilder();
 
             // reading next line of a multiline quoted string
@@ -955,7 +955,7 @@ namespace Pchp.Library
             int start = linePos, end = linePos;
             while (LookAhead != Tokens.EndOfLine && LookAhead != Tokens.Semicolon)
             {
-                char ch = Consume();
+                var ch = Consume();
 
                 // Ignore ending whitespaces
                 if (!Char.IsWhiteSpace(ch))
@@ -1010,7 +1010,7 @@ namespace Pchp.Library
 
                         while (true)
                         {
-                            char la = LookAhead;
+                            var la = LookAhead;
                             switch (la)
                             {
                                 case Tokens.EqualS:

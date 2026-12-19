@@ -20,10 +20,11 @@ namespace Pchp.Core.Reflection
         /// Positive number is a context type or alias.
         /// Zero is not used.
         /// </summary>
-        static readonly Dictionary<string, int> s_nameToIndex = new Dictionary<string, int>(512, StringComparer.OrdinalIgnoreCase);
-        static readonly List<PhpTypeInfo> s_appTypes = new List<PhpTypeInfo>(256);
-        static readonly TypesCount s_contextTypesCounter = new TypesCount();
-        static readonly ReaderWriterLockSlim s_rwLock = new ReaderWriterLockSlim();
+        private static readonly Dictionary<string, int> s_nameToIndex = new Dictionary<string, int>(512, StringComparer.OrdinalIgnoreCase);
+
+        private static readonly List<PhpTypeInfo>    s_appTypes            = new List<PhpTypeInfo>(256);
+        private static readonly TypesCount           s_contextTypesCounter = new TypesCount();
+        private static readonly ReaderWriterLockSlim s_rwLock              = new ReaderWriterLockSlim();
 
         /// <summary>
         /// Adds referenced symbol into the map.
@@ -40,7 +41,7 @@ namespace Pchp.Core.Reflection
                     RedeclarationError(info);
                 }
 
-                int index = -s_appTypes.Count - 1;
+                var index = -s_appTypes.Count - 1;
                 s_appTypes.Add(info);
                 s_nameToIndex.Add(info.Name, index);
                 info.Index = index;
@@ -53,9 +54,9 @@ namespace Pchp.Core.Reflection
 
         #endregion
 
-        sealed class TypesCount
+        private sealed class TypesCount
         {
-            int _count;
+            private int _count;
 
             /// <summary>
             /// Returns new indexes indexed from <c>1</c>.
@@ -69,7 +70,7 @@ namespace Pchp.Core.Reflection
             public int Count => _count;
         }
 
-        PhpTypeInfo[] _contextTypes;
+        private PhpTypeInfo[] _contextTypes;
 
         public TypesTable()
         {
@@ -80,7 +81,7 @@ namespace Pchp.Core.Reflection
         /// Invoked when a type is redeclared.
         /// </summary>
         /// <param name="type">The type being declared, but another with the same name is already declared in context.</param>
-        static void RedeclarationError(PhpTypeInfo type)
+        private static void RedeclarationError(PhpTypeInfo type)
         {
             // TODO: ErrCode & throw, Log
             throw new InvalidOperationException($"Type {type.Name} redeclared!");
@@ -88,10 +89,10 @@ namespace Pchp.Core.Reflection
 
         // A name has one slot across requests. The class bound to a positive
         // slot is local to the request, including when the name is an alias.
-        static int GetOrCreateContextSlot(string name, PhpTypeInfo info)
+        private static int GetOrCreateContextSlot(string name, PhpTypeInfo info)
         {
             Debug.Assert(s_rwLock.IsWriteLockHeld);
-            if (!s_nameToIndex.TryGetValue(name, out int index))
+            if (!s_nameToIndex.TryGetValue(name, out var index))
             {
                 index = s_contextTypesCounter.GetNewIndex();
                 s_nameToIndex.Add(name, index);
@@ -144,7 +145,7 @@ namespace Pchp.Core.Reflection
             BindContextSlot(index, info);
         }
 
-        void BindContextSlot(int index, PhpTypeInfo info)
+        private void BindContextSlot(int index, PhpTypeInfo info)
         {
             if (_contextTypes.Length < index)
             {
@@ -154,7 +155,7 @@ namespace Pchp.Core.Reflection
             DeclareType(ref _contextTypes[index - 1], info);
         }
 
-        void DeclareType(ref PhpTypeInfo slot, PhpTypeInfo type)
+        private void DeclareType(ref PhpTypeInfo slot, PhpTypeInfo type)
         {
             if (ReferenceEquals(slot, null))
             {
@@ -180,7 +181,7 @@ namespace Pchp.Core.Reflection
 
             if (name.Length != 0 && name[0] == PhpClassName.NamespaceSeparator)
             {
-                name = name.Substring(1);
+                name = name[1..];
             }
 
             //

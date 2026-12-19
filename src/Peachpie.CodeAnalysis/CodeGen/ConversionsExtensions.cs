@@ -267,7 +267,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             {
                 var method = (MethodSymbol)conversion.MethodSymbol;
                 var ps = method.Parameters;
-                int pconsumed = 0;
+                var pconsumed = 0;
 
                 if (method.HasThis)
                 {

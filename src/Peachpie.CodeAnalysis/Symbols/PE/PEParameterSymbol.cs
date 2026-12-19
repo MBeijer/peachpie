@@ -94,9 +94,9 @@ namespace Pchp.CodeAnalysis.Symbols
 
             public PackedFlags(RefKind refKind, bool attributesAreComplete, bool hasNameInMetadata)
             {
-                int refKindBits = ((int)refKind & RefKindMask) << RefKindOffset;
-                int attributeBits = attributesAreComplete ? AllWellKnownAttributesCompleteNoData : 0;
-                int hasNameInMetadataBits = hasNameInMetadata ? HasNameInMetadataBit : 0;
+                var refKindBits = ((int)refKind & RefKindMask) << RefKindOffset;
+                var attributeBits = attributesAreComplete ? AllWellKnownAttributesCompleteNoData : 0;
+                var hasNameInMetadataBits = hasNameInMetadata ? HasNameInMetadataBit : 0;
 
                 _bits = refKindBits | attributeBits | hasNameInMetadataBits;
             }
@@ -104,7 +104,7 @@ namespace Pchp.CodeAnalysis.Symbols
             public bool SetWellKnownAttribute(WellKnownAttributeFlags flag, bool value)
             {
                 // a value has been decoded:
-                int bitsToSet = (int)flag << WellKnownAttributeCompletionFlagOffset;
+                var bitsToSet = (int)flag << WellKnownAttributeCompletionFlagOffset;
                 if (value)
                 {
                     // the actual value:
@@ -117,20 +117,20 @@ namespace Pchp.CodeAnalysis.Symbols
 
             public bool TryGetWellKnownAttribute(WellKnownAttributeFlags flag, out bool value)
             {
-                int theBits = _bits; // Read this.bits once to ensure the consistency of the value and completion flags.
+                var theBits = _bits; // Read this.bits once to ensure the consistency of the value and completion flags.
                 value = (theBits & ((int)flag << WellKnownAttributeDataOffset)) != 0;
                 return (theBits & ((int)flag << WellKnownAttributeCompletionFlagOffset)) != 0;
             }
 
             public void SetHasNotNull(bool value)
             {
-                int bitsToSet = HasNotNullPopulatedBit | (value ? HasNotNullBit : 0);
+                var bitsToSet = HasNotNullPopulatedBit | (value ? HasNotNullBit : 0);
                 ThreadSafeFlagOperations.Set(ref _bits, bitsToSet);
             }
 
             public bool TryGetHasNotNull(out bool value)
             {
-                int theBits = _bits; // Read this.bits once to ensure the consistency of the value and completion flags.
+                var theBits = _bits; // Read this.bits once to ensure the consistency of the value and completion flags.
                 value = (theBits & HasNotNullBit) != 0;
                 return (theBits & HasNotNullPopulatedBit) != 0;
             }
@@ -249,7 +249,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 if (isByRef)
                 {
-                    ParameterAttributes inOutFlags = _flags & (ParameterAttributes.Out | ParameterAttributes.In);
+                    var inOutFlags = _flags & (ParameterAttributes.Out | ParameterAttributes.In);
                     refKind = (inOutFlags == ParameterAttributes.Out) ? RefKind.Out : RefKind.Ref;
                 }
 
@@ -257,7 +257,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 _type = type; // DynamicTypeDecoder.TransformType(type, countOfCustomModifiers, handle, moduleSymbol, refKind);
             }
 
-            bool hasNameInMetadata = !string.IsNullOrEmpty(_name);
+            var hasNameInMetadata = !string.IsNullOrEmpty(_name);
             if (!hasNameInMetadata)
             {
                 // As was done historically, if the parameter doesn't have a name, we give it the name "value".
@@ -425,7 +425,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     // From the C# point of view, there is no need to import a parameter's default value
                     // if the language isn't going to treat it as optional. However, we might need metadata constant value for NoPia.
                     // NOTE: Ignoring attributes for non-Optional parameters disrupts round-tripping, but the trade-off seems acceptable.
-                    ConstantValue value = ImportConstantValue(ignoreAttributes: !IsOptional);
+                    var value = ImportConstantValue(ignoreAttributes: !IsOptional);
                     Interlocked.CompareExchange(ref _lazyDefaultValue, value, ConstantValue.Unset);
                 }
 
@@ -461,7 +461,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                if (!_packedFlags.TryGetHasNotNull(out bool value))
+                if (!_packedFlags.TryGetHasNotNull(out var value))
                 {
                     // C# 8.0 Nullability check for reference types
                     value = !Type.IsValueType && AttributeHelpers.IsNotNullable(this, Handle, (PEModuleSymbol)ContainingModule);
@@ -787,7 +787,7 @@ namespace Pchp.CodeAnalysis.Symbols
             // attributes are requested.
             if ((_lazyIsParams & IsParamsValues.Initialized) == 0)
             {
-                IsParamsValues result = IsParamsValues.Initialized;
+                var result = IsParamsValues.Initialized;
 
                 if (_moduleSymbol.Module.HasParamsAttribute(_handle)) // HasParamArrayAttribute
                 {
@@ -830,11 +830,11 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 // Filter out ParamArrayAttributes if necessary and cache
                 // the attribute handle for GetCustomAttributesToEmit
-                bool filterOutParamArrayAttribute = ((_lazyIsParams & (IsParamsValues.Initialized | IsParamsValues.Array)) is 0 or (IsParamsValues.Initialized | IsParamsValues.Array));
-                bool filterOutParamCollectionAttribute = ((_lazyIsParams & (IsParamsValues.Initialized | IsParamsValues.Collection)) is 0 or (IsParamsValues.Initialized | IsParamsValues.Collection));
+                var filterOutParamArrayAttribute = ((_lazyIsParams & (IsParamsValues.Initialized | IsParamsValues.Array)) is 0 or (IsParamsValues.Initialized | IsParamsValues.Array));
+                var filterOutParamCollectionAttribute = ((_lazyIsParams & (IsParamsValues.Initialized | IsParamsValues.Collection)) is 0 or (IsParamsValues.Initialized | IsParamsValues.Collection));
 
-                ConstantValue defaultValue = this.ExplicitDefaultConstantValue;
-                AttributeDescription filterOutConstantAttributeDescription = default(AttributeDescription);
+                var defaultValue = this.ExplicitDefaultConstantValue;
+                var filterOutConstantAttributeDescription = default(AttributeDescription);
 
                 if ((object)defaultValue != null)
                 {
@@ -848,7 +848,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     }
                 }
 
-                ImmutableArray<AttributeData> attributes =
+                var attributes =
                     containingPEModuleSymbol.GetCustomAttributesForToken(
                         _handle,
                         out var paramArrayAttribute,
@@ -890,7 +890,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     Debug.Assert(filterOutParamArrayAttribute);
                     Debug.Assert(filterOutParamCollectionAttribute);
 
-                    IsParamsValues result = IsParamsValues.Initialized;
+                    var result = IsParamsValues.Initialized;
 
                     if (!paramArrayAttribute.IsNil)
                     {
@@ -917,13 +917,13 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal override IEnumerable<AttributeData> GetCustomAttributesToEmit(CommonModuleCompilationState compilationState)
         {
-            foreach (AttributeData attribute in GetAttributes())
+            foreach (var attribute in GetAttributes())
             {
                 yield return attribute;
             }
 
             // Yield hidden attributes last, order might be important.
-            foreach (AttributeData attribute in _lazyHiddenAttributes)
+            foreach (var attribute in _lazyHiddenAttributes)
             {
                 yield return attribute;
             }

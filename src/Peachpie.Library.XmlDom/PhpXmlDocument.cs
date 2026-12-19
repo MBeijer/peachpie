@@ -28,7 +28,7 @@ namespace Peachpie.Library.XmlDom
         /// <summary>
         /// Map of elements with <c>id</c> attribute.
         /// </summary>
-        Dictionary<string, List<WeakReference<XmlAttribute>>>? _elementIdMap;
+        private Dictionary<string, List<WeakReference<XmlAttribute>>>? _elementIdMap;
 
         private PhpXmlDocument()
         {
@@ -60,7 +60,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (_elementIdMap != null && _elementIdMap.TryGetValue(elementId, out var list))
             {
-                for (int i = 0; i < list.Count; i++)
+                for (var i = 0; i < list.Count; i++)
                 {
                     if (list[i].TryGetTarget(out var attr))
                     {

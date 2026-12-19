@@ -17,23 +17,23 @@ namespace Peachpie.Library.MySql
     /// </summary>
     sealed class MySqlConnectionResource : ConnectionResource
     {
-        const string ResourceName = "mysql connection";
+        private const string ResourceName = "mysql connection";
 
-        readonly MySqlConnectionManager _manager;
+        private readonly MySqlConnectionManager _manager;
 
-        readonly IDbConnection _connection;
+        private readonly IDbConnection _connection;
 
         /// <summary>
         /// <see cref="_connection"/> lazily cast to <see cref="MySqlConnector.MySqlConnection"/>.
         /// <see cref="MySqlExtensions.GetUnderlyingValue"/> for details.
         /// </summary>
-        MySqlConnection _mySqlConnection;
+        private MySqlConnection _mySqlConnection;
 
         /// <summary>
         /// Whether to keep the underlying connection open after disposing this resource.
         /// (The owner of the connection is someone else)
         /// </summary>
-        readonly bool _leaveopen = false;
+        private readonly bool _leaveopen = false;
 
         /// <summary>
         /// Lazily set server name used to initiate connection.

@@ -31,7 +31,7 @@ namespace Pchp.CodeAnalysis.CommandLine
             // arguments passed to the {CommandLineParser}
             var passedArgs = new List<string>(args.Length);
 
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 if (PhpCommandLineParser.TryParseOption2(
                     args[i],

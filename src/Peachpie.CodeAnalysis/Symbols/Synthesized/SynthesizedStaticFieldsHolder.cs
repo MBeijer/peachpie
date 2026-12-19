@@ -18,7 +18,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal partial class SynthesizedStaticFieldsHolder : NamedTypeSymbol
     {
-        readonly SourceTypeSymbol _class;
+        private readonly SourceTypeSymbol _class;
 
         public SynthesizedStaticFieldsHolder(SourceTypeSymbol @class)
         {
@@ -105,7 +105,7 @@ namespace Pchp.CodeAnalysis.Symbols
             if (Fields.Any(PhpFieldSymbolExtension.RequiresContext))
             {
                 // we need Init(Context) method
-                return ImmutableArray.Create(DeclaringCompilation.CoreTypes.IStaticInit.Symbol);
+                return [DeclaringCompilation.CoreTypes.IStaticInit.Symbol];
             }
             else
             {
@@ -116,9 +116,10 @@ namespace Pchp.CodeAnalysis.Symbols
         public override ImmutableArray<AttributeData> GetAttributes()
         {
             // [CompilerGenerated]
-            return ImmutableArray.Create<AttributeData>(
+            return
+            [
                 DeclaringCompilation.CreateCompilerGeneratedAttribute()
-                );
+            ];
         }
 
         #endregion

@@ -74,7 +74,7 @@ namespace Pchp.Library
 
             var result = new PhpArray(args.Length);
 
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 result.AddValue(args[i].DeepCopy());
             }

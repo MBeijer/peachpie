@@ -15,17 +15,17 @@ namespace Pchp.CodeAnalysis.Utilities
     /// </summary>
     internal sealed class DistinctQueue<T>
     {
-        readonly object _syncRoot = new object();
+        private readonly object _syncRoot = new object();
 
         /// <summary>
         /// A set to mark already inserted objects.
         /// </summary>
-        readonly HashSet<T> _set;
+        private readonly HashSet<T> _set;
 
         /// <summary>
         /// A heap to enable fast insertion and minimum extraction.
         /// </summary>
-        readonly PriorityQueue<T> _queue;
+        private readonly PriorityQueue<T> _queue;
 
         public DistinctQueue(IComparer<T> comparer)
         {

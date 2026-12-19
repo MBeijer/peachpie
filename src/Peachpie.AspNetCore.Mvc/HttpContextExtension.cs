@@ -24,7 +24,7 @@ namespace Peachpie.AspNetCore.Mvc
     {
         #region nested class: PhpScriptRouter
 
-        sealed class PhpScriptRouter : IRouter
+        private sealed class PhpScriptRouter : IRouter
         {
             public VirtualPathData GetVirtualPath(VirtualPathContext context) => null;
 
@@ -35,7 +35,7 @@ namespace Peachpie.AspNetCore.Mvc
 
         #region nested class: CustomViewDataDictionary
 
-        sealed class CustomViewDataDictionary : ViewDataDictionary
+        private sealed class CustomViewDataDictionary : ViewDataDictionary
         {
             public CustomViewDataDictionary(ViewDataDictionary source, object model, Type modelType)
                 : base(source, model, modelType)

@@ -335,7 +335,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// </summary>
         public TypeSymbol EmitAsObject(TypeSymbol from)
         {
-            return EmitAsObject(from, out bool isnull);
+            return EmitAsObject(from, out var isnull);
         }
 
         internal TypeSymbol EmitAsObject(TypeSymbol from, out bool isnull)
@@ -751,7 +751,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             }
         }
 
-        TypeSymbol EmitConvertToNullable_T(TypeSymbol from, TypeRefMask fromHint, TypeSymbol nullabletype, TypeSymbol ttype, ConversionKind conversion = ConversionKind.Implicit)
+        private TypeSymbol EmitConvertToNullable_T(TypeSymbol from, TypeRefMask fromHint, TypeSymbol nullabletype, TypeSymbol ttype, ConversionKind conversion = ConversionKind.Implicit)
         {
             Debug.Assert(nullabletype.IsValueType);
 
@@ -764,8 +764,8 @@ namespace Pchp.CodeAnalysis.CodeGen
 
             // Template: {NotNull(from)} ? new Nullable<T>((T)from) : default
 
-            object trueLbl = new object();
-            object endLbl = new object();
+            var trueLbl = new object();
+            var endLbl = new object();
 
             // <stack> = <left_var> = Left
             var from_var = GetTemporaryLocal(from);

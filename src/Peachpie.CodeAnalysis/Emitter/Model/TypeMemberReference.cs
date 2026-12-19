@@ -11,7 +11,7 @@ namespace Pchp.CodeAnalysis.Emit
 
         public virtual Cci.ITypeReference GetContainingType(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             return moduleBeingBuilt.Translate(UnderlyingSymbol.ContainingType, context.SyntaxNodeOpt, context.Diagnostics);
         }
 

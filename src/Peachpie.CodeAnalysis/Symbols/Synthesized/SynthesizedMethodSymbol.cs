@@ -11,13 +11,13 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     class SynthesizedMethodSymbol : MethodSymbol
     {
-        readonly Cci.ITypeDefinition _type;
-        readonly ModuleSymbol _module;
-        readonly bool _static, _virtual, _final, _abstract;
-        readonly string _name;
-        TypeSymbol _return;
-        readonly Accessibility _accessibility;
-        protected ImmutableArray<ParameterSymbol> _parameters;
+        private readonly Cci.ITypeDefinition             _type;
+        private readonly ModuleSymbol                    _module;
+        private readonly bool                            _static, _virtual, _final, _abstract;
+        private readonly string                          _name;
+        private          TypeSymbol                      _return;
+        private readonly Accessibility                   _accessibility;
+        protected        ImmutableArray<ParameterSymbol> _parameters;
 
         /// <summary>
         /// Optional.
@@ -87,11 +87,12 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 builder.Add(new SynthesizedAttributeData(
                     (MethodSymbol)DeclaringCompilation.GetWellKnownTypeMember(WellKnownMember.System_ComponentModel_EditorBrowsableAttribute__ctor),
-                    ImmutableArray.Create(
+                    [
                         new TypedConstant(
                             DeclaringCompilation.GetWellKnownType(WellKnownType.System_ComponentModel_EditorBrowsableState),
                             TypedConstantKind.Enum,
-                            System.ComponentModel.EditorBrowsableState.Never)),
+                            System.ComponentModel.EditorBrowsableState.Never)
+                    ],
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty));
             }
 
@@ -141,7 +142,7 @@ namespace Pchp.CodeAnalysis.Symbols
         public override bool IsImplicitlyDeclared => true;
 
         public override ImmutableArray<MethodSymbol> ExplicitInterfaceImplementations =>
-            IsExplicitInterfaceImplementation ? ImmutableArray.Create(ExplicitOverride) : ImmutableArray<MethodSymbol>.Empty;
+            IsExplicitInterfaceImplementation ? [ExplicitOverride] : ImmutableArray<MethodSymbol>.Empty;
 
         internal override bool IsExplicitInterfaceImplementation => ExplicitOverride != null && ExplicitOverride.ContainingType.IsInterface;
 

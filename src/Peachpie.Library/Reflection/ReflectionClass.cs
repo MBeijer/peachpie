@@ -344,7 +344,7 @@ namespace Pchp.Library.Reflection
         {
             var name = this.name;
             var sep = name.LastIndexOf(ReflectionUtils.NameSeparator);
-            return (sep < 0) ? name : name.Substring(sep + 1);
+            return (sep < 0) ? name : name[(sep + 1)..];
         }
 
         [return: CastToFalse]

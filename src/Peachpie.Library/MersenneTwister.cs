@@ -57,7 +57,7 @@ namespace Pchp.Library
         private const int M = 397;
 
         // mag01[x] = x * MATRIX_A  for x=0,1
-        private static readonly uint[] mag01 = { 0, 0x9908b0dfU };
+        private static readonly uint[] mag01 = [0, 0x9908b0dfU];
 
         // mti==N+1 means mt[N] is not initialized:
         private int mti = N + 1;
@@ -90,7 +90,7 @@ namespace Pchp.Library
         public void Seed(uint seed)
         {
             mt[0] = seed;
-            for (int i = 1; i < N; i++)
+            for (var i = 1; i < N; i++)
             {
                 // See Knuth TAOCP Vol2. 3rd Ed. P.106 for multiplier.
                 // In the previous versions, MSBs of the seed affect
@@ -172,11 +172,11 @@ namespace Pchp.Library
 
             unchecked
             {
-                int range = max - min;
+                var range = max - min;
 
                 if (range < 0)
                 {
-                    long long_range = (long)max - min;
+                    var long_range = (long)max - min;
                     return (int)((long)(NextDouble() * long_range) + min);
                 }
                 else
@@ -199,7 +199,7 @@ namespace Pchp.Library
 
         public override void NextBytes(byte[] buffer)
         {
-            for (int i = 0; i < buffer.Length; i++)
+            for (var i = 0; i < buffer.Length; i++)
             {
                 buffer[i] = (byte)(NextUnsigned() & 0xff);
             }

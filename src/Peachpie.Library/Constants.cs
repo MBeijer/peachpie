@@ -113,7 +113,7 @@ namespace Pchp.Library.Standard
                 // trim leading \
                 if (name[0] == '\\')
                 {
-                    name = name.Substring(1);
+                    name = name[1..];
                 }
 
                 var sepidx = name.IndexOf(':');
@@ -151,7 +151,7 @@ namespace Pchp.Library.Standard
 
                     if (tinfo != null)
                     {
-                        var p = tinfo.GetDeclaredConstant(name.Substring(sepidx + 2));
+                        var p = tinfo.GetDeclaredConstant(name[(sepidx + 2)..]);
                         if (p != null)
                         {
                             value = p.GetValue(ctx, null);

@@ -26,7 +26,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
 
         public static string GetId(FieldSymbol field) => "F:" + TypeId(field.ContainingType) + "." + GetEscapedMetadataName(field.MetadataName);
 
-        static string TypeId(TypeSymbol type)
+        private static string TypeId(TypeSymbol type)
         {
             string id;
 
@@ -55,7 +55,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             return id;
         }
 
-        static string TypeNameId(TypeSymbol type)
+        private static string TypeNameId(TypeSymbol type)
         {
             var name = GetEscapedMetadataName(type.MetadataName);
 
@@ -76,7 +76,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             return name;
         }
 
-        static string MethodSignatureId(MethodSymbol routine)
+        private static string MethodSignatureId(MethodSymbol routine)
         {
             var builder = new StringBuilder();
 
@@ -86,7 +86,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             return builder.ToString();
         }
 
-        static void AppendParameters(ImmutableArray<ParameterSymbol> parameters, bool isVararg, StringBuilder builder)
+        private static void AppendParameters(ImmutableArray<ParameterSymbol> parameters, bool isVararg, StringBuilder builder)
         {
             if (parameters.IsDefaultOrEmpty)
             {
@@ -94,7 +94,7 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             }
 
             builder.Append('(');
-            bool needsComma = false;
+            var needsComma = false;
 
             foreach (var parameter in parameters)
             {
@@ -122,10 +122,10 @@ namespace Pchp.CodeAnalysis.DocumentationComments
             builder.Append(')');
         }
 
-        static string GetEscapedMetadataName(string metadataName)
+        private static string GetEscapedMetadataName(string metadataName)
         {
-            int colonColonIndex = metadataName.IndexOf("::", StringComparison.Ordinal);
-            int startIndex = colonColonIndex < 0 ? 0 : colonColonIndex + 2;
+            var colonColonIndex = metadataName.IndexOf("::", StringComparison.Ordinal);
+            var startIndex = colonColonIndex < 0 ? 0 : colonColonIndex + 2;
 
             return metadataName.Substring(startIndex, metadataName.Length - startIndex)
                 .Replace('.', '#')

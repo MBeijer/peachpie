@@ -175,7 +175,7 @@ namespace Peachpie.Library
 
         #endregion
 
-        sealed class State
+        private sealed class State
         {
             public List<LibXMLError> error_list;
 
@@ -192,7 +192,7 @@ namespace Peachpie.Library
         /// </summary>
         /// <param name="ctx"></param>
         /// <returns></returns>
-        static State GetState(Context ctx) => ctx.GetStatic<State>();
+        private static State GetState(Context ctx) => ctx.GetStatic<State>();
 
         #region IssueXmlError
 
@@ -263,7 +263,7 @@ namespace Peachpie.Library
         public static bool libxml_use_internal_errors(Context ctx, bool use_errors = false)
         {
             var state = GetState(ctx);
-            bool previousvalue = state.error_handler != null;
+            var previousvalue = state.error_handler != null;
 
             if (use_errors)
             {

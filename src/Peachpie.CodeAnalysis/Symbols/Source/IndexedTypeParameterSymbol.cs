@@ -51,7 +51,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 Array.Copy(initialPool, newPool, initialPool.Length);
 
-                for (int i = initialPool.Length; i < newPool.Length; i++)
+                for (var i = initialPool.Length; i < newPool.Length; i++)
                 {
                     newPool[i] = new IndexedTypeParameterSymbol(i);
                 }
@@ -79,7 +79,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             ArrayBuilder<TypeParameterSymbol> builder = ArrayBuilder<TypeParameterSymbol>.GetInstance();
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 builder.Add(GetTypeParameter(i));
             }

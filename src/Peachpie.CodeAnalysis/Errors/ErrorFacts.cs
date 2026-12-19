@@ -21,7 +21,7 @@ namespace Pchp.CodeAnalysis.Errors
                 throw new ArgumentException(nameof(code));
             }
 
-            var prefix = name.Substring(0, 4);
+            var prefix = name[..4];
             switch (prefix)
             {
                 case "FTL_":

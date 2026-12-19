@@ -571,7 +571,7 @@ namespace Pchp.CodeAnalysis.Symbols
         private ImmutableArray<ParameterSymbol> SubstituteParameters()
         {
             var unsubstitutedParameters = originalDefinition.Parameters;
-            int count = unsubstitutedParameters.Length;
+            var count = unsubstitutedParameters.Length;
 
             if (count == 0)
             {
@@ -580,7 +580,7 @@ namespace Pchp.CodeAnalysis.Symbols
             else
             {
                 var substituted = ArrayBuilder<ParameterSymbol>.GetInstance(count);
-                TypeMap map = Map;
+                var map = Map;
                 foreach (var p in unsubstitutedParameters)
                 {
                     substituted.Add(new SubstitutedParameterSymbol(this, map, p));
@@ -598,7 +598,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         private int ComputeHashCode()
         {
-            int code = this.OriginalDefinition.GetHashCode();
+            var code = this.OriginalDefinition.GetHashCode();
             code = Hash.Combine(this.ContainingType, code);
 
             // Unconstructed method may contain alpha-renamed type parameters while
@@ -627,7 +627,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             if ((object)this == obj) return true;
 
-            SubstitutedMethodSymbol other = obj as SubstitutedMethodSymbol;
+            var other = obj as SubstitutedMethodSymbol;
             if ((object)other == null) return false;
 
             if ((object)this.OriginalDefinition != (object)other.OriginalDefinition &&
@@ -642,8 +642,8 @@ namespace Pchp.CodeAnalysis.Symbols
 
             // If both are declarations, then we don't need to check type arguments
             // If exactly one is a declaration, then they re not equal
-            bool selfIsDeclaration = (object)this == (object)this.ConstructedFrom;
-            bool otherIsDeclaration = (object)other == (object)other.ConstructedFrom;
+            var selfIsDeclaration = (object)this == (object)this.ConstructedFrom;
+            var otherIsDeclaration = (object)other == (object)other.ConstructedFrom;
             // PERF: VSadov specifically replaced the short-circuited operators in changeset #24717.
             if (selfIsDeclaration | otherIsDeclaration)
             {
@@ -651,8 +651,8 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             // This checks if the type parameters on the method itself have been substituted in the same way.
-            int arity = this.Arity;
-            for (int i = 0; i < arity; i++)
+            var arity = this.Arity;
+            for (var i = 0; i < arity; i++)
             {
                 if (this.TypeArguments[i] != other.TypeArguments[i])
                 {
@@ -665,7 +665,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public override int GetHashCode()
         {
-            int code = _hashCode;
+            var code = _hashCode;
 
             if (code == 0)
             {

@@ -19,11 +19,11 @@ namespace Peachpie.AspNetCore.Mvc
         /// <summary>
         /// Helper class implementing <see cref="IHtmlContent"/>.
         /// </summary>
-        sealed class PhpContent : IHtmlContent
+        private sealed class PhpContent : IHtmlContent
         {
-            readonly Context _ctx;
-            readonly Context.ScriptInfo _script;
-            readonly object _this;
+            private readonly Context            _ctx;
+            private readonly Context.ScriptInfo _script;
+            private readonly object             _this;
 
             public PhpContent(Context ctx, Context.ScriptInfo script, object @this)
             {

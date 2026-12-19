@@ -17,7 +17,7 @@ namespace Pchp.Library
         public const char DirectorySeparator = '\\';
         public const char AltDirectorySeparator = '/';
 
-        public static readonly char[] DirectorySeparatorChars = new[] { DirectorySeparator, AltDirectorySeparator };
+        public static readonly char[] DirectorySeparatorChars = [DirectorySeparator, AltDirectorySeparator];
 
         public static bool IsDirectorySeparator(this char ch) => ch == DirectorySeparator || ch == AltDirectorySeparator;
     }
@@ -39,13 +39,13 @@ namespace Pchp.Library
 
             var result = ObjectPools.GetStringBuilder();
 
-            string double_quotes = doubleQuotes ? "\\\"" : "\"";
-            string single_quotes = singleQuotes ? @"\'" : "'";
-            string slashed_nul = nul ? "\\0" : "\0";
+            var double_quotes = doubleQuotes ? "\\\"" : "\"";
+            var single_quotes = singleQuotes ? @"\'" : "'";
+            var slashed_nul = nul ? "\\0" : "\0";
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
-                char c = str[i];
+                var c = str[i];
                 switch (c)
                 {
                     case '\\': result.Append(@"\\"); break;
@@ -80,9 +80,9 @@ namespace Pchp.Library
             }
 
             var result = ObjectPools.GetStringBuilder();
-            int from = 0;   // plain chunk start
+            var from = 0;   // plain chunk start
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
                 if (str[i] == '\\')
                 {
@@ -122,11 +122,11 @@ namespace Pchp.Library
         {
             if (str == null) throw new ArgumentNullException(nameof(str));
 
-            StringBuilder result = ObjectPools.GetStringBuilder();
+            var result = ObjectPools.GetStringBuilder();
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
-                char c = str[i];
+                var c = str[i];
                 switch (c)
                 {
                     case '\0': result.Append('\\'); result.Append('0'); break;
@@ -149,7 +149,7 @@ namespace Pchp.Library
 
             var result = ObjectPools.GetStringBuilder();
 
-            int i = 0;
+            var i = 0;
             while (i < str.Length - 1)
             {
                 if (str[i] == '\\' && str[i + 1] == '0')
@@ -182,7 +182,7 @@ namespace Pchp.Library
         /// <returns>Concatenation of hexadecimal values of bytes of <paramref name="bytes"/> separated by <paramref name="separator"/>.</returns>
         public static string BinToHex(byte[] bytes, string separator = null) => Core.Utilities.StringUtils.BinToHex(bytes, separator);
 
-        const string HexUpperChars = "0123456789ABCDEF";
+        private const string HexUpperChars = "0123456789ABCDEF";
 
         /// <summary>
         /// Apends uppercase hexadecimal string to string builder. (<c>X2</c> format string)
@@ -272,8 +272,8 @@ namespace Pchp.Library
             if (str == null)
                 return 0;
 
-            int count = 0;
-            for (int i = 0; i < str.Length; i++)
+            var count = 0;
+            for (var i = 0; i < str.Length; i++)
                 if (str[i] == c)
                     count++;
 
@@ -337,7 +337,7 @@ namespace Pchp.Library
                 return text;
             }
 
-            int startIndex = 0;
+            var startIndex = 0;
             StringBuilder tmp = null;
 
             for (; ; )
@@ -382,11 +382,11 @@ namespace Pchp.Library
             var count = CountResultingLength(base64, strict);
             if (count == 0)
             {
-                return Array.Empty<byte>();
+                return [];
             }
 
-            int fourbytes = 0;
-            int n = 0;
+            var fourbytes = 0;
+            var n = 0;
 
             var bytes = new byte[count];
             Span<byte> seq = bytes; // output current sequence of 3 bytes
@@ -408,8 +408,8 @@ namespace Pchp.Library
                     seq[1] = b;
                     seq[2] = c;
 
-                    seq = seq.Slice(3);
-                    n = 0;
+                    seq       = seq[3..];
+                    n         = 0;
                     fourbytes = 0;
                 }
             }
@@ -429,9 +429,9 @@ namespace Pchp.Library
             return bytes;
         }
 
-        static int CountResultingLength(ReadOnlySpan<char> base64, bool strict)
+        private static int CountResultingLength(ReadOnlySpan<char> base64, bool strict)
         {
-            int validbytes = 0;
+            var validbytes = 0;
 
             //
             foreach (var ch in base64)
@@ -455,7 +455,7 @@ namespace Pchp.Library
             return count;
         }
 
-        static int B64ToIndex(char c, bool strict)
+        private static int B64ToIndex(char c, bool strict)
         {
             // map:
             // return map.IndexOf(c);
@@ -515,14 +515,14 @@ namespace Pchp.Library
             return -1;
         }
 
-        static void B64_24Bits_to_3Chars(int bits, out byte a, out byte b, out byte c)
+        private static void B64_24Bits_to_3Chars(int bits, out byte a, out byte b, out byte c)
         {
             a = (byte)(bits >> 16);
             b = (byte)(bits >> 8);
             c = (byte)(bits);
         }
 
-        static void ThrowBadCharacter()
+        private static void ThrowBadCharacter()
         {
             throw new FormatException();
         }
@@ -554,7 +554,7 @@ namespace Pchp.Library
         {
             if (length == 0)
             {
-                return Array.Empty<T>();
+                return [];
             }
 
             var slice = new T[length];
@@ -609,14 +609,14 @@ namespace Pchp.Library
                 return;
             }
 
-            int scanIndex = 0;
+            var scanIndex = 0;
             if (queryString[0] == '?')
             {
                 scanIndex = 1;
             }
 
-            int textLength = queryString.Length;
-            int equalIndex = queryString.IndexOf('=');
+            var textLength = queryString.Length;
+            var equalIndex = queryString.IndexOf('=');
             if (equalIndex == -1)
             {
                 equalIndex = textLength;
@@ -624,7 +624,7 @@ namespace Pchp.Library
 
             while (scanIndex < textLength)
             {
-                int delimiterIndex = queryString.IndexOf('&', scanIndex);
+                var delimiterIndex = queryString.IndexOf('&', scanIndex);
                 if (delimiterIndex == -1)
                 {
                     delimiterIndex = textLength;
@@ -638,8 +638,8 @@ namespace Pchp.Library
                     }
 
                     // &name=value
-                    string name = queryString.Substring(scanIndex, equalIndex - scanIndex);
-                    string value = queryString.Substring(equalIndex + 1, delimiterIndex - equalIndex - 1);
+                    var name = queryString.Substring(scanIndex, equalIndex - scanIndex);
+                    var value = queryString.Substring(equalIndex + 1, delimiterIndex - equalIndex - 1);
                     callback(Uri.UnescapeDataString(name.Replace('+', ' ')), Uri.UnescapeDataString(value.Replace('+', ' ')));
 
                     //

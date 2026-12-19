@@ -21,7 +21,7 @@ namespace Pchp.CodeAnalysis
     /// </summary>
     public class PhpSyntaxTree : SyntaxTree
     {
-        readonly PhpSourceUnit _source;
+        private readonly PhpSourceUnit _source;
 
         /// <summary>
         /// Gets constructed lambda nodes.
@@ -71,7 +71,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Map of supported language versions and corresponding <see cref="LanguageFeatures"/> understood by underlying parser.
         /// </summary>
-        static readonly Dictionary<Version, LanguageFeatures> s_langversions = new Dictionary<Version, LanguageFeatures>()
+        private static readonly Dictionary<Version, LanguageFeatures> s_langversions = new Dictionary<Version, LanguageFeatures>()
         {
             { new Version(5, 4), LanguageFeatures.Php54Set },
             { new Version(5, 5), LanguageFeatures.Php55Set },
@@ -118,7 +118,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        static LanguageFeatures GetLanguageFeatures(PhpParseOptions options)
+        private static LanguageFeatures GetLanguageFeatures(PhpParseOptions options)
         {
             var version = options.LanguageVersion;
             var features = ParseLanguageVersion(ref version);

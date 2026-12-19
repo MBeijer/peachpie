@@ -29,7 +29,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public static int GetCallStackBehavior(this MethodSymbol method)
         {
-            int stack = 0;
+            var stack = 0;
 
             if (!method.ReturnsVoid)
             {

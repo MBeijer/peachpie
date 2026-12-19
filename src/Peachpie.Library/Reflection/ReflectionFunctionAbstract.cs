@@ -96,7 +96,7 @@ namespace Pchp.Library.Reflection
         public long getNumberOfParameters()
         {
             var parameters = ReflectionUtils.ResolvePhpParameters(_routine.Methods);
-            int count = 0;
+            var count = 0;
 
             for (; count < parameters.Count; count++)
             {
@@ -115,7 +115,7 @@ namespace Pchp.Library.Reflection
         public long getNumberOfRequiredParameters()
         {
             var parameters = ReflectionUtils.ResolvePhpParameters(_routine.Methods);
-            int count = 0;
+            var count = 0;
 
             for (; count < parameters.Count; count++)
             {
@@ -141,7 +141,7 @@ namespace Pchp.Library.Reflection
             //
 
             var arr = new PhpArray(parameters.Count);
-            for (int i = 0; i < parameters.Count; i++)
+            for (var i = 0; i < parameters.Count; i++)
             {
                 var p = parameters[i];
 
@@ -160,7 +160,7 @@ namespace Pchp.Library.Reflection
         {
             var name = this.name;
             var sep = name.LastIndexOf(ReflectionUtils.NameSeparator);
-            return (sep < 0) ? name : name.Substring(sep + 1);
+            return (sep < 0) ? name : name[(sep + 1)..];
         }
 
         public PhpArray getStaticVariables(Context ctx)

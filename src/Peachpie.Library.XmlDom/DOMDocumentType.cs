@@ -42,7 +42,7 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                DOMNamedNodeMap map = new DOMNamedNodeMap();
+                var map = new DOMNamedNodeMap();
 
                 foreach (XmlNode entity in XmlDocumentType.Entities)
                 {
@@ -61,7 +61,7 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                DOMNamedNodeMap map = new DOMNamedNodeMap();
+                var map = new DOMNamedNodeMap();
 
                 foreach (XmlNode notation in XmlDocumentType.Notations)
                 {

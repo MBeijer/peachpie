@@ -46,12 +46,12 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Declared magic methods. Optional.
         /// </summary>
-        readonly Dictionary<MagicMethods, PhpMethodInfo> _magicMethods;
+        private readonly Dictionary<MagicMethods, PhpMethodInfo> _magicMethods;
 
         /// <summary>
         /// Declared methods. Optional.
         /// </summary>
-        readonly Dictionary<string, PhpMethodInfo> _methods;
+        private readonly Dictionary<string, PhpMethodInfo> _methods;
 
         #endregion
 
@@ -63,7 +63,7 @@ namespace Pchp.Core.Reflection
             IEnumerable<MethodInfo> methods = type.Type
                 .GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy);
 
-            int index = 0;
+            var index = 0;
 
             // skip members of {System.Object} if we are in a PHP type
             if (type.Type != typeof(object))
@@ -121,7 +121,7 @@ namespace Pchp.Core.Reflection
             }
         }
 
-        MagicMethods MagicMethodByName(string name)
+        private MagicMethods MagicMethodByName(string name)
         {
             var result = MagicMethods.undefined;
 
@@ -133,11 +133,11 @@ namespace Pchp.Core.Reflection
             return result;
         }
 
-        static readonly Func<MethodInfo, string> _MethodName = m => m.Name;
+        private static readonly Func<MethodInfo, string> _MethodName = m => m.Name;
 
-        static readonly Func<MethodInfo, bool> s_notObjectMember = m => m.DeclaringType != typeof(object);
+        private static readonly Func<MethodInfo, bool> s_notObjectMember = m => m.DeclaringType != typeof(object);
 
-        static readonly Func<MethodInfo, bool> s_phpvisible = m =>
+        private static readonly Func<MethodInfo, bool> s_phpvisible = m =>
         {
             var access = m.Attributes & MethodAttributes.MemberAccessMask;
             return
@@ -148,7 +148,7 @@ namespace Pchp.Core.Reflection
                 !ReflectionUtils.IsPhpHidden(m);
         };
 
-        static bool IsSpecialHidden(MethodInfo method)
+        private static bool IsSpecialHidden(MethodInfo method)
         {
             if (method.DeclaringType == typeof(Exception) && method.Name == nameof(Exception.GetType))
             {
@@ -159,9 +159,9 @@ namespace Pchp.Core.Reflection
             return false;
         }
 
-        static bool IsSpecialName(MethodInfo[] methods)
+        private static bool IsSpecialName(MethodInfo[] methods)
         {
-            for (int i = 0; i < methods.Length; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 if (methods[i].IsSpecialName) return true;
             }
@@ -169,15 +169,15 @@ namespace Pchp.Core.Reflection
             return false;
         }
 
-        static void SelectVisibleOverrides(ref MethodInfo[] overrides)
+        private static void SelectVisibleOverrides(ref MethodInfo[] overrides)
         {
             if (overrides.Length > 1)
             {
-                int count = overrides.Length;   // number of items after removing hidden overrides
+                var count = overrides.Length;   // number of items after removing hidden overrides
 
                 Type topPhpType = null;
 
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     var t = overrides[i].DeclaringType;
                     if (t.GetPhpTypeInfo().IsPhpType)
@@ -191,7 +191,7 @@ namespace Pchp.Core.Reflection
 
                 if (topPhpType != null) // deal with PHP-like overriding
                 {
-                    int i = 0;
+                    var i = 0;
                     while (i < count)
                     {
                         var declaringType = overrides[i].DeclaringType;
@@ -271,7 +271,7 @@ namespace Pchp.Core.Reflection
                 Func<RoutineInfo, bool> predicate = (routine) =>
                 {
                     var clrmethods = routine.Methods;
-                    for (int i = 0; i < clrmethods.Length; i++)
+                    for (var i = 0; i < clrmethods.Length; i++)
                     {
                         if (clrmethods[i].IsVisible(typectx)) return true;
                     }

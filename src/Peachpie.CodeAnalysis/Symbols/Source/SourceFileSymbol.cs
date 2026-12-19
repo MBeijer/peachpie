@@ -27,19 +27,19 @@ namespace Pchp.CodeAnalysis.Symbols
     /// }</remarks>
     partial class SourceFileSymbol : NamedTypeSymbol, ILambdaContainerSymbol, IPhpScriptTypeSymbol
     {
-        readonly PhpCompilation _compilation;
-        readonly PhpSyntaxTree _syntaxTree;
+        private readonly PhpCompilation _compilation;
+        private readonly PhpSyntaxTree  _syntaxTree;
 
-        readonly SourceGlobalMethodSymbol _mainMethod;
-        readonly List<SourceTypeSymbol> _containedTypes = new List<SourceTypeSymbol>();
-        readonly List<Symbol> _lazyMembers = new List<Symbol>();
+        private readonly SourceGlobalMethodSymbol _mainMethod;
+        private readonly List<SourceTypeSymbol>   _containedTypes = [];
+        private readonly List<Symbol>             _lazyMembers    = [];
 
-        BaseAttributeData _lazyScriptAttribute;
+        private BaseAttributeData _lazyScriptAttribute;
 
         /// <summary>
         /// List of functions declared within the file.
         /// </summary>
-        public ImmutableArray<SourceFunctionSymbol> Functions => _lazyMembers.OfType<SourceFunctionSymbol>().ToImmutableArray();
+        public ImmutableArray<SourceFunctionSymbol> Functions => [.. _lazyMembers.OfType<SourceFunctionSymbol>()];
 
         /// <summary>
         /// List of types declared within the file.
@@ -99,7 +99,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             if (_lazyMembers != null)
             {
-                for (int i = 0; i < _lazyMembers.Count; i++)
+                for (var i = 0; i < _lazyMembers.Count; i++)
                 {
                     if (_lazyMembers[i] is SourceLambdaSymbol s && s.Syntax == expr)
                     {
@@ -242,17 +242,19 @@ namespace Pchp.CodeAnalysis.Symbols
                 if (IsAutoloaded)
                 {
                     // , IsAutoloaded = true
-                    namedproperties = ImmutableArray.Create(
+                    namedproperties =
+                    [
                         new KeyValuePair<string, TypedConstant>(
                             CoreMethods.ScriptAttribute_IsAutoloaded, DeclaringCompilation.CreateTypedConstant(true))
-                        );
+                    ];
                 }
 
                 var scriptAttribute = new SynthesizedAttributeData(
                     DeclaringCompilation.CoreMethods.Ctors.ScriptAttribute_string_long,
-                    ImmutableArray.Create(
+                    [
                         DeclaringCompilation.CreateTypedConstant(this.RelativeFilePath),
-                        DeclaringCompilation.CreateTypedConstant(lastWriteTime.Ticks)),
+                        DeclaringCompilation.CreateTypedConstant(lastWriteTime.Ticks)
+                    ],
                     namedproperties);
                 Interlocked.CompareExchange(ref _lazyScriptAttribute, scriptAttribute, null);
             }
@@ -261,7 +263,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var nullableContext = DeclaringCompilation.CreateNullableContextAttribute(NullableContextUtils.AnnotatedAttributeValue);
 
             //
-            return ImmutableArray.Create<AttributeData>(_lazyScriptAttribute, nullableContext);
+            return [_lazyScriptAttribute, nullableContext];
         }
 
         public override NamedTypeSymbol BaseType
@@ -308,7 +310,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                return ImmutableArray.Create(Location.Create(SyntaxTree, default(Microsoft.CodeAnalysis.Text.TextSpan)));
+                return [Location.Create(SyntaxTree, default(Microsoft.CodeAnalysis.Text.TextSpan))];
             }
         }
 
@@ -331,31 +333,32 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public override ImmutableArray<Symbol> GetMembers()
         {
-            var builder = ImmutableArray.CreateBuilder<Symbol>(1 + _lazyMembers.Count);
-
-            builder.Add(_mainMethod);
-            builder.AddRange(_lazyMembers);
-
-            return builder.ToImmutable();
+            return
+            [
+                _mainMethod,
+                .. _lazyMembers,
+            ];
         }
 
         public override ImmutableArray<Symbol> GetMembers(string name)
         {
             if (name == _mainMethod.Name)
             {
-                return ImmutableArray.Create<Symbol>(_mainMethod);
+                return [_mainMethod];
             }
 
-            return _lazyMembers
-                .Where(x => x.Name == name)
-                .ToImmutableArray();
+            return
+            [
+                .. _lazyMembers.Where(x => x.Name == name),
+            ];
         }
 
         public override ImmutableArray<Symbol> GetMembersByPhpName(string name)
         {
-            return _lazyMembers
-                .Where(x => x.Name.StringsEqual(name, ignoreCase: true))
-                .ToImmutableArray();
+            return
+            [
+                .. _lazyMembers.Where(x => x.Name.StringsEqual(name, ignoreCase: true)),
+            ];
         }
 
         public override ImmutableArray<MethodSymbol> StaticConstructors => ImmutableArray<MethodSymbol>.Empty;
@@ -379,7 +382,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     sealed class SourcePharEntrySymbol : SourceFileSymbol
     {
-        SynthesizedAttributeData _lazyPharAttribute;
+        private SynthesizedAttributeData _lazyPharAttribute;
 
         public SourcePharEntrySymbol(PhpCompilation compilation, PhpSyntaxTree syntaxTree)
             : base(compilation, syntaxTree)
@@ -427,7 +430,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 var pharAttribute = new SynthesizedAttributeData(
                     DeclaringCompilation.CoreMethods.Ctors.PharAttribute_string,
-                    ImmutableArray.Create(DeclaringCompilation.CreateTypedConstant(PharName)),
+                    [DeclaringCompilation.CreateTypedConstant(PharName)],
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                 Interlocked.CompareExchange(ref _lazyPharAttribute, pharAttribute, null);
             }

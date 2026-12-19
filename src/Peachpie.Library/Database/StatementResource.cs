@@ -120,10 +120,10 @@ namespace Pchp.Library.Database
         {
             if (!BindingsDefined) return new IDataParameter[0];
 
-            IDataParameter[] parameters = new IDataParameter[Bindings.Count];
+            var parameters = new IDataParameter[Bindings.Count];
 
-            int i = 0;
-            foreach (Binding binding in Bindings.Values)
+            var i = 0;
+            foreach (var binding in Bindings.Values)
             {
                 if (binding.Parameter.Direction == ParameterDirection.InputOutput || binding.Parameter.Direction == ParameterDirection.Input)
                 {
@@ -151,7 +151,7 @@ namespace Pchp.Library.Database
         {
             if (!BindingsDefined) return;
 
-            foreach (Binding binding in Bindings.Values)
+            foreach (var binding in Bindings.Values)
             {
                 if (binding.Parameter.Direction != ParameterDirection.Input)
                 {

@@ -41,27 +41,27 @@ namespace Peachpie.Library.Scripting
         /// These scripts are expected to be evaluated when running this script.
         /// Cannot be <c>null</c>.
         /// </summary>
-        readonly Script[] _previousSubmissions;
+        private readonly Script[] _previousSubmissions;
 
         /// <summary>
         /// The entry method of the submissions global code.
         /// </summary>
-        readonly Context.MainDelegate _entryPoint;
+        private readonly Context.MainDelegate _entryPoint;
 
         /// <summary>
         /// Submission assembly image.
         /// </summary>
-        readonly ImmutableArray<byte> _image;
+        private readonly ImmutableArray<byte> _image;
 
         /// <summary>
         /// Submission assembly name.
         /// </summary>
-        readonly AssemblyName _assemblyName;
+        private readonly AssemblyName _assemblyName;
 
         /// <summary>
         /// In case of valid submission, <c>&lt;Script&gt;</c> type representing the submissions global code.
         /// </summary>
-        readonly Type _script;
+        private readonly Type _script;
 
         /// <summary>
         /// References to scripts that precedes this one.
@@ -135,7 +135,7 @@ namespace Peachpie.Library.Scripting
             _entryPoint = entryPoint;
             _assemblyName = new AssemblyName();
             _image = ImmutableArray<byte>.Empty;
-            _previousSubmissions = Array.Empty<Script>();
+            _previousSubmissions = [];
         }
 
         /// <summary>
@@ -175,11 +175,11 @@ namespace Peachpie.Library.Scripting
 
             //
             return (dependencies.Count != 0)
-                ? dependencies.ToArray()
-                : Array.Empty<Script>();
+                ? [.. dependencies]
+                : [];
         }
 
-        static string BuildSubmissionFileName(string referrer, string evalname)
+        private static string BuildSubmissionFileName(string referrer, string evalname)
         {
             // build a non-existing file path for the submission code (i.e. eval) being invoked from within a source code (referrer)
 
@@ -275,7 +275,7 @@ namespace Peachpie.Library.Scripting
 
                     if (options.IsSubmission)
                     {
-                        embeddedTexts = new[] { EmbeddedText.FromSource(tree.FilePath, tree.GetText()) };
+                        embeddedTexts = [EmbeddedText.FromSource(tree.FilePath, tree.GetText())];
                     }
                 }
                 else
@@ -353,7 +353,7 @@ namespace Peachpie.Library.Scripting
         {
             if (_script == null)
             {
-                return Enumerable.Empty<MethodInfo>();
+                return [];
             }
             else
             {

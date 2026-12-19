@@ -14,7 +14,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// The module containing the namespace.
         /// </summary>
         /// <remarks></remarks>
-        readonly PEModuleSymbol _moduleSymbol;
+        private readonly PEModuleSymbol _moduleSymbol;
 
         internal PEGlobalNamespaceSymbol(PEModuleSymbol moduleSymbol)
         {

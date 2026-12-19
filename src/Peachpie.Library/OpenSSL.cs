@@ -131,7 +131,7 @@ namespace Pchp.Library
         /// </remarks>
         private class AesCounterMode : SymmetricAlgorithm
         {
-            private readonly AesManaged _aes;
+            private readonly Aes _aes;
 
             public override KeySizes[] LegalKeySizes => _aes.LegalKeySizes;
 
@@ -139,11 +139,9 @@ namespace Pchp.Library
 
             public AesCounterMode()
             {
-                _aes = new AesManaged
-                {
-                    Mode = CipherMode.ECB,
-                    Padding = PaddingMode.None
-                };
+                _aes = Aes.Create();
+                _aes.Mode = CipherMode.ECB;
+                _aes.Padding = PaddingMode.None;
 
                 BlockSizeValue = _aes.BlockSize;
             }
@@ -255,12 +253,12 @@ namespace Pchp.Library
 
         #region openssl_error_string
 
-        sealed class ErrorList
+        private sealed class ErrorList
         {
             /// <summary>
             /// Stack of error messages.
             /// </summary>
-            readonly Stack<string> _messages = new Stack<string>();
+            private readonly Stack<string> _messages = new Stack<string>();
 
             public void Push(string message)
             {
@@ -315,7 +313,7 @@ namespace Pchp.Library
         private static SymmetricAlgorithm PrepareCipher(byte[] decodedKey, Cipher cipher, byte[] iv, Options options)
         {
             // Pad key out to KeyLength in bytes if its too short or trancuate if it is too long
-            int KeyLengthInBytes = cipher.KeyLength / 8;
+            var KeyLengthInBytes = cipher.KeyLength / 8;
             if (decodedKey.Length < KeyLengthInBytes || decodedKey.Length > KeyLengthInBytes)
             {
                 var resizedKey = new byte[KeyLengthInBytes];
@@ -354,9 +352,15 @@ namespace Pchp.Library
             {
                 case CipherType.AES:
                     if (cipher.Mode == SupportedCipherMode.CTR)
+                    {
                         alg = new AesCounterMode();
+                    }
                     else
-                        alg = new RijndaelManaged {Padding = PaddingMode.PKCS7, KeySize = cipher.KeyLength};
+                    {
+                        alg = Aes.Create();
+                        alg.Padding = PaddingMode.PKCS7;
+                        alg.KeySize = cipher.KeyLength;
+                    }
                     break;
                 case CipherType.DES:
                     alg = DES.Create();
@@ -425,16 +429,16 @@ namespace Pchp.Library
 
         private static string Decrypt(Context ctx, PhpString data, byte[] key, Cipher cipher, byte[] iv, Options options)
         {
-            byte[] encryptedBytes = (options & Options.OPENSSL_RAW_DATA) != 0
+            var encryptedBytes = (options & Options.OPENSSL_RAW_DATA) != 0
                 ? data.ToBytes(ctx)
                 : System.Convert.FromBase64String(data.ToString(ctx));
 
             using var aesAlg = PrepareCipher(key, cipher, iv, options);
-            using ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
+            using var decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
 
-            using MemoryStream msDecrypt = new MemoryStream(encryptedBytes);
-            using CryptoStream csDecrypt = new CryptoStream(msDecrypt, decryptor, CryptoStreamMode.Read);
-            using StreamReader srDecrypt = new StreamReader(csDecrypt, ctx.StringEncoding);
+            using var msDecrypt = new MemoryStream(encryptedBytes);
+            using var csDecrypt = new CryptoStream(msDecrypt, decryptor, CryptoStreamMode.Read);
+            using var srDecrypt = new StreamReader(csDecrypt, ctx.StringEncoding);
 
             return srDecrypt.ReadToEnd();
         }
@@ -558,9 +562,6 @@ namespace Pchp.Library
             return result;
         }
 
-        // This type is thread safe.
-        private static RNGCryptoServiceProvider randomNumbers = new RNGCryptoServiceProvider();
-
         /// <summary>
         /// Generate a pseudo-random string of bytes.
         /// </summary>
@@ -575,9 +576,7 @@ namespace Pchp.Library
                 return PhpString.Empty;
             }
 
-            var random = new byte[length];
-            randomNumbers.GetBytes(random);
-            return new PhpString(random);
+            return new PhpString(RandomNumberGenerator.GetBytes(length));
         }
 
         /// <summary>
@@ -599,7 +598,7 @@ namespace Pchp.Library
         // There are algos, which are implemented in .NET but there are not implemented in Hash.cs
         private static Dictionary<string, Func<byte[], byte[]>> AditionaHashMethods = new Dictionary<string, Func<byte[], byte[]>>(StringComparer.OrdinalIgnoreCase)
         {
-            {"sha384", (byte[] data) => SHA384Managed.Create().ComputeHash(data)}
+            {"sha384", (byte[] data) => SHA384.HashData(data)}
         };
 
         private static Dictionary<string, string> HashAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -700,7 +699,7 @@ namespace Pchp.Library
         /// Gets instance of <see cref="X509Resource"/> or <c>null</c>.
         /// If given argument is not an instance of <see cref="X509Resource"/>, PHP warning is reported.
         /// </summary>
-        static X509Resource ParseX509Certificate(Context ctx, PhpValue mixed)
+        private static X509Resource ParseX509Certificate(Context ctx, PhpValue mixed)
         {
             if (mixed.AsResource() is X509Resource h && h.IsValid)
             {
@@ -712,10 +711,10 @@ namespace Pchp.Library
                 {
                     if (cert.StartsWith(FileSchemePrefix)) // Load from file 
                     {
-                        return new X509Resource(new X509Certificate2(FileSystemUtils.AbsolutePath(ctx, cert)));
+                        return new X509Resource(X509CertificateLoader.LoadCertificateFromFile(FileSystemUtils.AbsolutePath(ctx, cert)));
                     }
                     else // Load from string
-                        return new X509Resource(new X509Certificate2(ctx.StringEncoding.GetBytes(cert)));
+                        return new X509Resource(X509CertificateLoader.LoadCertificate(ctx.StringEncoding.GetBytes(cert)));
                 }
                 catch (CryptographicException)
                 {
@@ -755,11 +754,11 @@ namespace Pchp.Library
             if (resource == null)
                 return false;
 
-            string certificate = Export(resource, notext);
+            var certificate = Export(resource, notext);
 
             try
             {
-                using (StreamWriter wr = new StreamWriter(outfilename))
+                using (var wr = new StreamWriter(outfilename))
                     wr.Write(certificate);
             }
             catch (IOException) { return false; }
@@ -769,7 +768,7 @@ namespace Pchp.Library
 
         private static string Export(X509Resource x509, bool notext)
         {
-            StringBuilder builder = new StringBuilder();
+            var builder = new StringBuilder();
 
             if (!notext)
             {
@@ -785,14 +784,17 @@ namespace Pchp.Library
                 builder.AppendFormat("\t\t\tNot After : {0:R}\n", x509.Certificate.NotAfter);
                 builder.AppendFormat("\t\tSubject: {0}\n", x509.Certificate.Subject);
                 builder.Append("\t\tSubject Public Key Info:\n");
-                builder.AppendFormat("\t\t\tPublic Key Algorithm: {0}\n", x509.Certificate.PublicKey.Key.KeyExchangeAlgorithm);
-                builder.AppendFormat("\t\t\t\tRSA Public-Key: ({0} bit)\n", x509.Certificate.PublicKey.Key.KeySize);
-                // Key Parameters       
-                RSAParameters parameters = x509.Certificate.GetRSAPublicKey().ExportParameters(false);
-                builder.Append("\t\t\t\tModulus:\n");
-                builder.AppendFormat("\t\t\t\t\t{0}\n", BitConverter.ToString(parameters.Modulus).Replace("-", ":"));
-                string exponent = BitConverter.ToString(parameters.Exponent).Replace("-", "");
-                builder.AppendFormat("\t\t\t\tExponent: {0} (0x{1})\n", System.Convert.ToInt32(exponent, 16), exponent);
+                using var rsa = x509.Certificate.GetRSAPublicKey();
+                builder.AppendFormat("\t\t\tPublic Key Algorithm: {0}\n", rsa?.KeyExchangeAlgorithm ?? x509.Certificate.PublicKey.Oid.FriendlyName);
+                if (rsa != null)
+                {
+                    builder.AppendFormat("\t\t\t\tRSA Public-Key: ({0} bit)\n", rsa.KeySize);
+                    var parameters = rsa.ExportParameters(false);
+                    builder.Append("\t\t\t\tModulus:\n");
+                    builder.AppendFormat("\t\t\t\t\t{0}\n", BitConverter.ToString(parameters.Modulus).Replace("-", ":"));
+                    var exponent = BitConverter.ToString(parameters.Exponent).Replace("-", "");
+                    builder.AppendFormat("\t\t\t\tExponent: {0} (0x{1})\n", System.Convert.ToInt32(exponent, 16), exponent);
+                }
                 builder.AppendFormat("\t\tX509v{0} extensions:\n", x509.Certificate.Version);
                 // TODO: Extensions
                 builder.AppendFormat("\t\tSigniture Algorithm: {0}\n", x509.Certificate.SignatureAlgorithm.FriendlyName);
@@ -801,10 +803,10 @@ namespace Pchp.Library
             }
             builder.Append("-----BEGIN CERTIFICATE-----\n");
 
-            int alignment = 64;
-            string encoded = System.Convert.ToBase64String(x509.Certificate.Export(X509ContentType.Cert));
+            var alignment = 64;
+            var encoded = System.Convert.ToBase64String(x509.Certificate.Export(X509ContentType.Cert));
 
-            int reminder = 0;
+            var reminder = 0;
             while (reminder < encoded.Length - alignment)
             {
                 builder.Append(encoded.Substring(reminder, alignment));
@@ -895,8 +897,8 @@ namespace Pchp.Library
         /// </summary>
         public class OpenSSLKeyResource : PhpResource
         {
-            public AsymmetricAlgorithm Algorithm { get; } = null;
-            KeyType Type;
+            public  AsymmetricAlgorithm Algorithm { get; } = null;
+            private KeyType             Type;
 
             public OpenSSLKeyResource(AsymmetricAlgorithm algorithm, KeyType type) : base("OpenSSL key")
             {
@@ -952,7 +954,7 @@ namespace Pchp.Library
             //}
         }
 
-        static OpenSSLKeyResource ParseOpenSSLKey(PhpValue mixed)
+        private static OpenSSLKeyResource ParseOpenSSLKey(PhpValue mixed)
         {
             if (mixed.AsResource() is OpenSSLKeyResource h && h.IsValid)
             {
@@ -978,7 +980,7 @@ namespace Pchp.Library
 
         public static OpenSSLKeyResource openssl_pkey_new(PhpArray configargs = null)
         {
-            KeyType type = KeyType.RSA; // By default
+            var type = KeyType.RSA; // By default
 
             if (configargs != null && configargs.Count != 0)
             {

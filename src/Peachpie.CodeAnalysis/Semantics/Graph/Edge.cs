@@ -131,7 +131,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// <summary>
         /// Target blocks.
         /// </summary>
-        public override IEnumerable<BoundBlock> Targets => new BoundBlock[] { _target };
+        public override IEnumerable<BoundBlock> Targets => [_target];
 
         /// <summary>
         /// Visits the object by given visitor.
@@ -227,7 +227,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// <summary>
         /// All target blocks.
         /// </summary>
-        public override IEnumerable<BoundBlock> Targets => new BoundBlock[] { _true, _false };
+        public override IEnumerable<BoundBlock> Targets => [_true, _false];
 
         public override bool IsConditional
         {
@@ -355,8 +355,8 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         public BoundExpression Enumeree => _enumeree;
         private readonly BoundExpression _enumeree;
 
-        public bool AreValuesAliased => _aliasedValues;
-        readonly bool _aliasedValues;
+        public           bool AreValuesAliased => _aliasedValues;
+        private readonly bool _aliasedValues;
 
         internal ForeachEnumereeEdge(BoundBlock/*!*/source, BoundBlock/*!*/target, BoundExpression/*!*/enumeree, bool aliasedValues)
             : base(source, target)
@@ -398,7 +398,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
     [DebuggerDisplay("ForeachMoveNextEdge")]
     public sealed partial class ForeachMoveNextEdge : Edge
     {
-        readonly BoundBlock _end;
+        private readonly BoundBlock _end;
 
         /// <summary>
         /// Span of the move expression to emit sequence point of <c>MoveNext</c> operation.
@@ -476,7 +476,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
         public override IEnumerable<BoundBlock> Targets
         {
-            get { return new BoundBlock[] { BodyBlock, _end }; }
+            get { return [BodyBlock, _end]; }
         }
 
         /// <summary>
@@ -491,10 +491,10 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
     [DebuggerDisplay("SwitchEdge")]
     public sealed partial class SwitchEdge : Edge
     {
-        readonly BoundExpression _switchValue;
-        readonly ImmutableArray<CaseBlock> _caseBlocks;
+        private readonly BoundExpression           _switchValue;
+        private readonly ImmutableArray<CaseBlock> _caseBlocks;
 
-        readonly BoundBlock _end;
+        private readonly BoundBlock _end;
 
         public override BoundBlock NextBlock => _end;
 

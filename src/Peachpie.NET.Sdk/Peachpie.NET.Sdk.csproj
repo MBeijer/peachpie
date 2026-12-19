@@ -104,6 +104,7 @@
       <NuspecProperties>$(NuspecProperties);packToolsDir=$(PackToolsDir)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);compilerDir=$(CompilerDir)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);description=$(Description)</NuspecProperties>
+      <NuspecProperties>$(NuspecProperties);repositoryUrl=$(RepositoryUrl);commit=$(SourceRevisionId)</NuspecProperties>
       <NuspecProperties>$(NuspecProperties);version=$(PackageVersion)</NuspecProperties>
     </PropertyGroup>
   </Target>
@@ -118,9 +119,5 @@
     </ItemGroup>
     <WriteLinesToFile File="build\Peachpie.Version.props" Overwrite="true" Lines="@(_PropsLine)" />
   </Target>
-
-  <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0" />
-  </ItemGroup>
 
 </Project>

@@ -15,15 +15,15 @@ namespace Peachpie.Library.Network
     /// </summary>
     public sealed class CURLResource : PhpResource
     {
-        const Flags DefaultFlags = default; // 0
-        static string DefaultMethod => WebRequestMethods.Http.Get;
-        const string DefaultScheme = "http";
-        const int DefaultMaxRedirects = -1;
-        const int DefaultTimeout = 0;
-        const int DefaultContinueTimeout = 1000;
-        const int DefaultBufferSize = 2048;
-        const int DefaultProxyPort = 1080;
-        const string DefaultProxyType = "http";
+        private const  Flags  DefaultFlags = default; // 0
+        private static string DefaultMethod => WebRequestMethods.Http.Get;
+        private const  string DefaultScheme          = "http";
+        private const  int    DefaultMaxRedirects    = -1;
+        private const  int    DefaultTimeout         = 0;
+        private const  int    DefaultContinueTimeout = 1000;
+        private const  int    DefaultBufferSize      = 2048;
+        private const  int    DefaultProxyPort       = 1080;
+        private const  string DefaultProxyType       = "http";
 
         #region Flags
 
@@ -31,7 +31,7 @@ namespace Peachpie.Library.Network
         /// Various boolean properties.
         /// </summary>
         [Flags]
-        enum Flags
+        private enum Flags
         {
             StoreRequestHeaders = 1,
             Verbose = 2,
@@ -45,12 +45,12 @@ namespace Peachpie.Library.Network
 
         #region Properties
 
-        readonly Dictionary<Type, ICurlOption> _options = new Dictionary<Type, ICurlOption>();
+        private readonly Dictionary<Type, ICurlOption> _options = new Dictionary<Type, ICurlOption>();
 
         /// <summary>
         /// Various options whichs value is x^2 can be stored here as a flag.
         /// </summary>
-        Flags _flags;
+        private Flags _flags;
 
         /// <summary><c>CURLINFO_HEADER_OUT</c> option.</summary>
         public bool StoreRequestHeaders

@@ -58,23 +58,23 @@ namespace Peachpie.Library.PDO
         }
 
         /// <summary>Result loaded with data supporting iteration.</summary>
-        sealed class PdoResultResource : ResultResource
+        private sealed class PdoResultResource : ResultResource
         {
             #region Properties
 
             /// <summary>
             /// Underlying connection resource.
             /// </summary>
-            new PdoConnectionResource Connection => (PdoConnectionResource)base.Connection;
+            private new PdoConnectionResource Connection => (PdoConnectionResource)base.Connection;
 
             /// <summary>Current context.</summary>
-            Context Context => Connection.Context;
+            private Context Context => Connection.Context;
 
             /// <summary>Reference to containing <see cref="PDO"/> instance.</summary>
-            PDO PDO => Connection.PDO;
+            private PDO PDO => Connection.PDO;
 
             /// <summary>Reference to underlying PDO driver.</summary>
-            PDODriver Driver => PDO.Driver;
+            private PDODriver Driver => PDO.Driver;
 
             #endregion
 
@@ -90,16 +90,16 @@ namespace Peachpie.Library.PDO
 
                 if (convertTypes)
                 {
-                    bool stringify = PDO.Stringify;
+                    var stringify = PDO.Stringify;
 
-                    for (int i = 0; i < oa.Length; i++)
+                    for (var i = 0; i < oa.Length; i++)
                     {
                         oa[i] = ConvertDbValue(dataTypes[i], my_reader.GetValue(i), stringify);
                     }
                 }
                 else
                 {
-                    for (int i = 0; i < oa.Length; i++)
+                    for (var i = 0; i < oa.Length; i++)
                     {
                         oa[i] = my_reader.GetValue(i);
                     }
@@ -199,7 +199,7 @@ namespace Peachpie.Library.PDO
                 return sqlValue;
             }
 
-            static string ConvertDateTime(string dataType, System.DateTime value)
+            private static string ConvertDateTime(string dataType, System.DateTime value)
             {
                 if (dataType == "DATE" || dataType == "NEWDATE")
                     return value.ToString("yyyy-MM-dd");

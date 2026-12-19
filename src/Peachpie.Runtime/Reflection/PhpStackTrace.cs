@@ -27,12 +27,12 @@ namespace Pchp.Core.Reflection
             /// <summary>
             /// the frame with location.
             /// </summary>
-            readonly PhpStackFrame _locationFrame;
+            private readonly PhpStackFrame _locationFrame;
 
             /// <summary>
             /// The frame with called routine.
             /// </summary>
-            readonly PhpStackFrame _calledFrame;
+            private readonly PhpStackFrame _calledFrame;
 
             public bool HasLocation => _locationFrame != null && _locationFrame.HasLocation;
 
@@ -112,7 +112,7 @@ namespace Pchp.Core.Reflection
             }
         }
 
-        readonly PhpStackFrame[] _frames;
+        private readonly PhpStackFrame[] _frames;
 
         [DebuggerNonUserCode]
         public PhpStackTrace()
@@ -127,7 +127,7 @@ namespace Pchp.Core.Reflection
             _frames = InitPhpStackFrames(clrtrace);
         }
 
-        static PhpStackFrame[] InitPhpStackFrames(StackTrace/*!*/clrtrace)
+        private static PhpStackFrame[] InitPhpStackFrames(StackTrace/*!*/clrtrace)
         {
             return clrtrace.GetFrames()
                 .Where(IsPhpStackFrame)
@@ -135,7 +135,7 @@ namespace Pchp.Core.Reflection
                 .ToArray();
         }
 
-        static bool IsPhpStackFrame(StackFrame frame)
+        private static bool IsPhpStackFrame(StackFrame frame)
         {
             var method = frame.GetMethod();
             if (method == null || method.DeclaringType == null)
@@ -225,13 +225,13 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Gets first non-core-assembly stack frame or <c>null</c>.
         /// </summary>
-        PhpStackFrame UserStackFrame
+        private PhpStackFrame UserStackFrame
         {
             get
             {
                 if (_frames != null)
                 {
-                    for (int i = 0; i < _frames.Length; i++)
+                    for (var i = 0; i < _frames.Length; i++)
                     {
                         if (!_frames[i].IsCoreAssembly)
                         {
@@ -255,7 +255,7 @@ namespace Pchp.Core.Reflection
 
                 var lines = this.GetLines();
 
-                for (int i = 0; i < lines.Length; i++)
+                for (var i = 0; i < lines.Length; i++)
                 {
                     lines[i].GetStackTraceLine(i - 1, result);
                     result.AppendLine();                }
@@ -270,7 +270,7 @@ namespace Pchp.Core.Reflection
         {
             var frames = _frames;
             var lines = new FrameLine[frames.Length + 1];
-            for (int i = 0; i < lines.Length; i++)
+            for (var i = 0; i < lines.Length; i++)
             {
                 lines[i] = new FrameLine(
                     locationFrame: (i < frames.Length) ? frames[i] : null,
@@ -283,10 +283,10 @@ namespace Pchp.Core.Reflection
 
     internal sealed class PhpStackFrame
     {
-        public const string GlobalCodeName = "{main}";
-        const string UnknownFile = "<unknown>";
+        public const  string GlobalCodeName = "{main}";
+        private const string UnknownFile    = "<unknown>";
 
-        readonly StackFrame _clrframe;
+        private readonly StackFrame _clrframe;
 
         /// <summary>
         /// Gets file path where the frame points to.
@@ -387,7 +387,7 @@ namespace Pchp.Core.Reflection
 
                 str.Append('(');
 
-                bool first = true;
+                var first = true;
 
                 foreach (var p in _clrframe.GetMethod().GetParameters())
                 {

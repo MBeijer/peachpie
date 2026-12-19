@@ -43,9 +43,9 @@ namespace Peachpie.Library.MsSql
     /// </summary>
     internal sealed class PhpSqlDbConnection : ConnectionResource
     {
-        readonly SqlConnection _connection;
+        private readonly SqlConnection _connection;
 
-        readonly SqlConnectionManager _manager;
+        private readonly SqlConnectionManager _manager;
 
         internal SqlConnection SqlConnection => _connection;
 

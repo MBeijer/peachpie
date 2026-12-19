@@ -70,24 +70,19 @@ namespace Pchp.Library.Spl
 
         readonly protected Context _ctx;
 
-        [PhpHidden]
-        PhpArray _underlyingArray;
+        [PhpHidden] private PhpArray _underlyingArray;
 
-        [PhpHidden]
-        object _underlyingObject;
+        [PhpHidden] private object _underlyingObject;
 
         /// <summary>
         /// Name of the class instantiated by <see cref="getIterator"/>. The class must inherit from <see cref="Iterator"/>.
         /// Default value is <see cref="ArrayIterator"/>.
         /// </summary>
-        [PhpHidden]
-        string _iteratorClass;
+        [PhpHidden] private string _iteratorClass;
 
-        [PhpHidden]
-        const string DefaultIteratorClass = "ArrayIterator";
+        [PhpHidden] private const string DefaultIteratorClass = "ArrayIterator";
 
-        [PhpHidden]
-        int _flags;
+        [PhpHidden] private int _flags;
 
         /// <summary>
         /// Lazily initialized array to store values set as properties if <see cref="ARRAY_AS_PROPS"/> is not set.
@@ -99,7 +94,7 @@ namespace Pchp.Library.Spl
         [CompilerGenerated]
         internal PhpArray __peach__runtimeFields;
 
-        PhpValue storage
+        private PhpValue storage
         {
             get
             {
@@ -272,7 +267,7 @@ namespace Pchp.Library.Spl
         public virtual void __unserialize(PhpArray array)
         {
             // 0: flags:
-            if (array.TryGetValue(0, out var value) && value.IsLong(out long flags))
+            if (array.TryGetValue(0, out var value) && value.IsLong(out var flags))
             {
                 _flags = (int)flags;
 

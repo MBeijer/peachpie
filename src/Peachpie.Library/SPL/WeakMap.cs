@@ -14,7 +14,7 @@ namespace Pchp.Library.Spl
         // - Appending to a weak map using $map[] results in an Error exception. // <== NULL key
         // - Reading a non-existent key results in an Error exception
 
-        struct WeakEntryKey : IEquatable<WeakEntryKey>
+        private struct WeakEntryKey : IEquatable<WeakEntryKey>
         {
             public int HashCode { get; private set; }
 
@@ -62,13 +62,12 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// Underlying map of values by the object hash code.
         /// </summary>
-        [PhpHidden]
-        readonly Dictionary<WeakEntryKey, PhpValue>/*!*/_map = new Dictionary<WeakEntryKey, PhpValue>();
+        [PhpHidden] private readonly Dictionary<WeakEntryKey, PhpValue>/*!*/_map = new Dictionary<WeakEntryKey, PhpValue>();
 
         #region Helpers
 
         [PhpHidden]
-        bool TryFindEntry(object key, out PhpValue value)
+        private bool TryFindEntry(object key, out PhpValue value)
         {
             if (key == null)
             {
@@ -82,17 +81,17 @@ namespace Pchp.Library.Spl
         /// Gets the offset as object key or throws corresponding exception.
         /// </summary>
         [PhpHidden]
-        static object AsKey(PhpValue offset)
+        private static object AsKey(PhpValue offset)
         {
             return offset.AsObject()
                 ?? throw (offset.IsNull ? ObjectNullException() : TypeErrorException());
         }
 
         [PhpHidden]
-        static System.Exception ObjectNullException() => new Error();
+        private static System.Exception ObjectNullException() => new Error();
 
         [PhpHidden]
-        static System.Exception TypeErrorException() => new TypeError();
+        private static System.Exception TypeErrorException() => new TypeError();
 
         #endregion
 
@@ -120,7 +119,7 @@ namespace Pchp.Library.Spl
 
         public long count()
         {
-            int count = 0;
+            var count = 0;
 
             // non-GC'ed keys
             foreach (var key in _map.Keys)

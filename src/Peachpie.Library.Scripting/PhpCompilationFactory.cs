@@ -14,7 +14,7 @@ namespace Peachpie.Library.Scripting
 
     sealed class PhpCompilationFactory : PhpCompilationFactoryBase
     {
-        System.Runtime.Loader.AssemblyLoadContext AssemblyLoadContext => System.Runtime.Loader.AssemblyLoadContext.Default;
+        private System.Runtime.Loader.AssemblyLoadContext AssemblyLoadContext => System.Runtime.Loader.AssemblyLoadContext.Default;
 
         public PhpCompilationFactory()
         {
@@ -48,12 +48,12 @@ namespace Peachpie.Library.Scripting
 
     abstract class PhpCompilationFactoryBase
     {
-        static MetadataReference CreateMetadataReference(string path) => MetadataReference.CreateFromFile(path);
+        private static MetadataReference CreateMetadataReference(string path) => MetadataReference.CreateFromFile(path);
 
         /// <summary>
         /// Collect references we have to pass to the compilation.
         /// </summary>
-        static IEnumerable<string> MetadataReferences()
+        private static IEnumerable<string> MetadataReferences()
         {
             // implicit references
             var impl = new List<Assembly>(8)
@@ -71,7 +71,7 @@ namespace Peachpie.Library.Scripting
 
             var todo = new List<Assembly>(set);
 
-            for (int i = 0; i < todo.Count; i++)
+            for (var i = 0; i < todo.Count; i++)
             {
                 foreach (var refname in todo[i].GetReferencedAssemblies())
                 {
@@ -97,7 +97,7 @@ namespace Peachpie.Library.Scripting
             return set.Select(ass => ass.Location);
         }
 
-        PhpCompilation CreateDefaultCompilation()
+        private PhpCompilation CreateDefaultCompilation()
         {
             return PhpCompilation.Create("project",
                 references: MetadataReferences().Select(CreateMetadataReference),
@@ -134,15 +134,15 @@ namespace Peachpie.Library.Scripting
             }
         }
 
-        PhpCompilation _compilation;
-        IAssemblySymbol _assemblytmp;
+        private PhpCompilation  _compilation;
+        private IAssemblySymbol _assemblytmp;
 
         /// <summary>
         /// Set of simple assembly names (submissions) loaded by the factory.
         /// </summary>
-        readonly Dictionary<string, Assembly> _assemblies = new Dictionary<string, Assembly>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Assembly> _assemblies = new Dictionary<string, Assembly>(StringComparer.Ordinal);
 
-        static bool IsSubmissionAssemblyName(AssemblyName assemblyName)
+        private static bool IsSubmissionAssemblyName(AssemblyName assemblyName)
         {
             return assemblyName.Name.StartsWith(s_submissionAssemblyNamePrefix, StringComparison.Ordinal);
         }
@@ -172,9 +172,9 @@ namespace Peachpie.Library.Scripting
             return assembly;
         }
 
-        static int _counter = 0;
+        private static int _counter = 0;
 
-        const string s_submissionAssemblyNamePrefix = "~eval`";
+        private const string s_submissionAssemblyNamePrefix = "~eval`";
 
         public AssemblyName GetNewSubmissionName()
         {

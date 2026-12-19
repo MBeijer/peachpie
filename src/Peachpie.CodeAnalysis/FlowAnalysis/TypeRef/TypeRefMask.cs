@@ -303,8 +303,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             }
             else
             {
-                ulong mask = this.Mask & ~(ulong)FlagsMask;
-                for (int i = 0; mask != 0; i++, mask = (mask & ~(ulong)1) >> 1)
+                var mask = this.Mask & ~(ulong)FlagsMask;
+                for (var i = 0; mask != 0; i++, mask = (mask & ~(ulong)1) >> 1)
                 {
                     if ((mask & 1) != 0)
                     {

@@ -14,8 +14,8 @@ namespace Pchp.CodeAnalysis.Utilities
     [DebuggerDisplay("{_qn,nq}::{_name,nq}")]
     internal struct MemberQualifiedName : IEquatable<MemberQualifiedName>
     {
-        readonly QualifiedName _qn;
-        readonly Name _name;
+        private readonly QualifiedName _qn;
+        private readonly Name          _name;
 
         /// <summary>
         /// Containing type name.

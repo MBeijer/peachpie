@@ -31,9 +31,10 @@ namespace Pchp.CodeAnalysis.Symbols
             // [ObsoleteAttribute(message, false)]
             return new SynthesizedAttributeData(
                 (MethodSymbol)compilation.GetWellKnownTypeMember(WellKnownMember.System_ObsoleteAttribute__ctor),
-                    ImmutableArray.Create(
-                        compilation.CreateTypedConstant(deprecated.ToString()/*whole @deprecated tag entry*/),
-                        compilation.CreateTypedConstant(false/*isError*/)),
+                [
+                    compilation.CreateTypedConstant(deprecated.ToString()/*whole @deprecated tag entry*/),
+                        compilation.CreateTypedConstant(false/*isError*/)
+                ],
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
         }
 
@@ -63,7 +64,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             return new SynthesizedAttributeData(
                 compilation.CoreMethods.Ctors.NullableAttribute_byte,
-                ImmutableArray.Create(new TypedConstant(compilation.CoreTypes.Boolean.Symbol, TypedConstantKind.Primitive, nullableFlag)),
+                [new TypedConstant(compilation.CoreTypes.Boolean.Symbol, TypedConstantKind.Primitive, nullableFlag)],
                 ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
         }
 
@@ -71,7 +72,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             return new SynthesizedAttributeData(
                 compilation.CoreMethods.Ctors.NullableContextAttribute_byte,
-                ImmutableArray.Create(new TypedConstant(compilation.CoreTypes.Boolean.Symbol, TypedConstantKind.Primitive, flag)),
+                [new TypedConstant(compilation.CoreTypes.Boolean.Symbol, TypedConstantKind.Primitive, flag)],
                 ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
         }
 
@@ -111,15 +112,18 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (fieldContainer != containingType)
             {
-                namedparameters = ImmutableArray.Create(new KeyValuePair<string, TypedConstant>(
+                namedparameters =
+                [
+                    new KeyValuePair<string, TypedConstant>(
                     "ExplicitType",
-                    compilation.CreateTypedConstant(fieldContainer)));
+                    compilation.CreateTypedConstant(fieldContainer))
+                ];
             }
 
             // [DefaultValueAttribute(name) { ExplicitType = ... }]
             return new SynthesizedAttributeData(
                 compilation.CoreMethods.Ctors.DefaultValueAttribute_string,
-                ImmutableArray.Create(compilation.CreateTypedConstant(field.Name)),
+                [compilation.CreateTypedConstant(field.Name)],
                 namedparameters);
         }
     }

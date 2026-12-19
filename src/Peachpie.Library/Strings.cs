@@ -25,7 +25,7 @@ namespace Pchp.Library
         /// </summary>
         internal static CharMap InitializeCharMap()
         {
-            CharMap result = _charmap;
+            var result = _charmap;
 
             if (result == null)
                 _charmap = result = new CharMap(0x0800);
@@ -62,7 +62,7 @@ namespace Pchp.Library
             }
             else
             {
-                return new PhpString(new byte[] { (byte)bytevalue });
+                return new PhpString([(byte)bytevalue]);
             }
         }
 
@@ -72,7 +72,7 @@ namespace Pchp.Library
         /// <param name="bytevalue">The ordinal number of character.</param>
         /// <returns>The character with <paramref name="bytevalue"/> ordinal number.</returns>
         /*public*/
-        static string chr_unicode(int bytevalue)
+        private static string chr_unicode(int bytevalue)
         {
             return unchecked((char)bytevalue).ToString();
         }
@@ -174,15 +174,15 @@ namespace Pchp.Library
                         return null;
 
                     default:
-                        return Array.Empty<byte>();
+                        return [];
                 }
             }
 
             /// <summary>
             /// Cyrillic translation table for Windows CP1251 character set.
             /// </summary>
-            public static readonly byte[] cyrWin1251 = new byte[]
-            {
+            public static readonly byte[] cyrWin1251 =
+            [
                 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,
@@ -218,13 +218,13 @@ namespace Pchp.Library
                 239,255,240,241,242,243,230,226,252,251,231,248,253,249,247,250,
                 222,192,193,214,196,197,212,195,213,200,201,202,203,204,205,206,
                 207,223,208,209,210,211,198,194,220,219,199,216,221,217,215,218,
-            };
+            ];
 
             /// <summary>
             /// Cyrillic translation table for CP866 character set.
             /// </summary>
-            public static readonly byte[] cyrCp866 = new byte[]
-            {
+            public static readonly byte[] cyrCp866 =
+            [
                 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,
@@ -260,13 +260,13 @@ namespace Pchp.Library
                 175,239,224,225,226,227,166,162,236,235,167,232,237,233,231,234,
                 158,128,129,150,132,133,148,131,149,136,137,138,139,140,141,142,
                 143,159,144,145,146,147,134,130,156,155,135,152,157,153,151,154,
-            };
+            ];
 
             /// <summary>
             /// Cyrillic translation table for ISO88595 character set.
             /// </summary>
-            public static readonly byte[] cyrIso88595 = new byte[]
-            {
+            public static readonly byte[] cyrIso88595 =
+            [
                 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,
@@ -302,13 +302,13 @@ namespace Pchp.Library
                 223,239,224,225,226,227,214,210,236,235,215,232,237,233,231,234,
                 206,176,177,198,180,181,196,179,197,184,185,186,187,188,189,190,
                 191,207,192,193,194,195,182,178,204,203,183,200,205,201,199,202,
-            };
+            ];
 
             /// <summary>
             /// Cyrillic translation table for Mac character set.
             /// </summary>
-            public static readonly byte[] cyrMac = new byte[]
-            {
+            public static readonly byte[] cyrMac =
+            [
                 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,
@@ -344,7 +344,7 @@ namespace Pchp.Library
                 239,223,240,241,242,243,230,226,252,251,231,248,253,249,247,250,
                 158,128,129,150,132,133,148,131,149,136,137,138,139,140,141,142,
                 143,159,144,145,146,147,134,130,156,155,135,152,157,153,151,154,
-            };
+            ];
         }
 
         #endregion
@@ -369,7 +369,7 @@ namespace Pchp.Library
             }
 
             // get and check source charset table:
-            byte[] fromTable = CyrTables.GetCyrTableInternal(srcCharset[0]);
+            var fromTable = CyrTables.GetCyrTableInternal(srcCharset[0]);
             if (fromTable != null && fromTable.Length < 256)
             {
                 PhpException.Throw(PhpError.Warning, LibResources.invalid_src_charset);
@@ -377,33 +377,33 @@ namespace Pchp.Library
             }
 
             // get and check destination charset table:
-            byte[] toTable = CyrTables.GetCyrTableInternal(dstCharset[0]);
+            var toTable = CyrTables.GetCyrTableInternal(dstCharset[0]);
             if (toTable != null && toTable.Length < 256)
             {
                 PhpException.Throw(PhpError.Warning, LibResources.invalid_dst_charset);
                 return new PhpString();
             }
 
-            byte[] data = bytes;
-            byte[] result = new byte[data.Length];
+            var data = bytes;
+            var result = new byte[data.Length];
 
             // perform conversion:
             if (fromTable == null)
             {
                 if (toTable != null)
                 {
-                    for (int i = 0; i < data.Length; i++) result[i] = toTable[data[i] + 256];
+                    for (var i = 0; i < data.Length; i++) result[i] = toTable[data[i] + 256];
                 }
             }
             else
             {
                 if (toTable == null)
                 {
-                    for (int i = 0; i < data.Length; i++) result[i] = fromTable[data[i]];
+                    for (var i = 0; i < data.Length; i++) result[i] = fromTable[data[i]];
                 }
                 else
                 {
-                    for (int i = 0; i < data.Length; i++) result[i] = toTable[fromTable[data[i]] + 256];
+                    for (var i = 0; i < data.Length; i++) result[i] = toTable[fromTable[data[i]] + 256];
                 }
             }
 
@@ -419,14 +419,14 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="str">The string to be processed.</param>
         /// <returns>The array of characters frequency (unsorted).</returns>
-        static PhpArray CountChars(string str)
+        private static PhpArray CountChars(string str)
         {
             PhpValue value;
 
             var count = new PhpArray();
-            for (int i = str.Length - 1; i >= 0; i--)
+            for (var i = str.Length - 1; i >= 0; i--)
             {
-                int j = (int)str[i];
+                var j = (int)str[i];
                 count[j] = (PhpValue)((count.TryGetValue(j, out value) ? value.Long : 0L) + 1);
             }
 
@@ -438,14 +438,14 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="bytes">The array of bytes to be processed.</param>
         /// <returns>The array of bytes frequency.</returns>
-        static int[] CountBytes(byte[] bytes)
+        private static int[] CountBytes(byte[] bytes)
         {
             if (bytes == null)
                 throw new ArgumentNullException(nameof(bytes));
 
-            int[] count = new int[256];
+            var count = new int[256];
 
-            for (int i = bytes.Length - 1; i >= 0; i--)
+            for (var i = bytes.Length - 1; i >= 0; i--)
                 count[bytes[i]]++;
 
             return count;
@@ -524,9 +524,9 @@ namespace Pchp.Library
         /// The string containing characters used in <paramref name="str"/> which are sorted according to their ordinal values.
         /// </returns>
         /// <exception cref="IndexOutOfRangeException"><paramref name="str"/> contains characters greater than '\u0800'.</exception>
-        static string GetCharactersContained(string str, char lower, char upper)
+        private static string GetCharactersContained(string str, char lower, char upper)
         {
-            CharMap charmap = InitializeCharMap();
+            var charmap = InitializeCharMap();
 
             charmap.Add(str);
             return charmap.ToString(lower, upper, false);
@@ -542,21 +542,21 @@ namespace Pchp.Library
         /// The string containing characters used in <paramref name="str"/> which are sorted according to their ordinal values.
         /// </returns>
         /// <exception cref="IndexOutOfRangeException"><paramref name="str"/> contains characters greater than '\u0800'.</exception>
-        static string GetCharactersNotContained(string str, char lower, char upper)
+        private static string GetCharactersNotContained(string str, char lower, char upper)
         {
-            CharMap charmap = InitializeCharMap();
+            var charmap = InitializeCharMap();
 
             charmap.Add(str);
             return charmap.ToString(lower, upper, true);
         }
 
-        static BitArray CreateByteMap(byte[]/*!*/ bytes, out int count)
+        private static BitArray CreateByteMap(byte[]/*!*/ bytes, out int count)
         {
-            BitArray map = new BitArray(256);
+            var map = new BitArray(256);
             map.Length = 256;
 
             count = 0;
-            for (int i = 0; i < bytes.Length; i++)
+            for (var i = 0; i < bytes.Length; i++)
             {
                 if (!map[bytes[i]])
                 {
@@ -567,12 +567,12 @@ namespace Pchp.Library
             return map;
         }
 
-        static byte[] GetBytesContained(byte[] bytes, byte lower, byte upper)
+        private static byte[] GetBytesContained(byte[] bytes, byte lower, byte upper)
         {
-            if (bytes == null) bytes = Array.Empty<byte>();
+            if (bytes == null) bytes = [];
 
             int count;
-            BitArray map = CreateByteMap(bytes, out count);
+            var map = CreateByteMap(bytes, out count);
 
             var result = new byte[count];
             var j = 0;
@@ -584,15 +584,15 @@ namespace Pchp.Library
             return result;
         }
 
-        static byte[] GetBytesNotContained(byte[] bytes, byte lower, byte upper)
+        private static byte[] GetBytesNotContained(byte[] bytes, byte lower, byte upper)
         {
-            if (bytes == null) bytes = Array.Empty<byte>();
+            if (bytes == null) bytes = [];
 
             int count;
-            BitArray map = CreateByteMap(bytes, out count);
+            var map = CreateByteMap(bytes, out count);
 
-            byte[] result = new byte[map.Length - count];
-            int j = 0;
+            var result = new byte[map.Length - count];
+            var j = 0;
             for (int i = lower; i <= upper; i++)
             {
                 if (!map[i]) result[j++] = (byte)i;
@@ -645,7 +645,7 @@ namespace Pchp.Library
         /// <summary>
         /// Internal version of <see cref="strspn"/> (complement off) and <see cref="strcspn"/> (complement on).
         /// </summary>
-        static int StrSpnInternal(string str, string acceptedChars, int offset, int length, bool complement)
+        private static int StrSpnInternal(string str, string acceptedChars, int offset, int length, bool complement)
         {
             if (str == null || acceptedChars == null)
             {
@@ -654,10 +654,10 @@ namespace Pchp.Library
 
             PhpMath.AbsolutizeRange(ref offset, ref length, str.Length);
 
-            char[] chars = acceptedChars.ToCharArray();
+            var chars = acceptedChars.ToCharArray();
             Array.Sort(chars);
 
-            int j = offset;
+            var j = offset;
 
             if (complement)
             {
@@ -703,7 +703,7 @@ namespace Pchp.Library
 
             @string ??= string.Empty;
 
-            bool last_part_is_the_rest = limit >= 0;
+            var last_part_is_the_rest = limit >= 0;
 
             if (limit == 0)
                 limit = 1;
@@ -711,10 +711,10 @@ namespace Pchp.Library
                 limit += SubstringCountInternal(@string, separator, 0, @string.Length) + 2;
 
             // splits <str> by <separator>:
-            int sep_len = separator.Length;
-            int i = 0;                        // start searching at this position
+            var sep_len = separator.Length;
+            var i = 0;                        // start searching at this position
             int pos;                          // found separator's first character position
-            PhpArray result = new PhpArray(); // creates integer-keyed array with default capacity
+            var result = new PhpArray(); // creates integer-keyed array with default capacity
 
             var/*!*/compareInfo = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
 
@@ -731,7 +731,7 @@ namespace Pchp.Library
             // Adds last chunk. If separator ends the string, it will add empty string (as PHP do).
             if (i <= @string.Length && last_part_is_the_rest)
             {
-                result.AddValue(PhpValue.Create(@string.Substring(i)));
+                result.AddValue(PhpValue.Create(@string[i..]));
             }
 
             return result;
@@ -834,7 +834,7 @@ namespace Pchp.Library
                 return PhpString.Empty;
             }
 
-            bool not_first = false;                       // not the first iteration
+            var not_first = false;                       // not the first iteration
 
             var glue_element = Streams.TextElement.FromValue(ctx, glue);    // convert it once
             var result = new PhpString.Blob(pieces.Count * 2 - 1);
@@ -883,11 +883,11 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            int min_length = Math.Min(from.Length, to.Length);
+            var min_length = Math.Min(from.Length, to.Length);
             var ht = new Dictionary<char, char>(min_length);
 
             // adds chars to the hashtable:
-            for (int i = 0; i < min_length; i++)
+            for (var i = 0; i < min_length; i++)
             {
                 ht[from[i]] = to[i];
             }
@@ -896,9 +896,9 @@ namespace Pchp.Library
             var result = ObjectPools.GetStringBuilder();
 
             // translates:
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
-                char c = str[i];
+                var c = str[i];
 
                 result.Append(ht.TryGetValue(c, out var h) ? h : c);
 
@@ -925,7 +925,7 @@ namespace Pchp.Library
             /// <returns></returns>
             public int Compare(KeyValuePair<string, string> x, KeyValuePair<string, string> y)
             {
-                int rv = x.Key.Length - y.Key.Length;
+                var rv = x.Key.Length - y.Key.Length;
                 if (rv == 0) return -string.CompareOrdinal(x.Key, y.Key);
                 else return -rv;
             }
@@ -959,7 +959,7 @@ namespace Pchp.Library
             var count = replacePairs.Count;
             var sorted = new KeyValuePair<string, string>[count];
 
-            int i = 0;
+            var i = 0;
             var replacePairsEnum = replacePairs.GetFastEnumerator();
             while (replacePairsEnum.MoveNext())
             {
@@ -979,34 +979,34 @@ namespace Pchp.Library
             Array.Sort<KeyValuePair<string, string>>(sorted, new KeyLengthComparer());
 
             // perform replacement
-            StringBuilder result = new StringBuilder(str);
-            StringBuilder temp = new StringBuilder(str);
-            int length = str.Length;
-            int[] offset = new int[length];
+            var result = new StringBuilder(str);
+            var temp = new StringBuilder(str);
+            var length = str.Length;
+            var offset = new int[length];
 
             for (i = 0; i < sorted.Length; i++)
             {
                 var key = sorted[i].Key;
-                int index = 0;
+                var index = 0;
 
                 while ((index = temp.ToString().IndexOf(key, index, StringComparison.Ordinal)) >= 0)   // ordinal search, because of exotic Unicode characters are find always at the beginning of the temp
                 {
                     var value = sorted[i].Value;
                     var keyLength = key.Length;
-                    int replaceAtIndex = index + offset[index];
+                    var replaceAtIndex = index + offset[index];
 
                     // replace occurrence in result
                     result.Remove(replaceAtIndex, keyLength);
                     result.Insert(replaceAtIndex, value);
 
                     // Pack the offset array (drop the items removed from temp)
-                    for (int j = index + keyLength; j < offset.Length; j++)
+                    for (var j = index + keyLength; j < offset.Length; j++)
                         offset[j - keyLength] = offset[j];
 
                     // Ensure that we don't replace stuff that we already have worked on by
                     // removing the replaced substring from temp.
                     temp.Remove(index, keyLength);
-                    for (int j = index; j < length; j++) offset[j] += value.Length;
+                    for (var j = index; j < length; j++) offset[j] += value.Length;
                 }
             }
 
@@ -1044,8 +1044,8 @@ namespace Pchp.Library
         {
             // PHP offsets and lengths are 64-bit. Narrow only after bounding the
             // range, otherwise long.MaxValue turns into a negative end offset.
-            int start = (int)Math.Clamp(offset, int.MinValue, int.MaxValue);
-            int count = (int)Math.Clamp(length ?? long.MaxValue, int.MinValue, int.MaxValue);
+            var start = (int)Math.Clamp(offset, int.MinValue, int.MaxValue);
+            var count = (int)Math.Clamp(length ?? long.MaxValue, int.MinValue, int.MaxValue);
 
             if (PhpMath.AbsolutizeRange(ref start, ref count, str.Length))
             {
@@ -1124,7 +1124,7 @@ namespace Pchp.Library
         /// </summary>
         internal static int SubstringCountInternal(string/*!*/ haystack, string/*!*/ needle, int offset, int end)
         {
-            int result = 0;
+            var result = 0;
 
             if (needle.Length == 1)
             {
@@ -1273,7 +1273,7 @@ namespace Pchp.Library
             if ((replacement_list = replacement.Object as IList<PhpValue>) != null)
             {
                 replacements = new string[replacement_list.Count];
-                int i = 0;
+                var i = 0;
                 foreach (var item in replacement_list)
                 {
                     replacements[i++] = item.ToString(ctx);
@@ -1288,7 +1288,7 @@ namespace Pchp.Library
             if ((offset_list = offset.Object as IList<PhpValue>) != null)
             {
                 offsets = new int[offset_list.Count];
-                int i = 0;
+                var i = 0;
                 foreach (var item in offset_list)
                 {
                     offsets[i++] = (int)item.ToLong();
@@ -1303,7 +1303,7 @@ namespace Pchp.Library
             if ((length_list = length.Object as IList<PhpValue>) != null)
             {
                 lengths = new int[length_list.Count];
-                int i = 0;
+                var i = 0;
                 foreach (var item in length_list)
                 {
                     lengths[i++] = (int)item.ToLong();
@@ -1321,7 +1321,7 @@ namespace Pchp.Library
             {
                 var result_array = new PhpArray(subject_array.Count);
 
-                int i = 0;
+                var i = 0;
 
                 var subjects = subject_array.GetFastEnumerator();
                 while (subjects.MoveNext())
@@ -1355,19 +1355,19 @@ namespace Pchp.Library
         /// <summary>
         /// Performs substring replacements on subject.
         /// </summary>
-        static string SubstringReplace(string subject, string replacement, int offset, int length)
+        private static string SubstringReplace(string subject, string replacement, int offset, int length)
         {
             PhpMath.AbsolutizeRange(ref offset, ref length, subject.Length);
 
             return (offset < subject.Length)
-                ? string.Concat(subject.Remove(offset), replacement, subject.Substring(offset + length))   // note: faster than StringBuilder
+                ? string.Concat(subject.Remove(offset), replacement, subject[(offset + length)..])   // note: faster than StringBuilder
                 : string.Concat(subject, replacement);
         }
 
         /// <summary>
         /// Performs substring replacements on subject.
         /// </summary>
-        static PhpString SubstringReplace(PhpString subject, PhpString replacement, int offset, int length)
+        private static PhpString SubstringReplace(PhpString subject, PhpString replacement, int offset, int length)
         {
             PhpMath.AbsolutizeRange(ref offset, ref length, subject.Length);
 
@@ -1404,7 +1404,7 @@ namespace Pchp.Library
 
         #region str_replace, str_ireplace
 
-        static PhpValue str_replace(Context ctx, PhpValue search, PhpValue replace, PhpValue subject, ref long count, StringComparison compareType)
+        private static PhpValue str_replace(Context ctx, PhpValue search, PhpValue replace, PhpValue subject, ref long count, StringComparison compareType)
         {
             var subjectArr = subject.AsArray();
             if (subjectArr == null)
@@ -1419,7 +1419,7 @@ namespace Pchp.Library
             }
         }
 
-        static PhpArray str_replace(Context ctx, PhpValue search, PhpValue replace, PhpArray subject, ref long count, StringComparison compareType)
+        private static PhpArray str_replace(Context ctx, PhpValue search, PhpValue replace, PhpArray subject, ref long count, StringComparison compareType)
         {
             var result = new PhpArray(subject.Count);
             var enumerator = subject.GetFastEnumerator();
@@ -1431,7 +1431,7 @@ namespace Pchp.Library
             return result;
         }
 
-        static string str_replace(Context ctx, PhpValue search, PhpValue replace, string subject, ref long count, StringComparison compareType)
+        private static string str_replace(Context ctx, PhpValue search, PhpValue replace, string subject, ref long count, StringComparison compareType)
         {
             if (string.IsNullOrEmpty(subject))
             {
@@ -1477,7 +1477,7 @@ namespace Pchp.Library
             return subject;
         }
 
-        static string str_replace(string search, string replace, string subject, ref long count, StringComparison compareType)
+        private static string str_replace(string search, string replace, string subject, ref long count, StringComparison compareType)
         {
             if (string.IsNullOrEmpty(search))
             {
@@ -1585,7 +1585,7 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            int count = str.Length;
+            var count = str.Length;
             if (count <= 1)
             {
                 return str;
@@ -1598,10 +1598,10 @@ namespace Pchp.Library
             // and exchanges it with the one on the i-th position.
             // Thus a random permutation is formed in the second part of the string (from i to count)
             // and the set of remaining characters is stored in the first part.
-            for (int i = count - 1; i > 0; i--)
+            for (var i = count - 1; i > 0; i--)
             {
-                int n = generator.Next(i + 1);
-                char ch = newstr[i];
+                var n = generator.Next(i + 1);
+                var ch = newstr[i];
                 newstr[i] = newstr[n];
                 newstr[n] = ch;
             }
@@ -1667,8 +1667,8 @@ namespace Pchp.Library
 
         internal static PhpArray Split(string str, int splitLength = 1)
         {
-            int length = str.Length;
-            PhpArray result = new PhpArray(length / splitLength + 1);
+            var length = str.Length;
+            var result = new PhpArray(length / splitLength + 1);
 
             // add items of length splitLength
             int i;
@@ -1678,21 +1678,21 @@ namespace Pchp.Library
             }
 
             // add the last item
-            if (i < length) result.Add(str.Substring(i));
+            if (i < length) result.Add(str[i..]);
 
             return result;
         }
 
         internal static PhpArray Split(byte[] str, int splitLength = 1)
         {
-            int length = str.Length;
-            PhpArray result = new PhpArray(length / splitLength + 1);
+            var length = str.Length;
+            var result = new PhpArray(length / splitLength + 1);
 
             // add items of length splitLength
             int i;
             for (i = 0; i < (length - splitLength + 1); i += splitLength)
             {
-                byte[] chunk = new byte[splitLength];
+                var chunk = new byte[splitLength];
                 Array.Copy(str, i, chunk, 0, chunk.Length);
                 result.Add(PhpValue.Create(new PhpString(chunk)));
             }
@@ -1700,7 +1700,7 @@ namespace Pchp.Library
             // add the last item
             if (i < length)
             {
-                byte[] chunk = new byte[length - i];
+                var chunk = new byte[length - i];
                 Array.Copy(str, i, chunk, 0, chunk.Length);
                 result.Add(PhpValue.Create(new PhpString(chunk)));
             }
@@ -1731,14 +1731,14 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            Encoding encoding = ctx.StringEncoding;
-            MemoryStream stream = new MemoryStream();
+            var encoding = ctx.StringEncoding;
+            var stream = new MemoryStream();
             var result = ObjectPools.GetStringBuilder(); // new StringBuilder(str.Length / 2);
 
-            int i = 0;
+            var i = 0;
             while (i < str.Length)
             {
-                char c = str[i];
+                var c = str[i];
 
                 if (c == '=')
                 {
@@ -1749,7 +1749,7 @@ namespace Pchp.Library
                     }
                     else  // check for soft line break according to RFC 2045
                     {
-                        int k = 1;
+                        var k = 1;
 
                         // Possibly, skip spaces/tabs at the end of line
                         while (i + k < str.Length && (str[i + k] == ' ' || str[i + k] == '\t')) k++;
@@ -1820,19 +1820,19 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            Encoding encoding = ctx.StringEncoding;
-            MemoryStream stream = new MemoryStream();
+            var encoding = ctx.StringEncoding;
+            var stream = new MemoryStream();
 
-            StringBuilder result = new StringBuilder(3 * str.Length + 3 * (((3 * str.Length) / PHP_QPRINT_MAXL) + 1));
-            string hex = "0123456789ABCDEF";
+            var result = new StringBuilder(3 * str.Length + 3 * (((3 * str.Length) / PHP_QPRINT_MAXL) + 1));
+            var hex = "0123456789ABCDEF";
 
-            byte[] bytes = new byte[encoding.GetMaxByteCount(1)];
+            var bytes = new byte[encoding.GetMaxByteCount(1)];
             int encodedChars;
 
 
-            int i = 0;
-            int j = 0;
-            int charsOnLine = 0;
+            var i = 0;
+            var j = 0;
+            var charsOnLine = 0;
             char c;
             while (i < str.Length)
             {
@@ -1918,8 +1918,8 @@ namespace Pchp.Library
             //string c = ArrayUtils.ToString(encoding.GetBytes(mask));
             //string s = ArrayUtils.ToString(encoding.GetBytes(str));
 
-            string c = Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(mask));
-            string s = Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(str));
+            var c = Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(mask));
+            var s = Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(str));
 
             // the result contains ASCII characters only, so there is no need to conversions:
             return AddCSlashesInternal(str, s, c);
@@ -1930,12 +1930,12 @@ namespace Pchp.Library
         /// <param name="str">A string to be slashed.</param>
         /// <exception cref="PhpException"><paramref name="translatedStr"/> interval is invalid.</exception>
         /// <exception cref="PhpException"><paramref name="translatedStr"/> contains Unicode characters greater than '\u0800'.</exception>
-        static string AddCSlashesInternal(string str, string translatedStr, string translatedMask)
+        private static string AddCSlashesInternal(string str, string translatedStr, string translatedMask)
         {
             Debug.Assert(str != null && translatedMask != null && translatedStr != null && str.Length == translatedStr.Length);
 
             // prepares the mask:
-            CharMap charmap = InitializeCharMap();
+            var charmap = InitializeCharMap();
             try
             {
                 charmap.AddUsingMask(translatedMask);
@@ -1950,7 +1950,7 @@ namespace Pchp.Library
             const string cslashed_chars = "abtnvfr";
 
             var result = ObjectPools.GetStringBuilder();
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
                 //char c = translatedStr[i];
 
@@ -1958,7 +1958,7 @@ namespace Pchp.Library
                 {
                     result.Append('\\');
 
-                    char c = str[i];    // J: translatedStr and translatedMask are used only in context of CharMap, later we are working with original str only
+                    var c = str[i];    // J: translatedStr and translatedMask are used only in context of CharMap, later we are working with original str only
 
                     // performs conversion to C representation:
                     if (c < '\u0020' || c > '\u007f')
@@ -1981,7 +1981,7 @@ namespace Pchp.Library
         /// <summary>
         /// A map of following characters: {'.', '\', '+', '*', '?', '[', '^', ']', '(', '$', ')'}.
         /// </summary>
-        static readonly CharMap metaCharactersMap = new CharMap(new uint[] { 0, 0x08f20001, 0x0000001e });
+        private static readonly CharMap metaCharactersMap = new CharMap([0, 0x08f20001, 0x0000001e]);
 
         /// <summary>
         /// Adds backslashes before following characters: {'.', '\', '+', '*', '?', '[', '^', ']', '(', '$', ')'}
@@ -1997,7 +1997,7 @@ namespace Pchp.Library
 
             var result = ObjectPools.GetStringBuilder();
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
                 var c = str[i];
                 
@@ -2038,17 +2038,17 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            Encoding encoding = ctx.StringEncoding;
+            var encoding = ctx.StringEncoding;
             const char escape = '\\';
-            int length = str.Length;
+            var length = str.Length;
             var result = ObjectPools.GetStringBuilder(); // new StringBuilder(length);
-            bool state1 = false;
+            var state1 = false;
             Span<byte> bA1 = stackalloc byte[1];
             Span<char> cA1 = stackalloc char[encoding.GetMaxCharCount(1)];
 
-            for (int i = 0; i < length; i++)
+            for (var i = 0; i < length; i++)
             {
-                char c = str[i];
+                var c = str[i];
                 if (c == escape && state1 == false)
                 {
                     state1 = true;
@@ -2071,7 +2071,7 @@ namespace Pchp.Library
                         // hex ASCII code
                         case 'x':
                             {
-                                int code = 0;
+                                var code = 0;
                                 if (i + 1 < length && UriUtils.IsHexDigit(str[i + 1])) // first digit
                                 {
                                     code = UriUtils.FromHex(str[i + 1]);
@@ -2243,7 +2243,7 @@ namespace Pchp.Library
         /// <summary>
         /// List of known HTML entities without leading <c>&amp;</c> character when checking double encoded entities.
         /// </summary>
-        static readonly string[] known_entities = { "amp;", "lt;", "gt;", "quot;", "apos;", "hellip;", "nbsp;", "raquo;", "lsaquo;" };
+        private static readonly string[] known_entities = ["amp;", "lt;", "gt;", "quot;", "apos;", "hellip;", "nbsp;", "raquo;", "lsaquo;"];
 
         /// <summary>
         /// Converts special characters of substring to HTML entities.
@@ -2257,18 +2257,18 @@ namespace Pchp.Library
         /// <returns>The converted substring.</returns>
         internal static string HtmlSpecialCharsEncode(string str, int index, int length, QuoteStyle quoteStyle, string charSet, bool keepExisting)
         {
-            int maxi = index + length;
+            var maxi = index + length;
             Debug.Assert(maxi <= str.Length);
 
             var result = ObjectPools.GetStringBuilder(); // new StringBuilder(length);
 
             // quote style is anded to emulate PHP behavior (any value is allowed):
-            string single_quote = (quoteStyle & QuoteStyle.SingleQuotes) != 0 ? "&#039;" : "'";
-            string double_quote = (quoteStyle & QuoteStyle.DoubleQuotes) != 0 ? "&quot;" : "\"";
+            var single_quote = (quoteStyle & QuoteStyle.SingleQuotes) != 0 ? "&#039;" : "'";
+            var double_quote = (quoteStyle & QuoteStyle.DoubleQuotes) != 0 ? "&quot;" : "\"";
 
-            for (int i = index; i < maxi; i++)
+            for (var i = index; i < maxi; i++)
             {
-                char c = str[i];
+                var c = str[i];
                 switch (c)
                 {
                     case '&':
@@ -2298,13 +2298,13 @@ namespace Pchp.Library
             return ObjectPools.GetStringAndReturn(result);
         }
 
-        static string IsAtKnownEntity(string str, int index)
+        private static string IsAtKnownEntity(string str, int index)
         {
             if (index < str.Length - 3)
             {
                 if (str[index] == '#')
                 {
-                    for (int i = index + 1; i < str.Length; i++)
+                    for (var i = index + 1; i < str.Length; i++)
                     {
                         var ch = str[i];
                         if (!char.IsDigit(ch))
@@ -2323,7 +2323,7 @@ namespace Pchp.Library
                 else
                 {
                     var entities = known_entities;
-                    for (int i = 0; i < entities.Length; i++)
+                    for (var i = 0; i < entities.Length; i++)
                     {
                         var entity = entities[i];
                         if (index + entity.Length <= str.Length &&
@@ -2351,13 +2351,13 @@ namespace Pchp.Library
 
             var result = ObjectPools.GetStringBuilder();
 
-            bool dq = (quoteStyle & QuoteStyle.DoubleQuotes) != 0;
-            bool sq = (quoteStyle & QuoteStyle.SingleQuotes) != 0;
+            var dq = (quoteStyle & QuoteStyle.DoubleQuotes) != 0;
+            var sq = (quoteStyle & QuoteStyle.SingleQuotes) != 0;
 
-            int i = 0;
+            var i = 0;
             while (i < str.Length)
             {
-                char c = str[i];
+                var c = str[i];
                 if (c == '&')
                 {
                     i++;
@@ -2394,7 +2394,7 @@ namespace Pchp.Library
         /// <summary>
         /// Default <c>encoding</c> used in <c>htmlentities</c>.
         /// </summary>
-        const string DefaultHtmlEntitiesCharset = "UTF-8";
+        private const string DefaultHtmlEntitiesCharset = "UTF-8";
 
         /// <summary>
         /// Converts special characters to HTML entities.
@@ -2420,7 +2420,7 @@ namespace Pchp.Library
             }
         }
 
-        static string EncodeHtmlEntities(string str, QuoteStyle quoteStyle, bool doubleEncode)
+        private static string EncodeHtmlEntities(string str, QuoteStyle quoteStyle, bool doubleEncode)
         {
             if (string.IsNullOrEmpty(str))
                 return string.Empty;
@@ -2437,14 +2437,14 @@ namespace Pchp.Library
             }
 
             // quote style is anded to emulate PHP behavior (any value is allowed):
-            string single_quote = (quoteStyle & QuoteStyle.SingleQuotes) != 0 ? "&#039;" : "'";
-            string double_quote = (quoteStyle & QuoteStyle.DoubleQuotes) != 0 ? "&quot;" : "\"";
+            var single_quote = (quoteStyle & QuoteStyle.SingleQuotes) != 0 ? "&#039;" : "'";
+            var double_quote = (quoteStyle & QuoteStyle.DoubleQuotes) != 0 ? "&quot;" : "\"";
 
             var str_builder = ObjectPools.GetStringBuilder();
-            StringWriter result = new StringWriter(str_builder);
+            var result = new StringWriter(str_builder);
 
             // convert ' and " manually, rely on HttpUtility.HtmlEncode for everything else
-            char[] quotes = new char[] { '\'', '\"' };
+            var quotes = new char[] { '\'', '\"' };
             int old_index = 0, index = 0;
             while (index < str.Length && (index = str.IndexOfAny(quotes, index)) >= 0)
             {
@@ -2455,7 +2455,7 @@ namespace Pchp.Library
 
                 old_index = ++index;
             }
-            if (old_index < str.Length) result.Write(System.Net.WebUtility.HtmlEncode(str.Substring(old_index)));
+            if (old_index < str.Length) result.Write(System.Net.WebUtility.HtmlEncode(str[old_index..]));
 
             result.Flush();
             return ObjectPools.GetStringAndReturn(str_builder);
@@ -2469,7 +2469,7 @@ namespace Pchp.Library
         /// <returns>The table.</returns>
         public static PhpArray get_html_translation_table(HtmlEntitiesTable table, QuoteStyle quote_style = QuoteStyle.Compatible)
         {
-            PhpArray result = new PhpArray();
+            var result = new PhpArray();
             if (table == HtmlEntitiesTable.SpecialChars)
             {
                 // return the table used with HtmlSpecialChars
@@ -2486,12 +2486,12 @@ namespace Pchp.Library
                 if ((quote_style & QuoteStyle.SingleQuotes) != 0) result.Add("\'", "&#039;");
                 if ((quote_style & QuoteStyle.DoubleQuotes) != 0) result.Add("\"", "&quot;");
 
-                for (char ch = (char)0; ch < 0x100; ch++)
+                for (var ch = (char)0; ch < 0x100; ch++)
                 {
                     if (ch != '\'' && ch != '\"')
                     {
-                        string str = ch.ToString();
-                        string enc = System.Net.WebUtility.HtmlEncode(str);
+                        var str = ch.ToString();
+                        var enc = System.Net.WebUtility.HtmlEncode(str);
 
                         // if the character was encoded:
                         if (str != enc) result.Add(str, enc);
@@ -2522,7 +2522,7 @@ namespace Pchp.Library
             }
         }
 
-        static string DecodeHtmlEntities(string str, QuoteStyle quoteStyle)
+        private static string DecodeHtmlEntities(string str, QuoteStyle quoteStyle)
         {
             if (str == null) return String.Empty;
 
@@ -2532,8 +2532,8 @@ namespace Pchp.Library
                 return System.Net.WebUtility.HtmlDecode(str);
             }
 
-            StringBuilder str_builder = ObjectPools.GetStringBuilder();
-            StringWriter result = new StringWriter(str_builder);
+            var str_builder = ObjectPools.GetStringBuilder();
+            var result = new StringWriter(str_builder);
 
             // convert &#039;, &#39; and &quot; manually, rely on HttpUtility.HtmlDecode for everything else
             int old_index = 0, index = 0;
@@ -2577,7 +2577,7 @@ namespace Pchp.Library
 
                 index++; // for the &
             }
-            if (old_index < str.Length) result.Write(System.Net.WebUtility.HtmlDecode(str.Substring(old_index)));
+            if (old_index < str.Length) result.Write(System.Net.WebUtility.HtmlDecode(str[old_index..]));
 
             result.Flush();
             return ObjectPools.GetStringAndReturn(str_builder);
@@ -2597,7 +2597,7 @@ namespace Pchp.Library
         /// <remarks>This is a slightly modified php_strip_tags which can be found in PHP sources.</remarks>
         public static string strip_tags(string str, string allowableTags = null)
         {
-            int state = 0;
+            var state = 0;
             return StripTags(str, new TagsHelper(allowableTags), ref state);
         }
 
@@ -2609,7 +2609,7 @@ namespace Pchp.Library
         /// <returns>The result.</returns>
         public static string strip_tags(string str, PhpArray allowableTags)
         {
-            int state = 0;
+            var state = 0;
             return StripTags(str, new TagsHelper(allowableTags), ref state);
         }
 
@@ -2618,8 +2618,8 @@ namespace Pchp.Library
         /// <summary>Helper object for 'strip_tags' representing tag collection.</summary>
         internal struct TagsHelper
         {
-            readonly string _allowableTags;
-            readonly PhpArray _allowableTagsArray;
+            private readonly string   _allowableTags;
+            private readonly PhpArray _allowableTagsArray;
 
             public TagsHelper(string tags)
             {
@@ -2647,7 +2647,7 @@ namespace Pchp.Library
                 if (_allowableTags != null)
                 {
                     // search "<tag>" in the string:
-                    int i = 0;
+                    var i = 0;
                     for (; ; )
                     {
                         i = _allowableTags.IndexOf(tag, i, StringComparison.OrdinalIgnoreCase);
@@ -2703,7 +2703,7 @@ namespace Pchp.Library
             }
 
             int br = 0, i = 0, depth = 0;
-            char lc = '\0';
+            var lc = '\0';
 
             // Simple state machine:
             // - State 0 is the output state
@@ -2721,7 +2721,7 @@ namespace Pchp.Library
 
             while (i < str.Length)
             {
-                char c = str[i];
+                var c = str[i];
 
                 switch (c)
                 {
@@ -2786,14 +2786,14 @@ namespace Pchp.Library
                                     if (normalized == null) normalized = new StringBuilder();
                                     else normalized.Clear();
 
-                                    bool done = false;
+                                    var done = false;
                                     int tagBufLen = tagBuf.Length, substate = 0;
 
                                     // normalize the tagBuf by removing leading and trailing whitespace and turn
                                     // any <a whatever...> into just "a" and any </tag> into "tag"
-                                    for (int j = 0; j < tagBufLen; j++)
+                                    for (var j = 0; j < tagBufLen; j++)
                                     {
-                                        char d = tagBuf[j];
+                                        var d = tagBuf[j];
                                         switch (d)
                                         {
                                             case '<':
@@ -2954,8 +2954,8 @@ namespace Pchp.Library
             if (string.IsNullOrEmpty(str))
                 return String.Empty;
 
-            StringReader reader = new StringReader(str);
-            StringWriter writer = new StringWriter(new StringBuilder(str.Length));
+            var reader = new StringReader(str);
+            var writer = new StringWriter(new StringBuilder(str.Length));
 
             NewLinesToBreaks(reader, writer, isXHTML ? "<br />" : "<br>");
 
@@ -2971,10 +2971,10 @@ namespace Pchp.Library
 
             for (; ; )
             {
-                int d = input.Read();
+                var d = input.Read();
                 if (d == -1) break;
 
-                char c = (char)d;
+                var c = (char)d;
                 if (c == '\r' || c == '\n')
                 {
                     output.Write(lineBreakString);
@@ -2982,7 +2982,7 @@ namespace Pchp.Library
                     d = input.Peek();
                     if (d != -1)
                     {
-                        char c1 = (char)d;
+                        var c1 = (char)d;
                         if ((c == '\r' && c1 == '\n') || (c == '\n' && c1 == '\r'))
                         {
                             output.Write(c);
@@ -3019,8 +3019,8 @@ namespace Pchp.Library
                 throw new ArgumentException();
             }
 
-            int length = str.Length;
-            StringBuilder result = new StringBuilder(length + (length / chunkLength + 1) * endOfChunk.Length);
+            var length = str.Length;
+            var result = new StringBuilder(length + (length / chunkLength + 1) * endOfChunk.Length);
 
             // append the chunks one by one to the result
             for (int i = 0, j = length - chunkLength; i < length; i += chunkLength)
@@ -3039,7 +3039,7 @@ namespace Pchp.Library
         /// <summary>
         /// A map of following characters: {'A', 'E', 'I', 'Y', 'O', 'U', 'a', 'e', 'i', 'y', 'o', 'u'}.
         /// </summary>
-        internal static readonly CharMap vowelsMap = new CharMap(new uint[] { 0, 0, 0x44410440, 0x44410440 });
+        internal static readonly CharMap vowelsMap = new CharMap([0, 0, 0x44410440, 0x44410440]);
 
         /// <summary>
         /// Indicates whether a character is recognized as an English vowel.
@@ -3060,19 +3060,19 @@ namespace Pchp.Library
         {
             if (str == null || str == String.Empty) return String.Empty;
 
-            int length = str.Length;
+            var length = str.Length;
             const string sound = "01230120022455012623010202";
 
-            char[] result = new char[4];
-            int resPos = 0;
-            char lastIdx = '0';
+            var result = new char[4];
+            var resPos = 0;
+            var lastIdx = '0';
 
-            for (int i = 0; i < length; i++)
+            for (var i = 0; i < length; i++)
             {
-                char c = Char.ToUpper(str[i]);
+                var c = Char.ToUpper(str[i]);
                 if (c >= 'A' && c <= 'Z')
                 {
-                    char idx = sound[(int)(c - 'A')];
+                    var idx = sound[(int)(c - 'A')];
                     if (resPos == 0)
                     {
                         result[resPos++] = c;
@@ -3113,11 +3113,11 @@ namespace Pchp.Library
         {
             if (text == null) return String.Empty;
 
-            int length = text.Length;
+            var length = text.Length;
             const int padL = 4, padR = 3;
 
-            StringBuilder sb = new StringBuilder(text.Length + padL + padR);
-            StringBuilder result = new StringBuilder();
+            var sb = new StringBuilder(text.Length + padL + padR);
+            var result = new StringBuilder();
 
             // avoid index out of bounds problem when looking at previous and following characters
             // by padding the string at both sides
@@ -3125,8 +3125,8 @@ namespace Pchp.Library
             sb.Append(text.ToUpper());
             sb.Append('\0', padR);
 
-            int i = padL;
-            char c = sb[i];
+            var i = padL;
+            var c = sb[i];
 
             // transformations at the beginning of the string
             if ((c == 'A' && sb[i + 1] == 'E') ||
@@ -3140,7 +3140,7 @@ namespace Pchp.Library
             // if the string starts with a vowel it is copied to output
             if (IsVowel(sb[i])) result.Append(sb[i++]);
 
-            int end = length + padL;
+            var end = length + padL;
             while (i < end)
             {
                 c = sb[i];
@@ -3312,26 +3312,26 @@ namespace Pchp.Library
             if (src == null) src = String.Empty;
             if (dst == null) dst = String.Empty;
 
-            int n = src.Length;
-            int m = dst.Length;
+            var n = src.Length;
+            var m = dst.Length;
 
             if (n > 255 || m > 255) return -1;
 
             if (n == 0) return m * insertCost;
             if (m == 0) return n * deleteCost;
 
-            int[,] matrix = new int[n + 1, m + 1];
+            var matrix = new int[n + 1, m + 1];
 
-            for (int i = 0; i <= n; i++) matrix[i, 0] = i * deleteCost;
-            for (int j = 0; j <= m; j++) matrix[0, j] = j * insertCost;
+            for (var i = 0; i <= n; i++) matrix[i, 0] = i * deleteCost;
+            for (var j = 0; j <= m; j++) matrix[0, j] = j * insertCost;
 
-            for (int i = 1; i <= n; i++)
+            for (var i = 1; i <= n; i++)
             {
-                char cs = src[i - 1];
+                var cs = src[i - 1];
 
-                for (int j = 1; j <= m; j++)
+                for (var j = 1; j <= m; j++)
                 {
-                    char cd = dst[j - 1];
+                    var cd = dst[j - 1];
 
                     matrix[i, j] = System.Math.Min(System.Math.Min(
                         matrix[i - 1, j] + deleteCost,
@@ -3355,11 +3355,11 @@ namespace Pchp.Library
         {
             int posF = 0, lengthF = first.Length;
             int posS = 0, lengthS = second.Length;
-            int maxK = 0;
+            var maxK = 0;
 
-            for (int i = 0; i < lengthF; i++)
+            for (var i = 0; i < lengthF; i++)
             {
-                for (int j = 0; j < lengthS; j++)
+                for (var j = 0; j < lengthS; j++)
                 {
                     int k;
                     for (k = 0; i + k < lengthF && j + k < lengthS && first[i + k] == second[j + k]; k++) ;
@@ -3372,16 +3372,16 @@ namespace Pchp.Library
                 }
             }
 
-            int sum = maxK;
+            var sum = maxK;
             if (sum > 0)
             {
                 if (posF > 0 && posS > 0)
                 {
-                    sum += SimilarTextInternal(first.Slice(0, posF), second.Slice(0, posS));
+                    sum += SimilarTextInternal(first[..posF], second[..posS]);
                 }
                 if (posF + maxK < lengthF && posS + maxK < lengthS)
                 {
-                    sum += SimilarTextInternal(first.Slice(posF + maxK), second.Slice(posS + maxK));
+                    sum += SimilarTextInternal(first[(posF + maxK)..], second[(posS + maxK)..]);
                 }
             }
 
@@ -3419,7 +3419,7 @@ namespace Pchp.Library
                 return 0;
             }
 
-            int sum = SimilarTextInternal(first.AsSpan(), second.AsSpan());
+            var sum = SimilarTextInternal(first.AsSpan(), second.AsSpan());
             percent = (200.0 * sum) / (first.Length + second.Length);
 
             return sum;
@@ -3472,7 +3472,7 @@ namespace Pchp.Library
                 if (delimiters == null) delimiters = String.Empty;
 
                 int index;
-                char[] delChars = delimiters.ToCharArray();
+                var delChars = delimiters.ToCharArray();
                 while ((index = this.String.IndexOfAny(delChars, this.Position)) == this.Position)
                 {
                     if (this.Position == this.Length - 1) return null; // last char is delimiter
@@ -3482,7 +3482,7 @@ namespace Pchp.Library
                 string token;
                 if (index == -1) // delimiter not found
                 {
-                    token = this.String.Substring(this.Position);
+                    token         = this.String[this.Position..];
                     this.Position = this.Length;
                     return token;
                 }
@@ -3565,7 +3565,7 @@ namespace Pchp.Library
             // that fit the mask, and do the trimming with String.Trim(char[]).
             // I have chosen 1).
 
-            CharMap charmap = InitializeCharMap();
+            var charmap = InitializeCharMap();
 
             // may throw an exception:
             try
@@ -3591,7 +3591,7 @@ namespace Pchp.Library
         }
 
         /// <summary>Characters treated as blanks by the PHP.</summary>
-        private static char[] phpBlanks = new char[] { '\0', '\t', '\n', '\r', '\u000b', ' ' };
+        private static char[] phpBlanks = ['\0', '\t', '\n', '\r', '\u000b', ' '];
 
         /// <summary>
         /// Strips whitespace characters from the beginning of a string.
@@ -3617,7 +3617,7 @@ namespace Pchp.Library
         {
             if (str == null) return String.Empty;
 
-            CharMap charmap = InitializeCharMap();
+            var charmap = InitializeCharMap();
 
             // may throw an exception:
             try
@@ -3635,7 +3635,7 @@ namespace Pchp.Library
 
             while (i < length && charmap.Contains(str[i])) i++;
 
-            if (i < length) return str.Substring(i);
+            if (i < length) return str[i..];
             return String.Empty;
         }
 
@@ -3663,7 +3663,7 @@ namespace Pchp.Library
         {
             if (str == null) return String.Empty;
 
-            CharMap charmap = InitializeCharMap();
+            var charmap = InitializeCharMap();
 
             try
             {
@@ -3676,11 +3676,11 @@ namespace Pchp.Library
                 throw;
             }
 
-            int j = str.Length - 1;
+            var j = str.Length - 1;
 
             while (j >= 0 && charmap.Contains(str[j])) j--;
 
-            return (j >= 0) ? str.Substring(0, j + 1) : String.Empty;
+            return (j >= 0) ? str[..(j + 1)] : String.Empty;
         }
 
         /// <summary>
@@ -3725,7 +3725,7 @@ namespace Pchp.Library
             return string.Create(str.Length, str, static (_span, _str) =>
             {
                 _span[0] = char.ToUpper(_str[0]);
-                _str.AsSpan(1).CopyTo(_span.Slice(1));
+                _str.AsSpan(1).CopyTo(_span[1..]);
             });
         }
 
@@ -3745,7 +3745,7 @@ namespace Pchp.Library
             return string.Create(str.Length, str, static (_span, _str) =>
             {
                 _span[0] = char.ToLower(_str[0]);
-                _str.AsSpan(1).CopyTo(_span.Slice(1));
+                _str.AsSpan(1).CopyTo(_span[1..]);
             });
         }
 
@@ -3769,11 +3769,11 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            int length = str.Length;
+            var length = str.Length;
             var result = new StringBuilder(str);
 
-            bool state = true;
-            for (int i = 0; i < length; i++)
+            var state = true;
+            for (var i = 0; i < length; i++)
             {
                 if (delimiters.IndexOf(result[i]) >= 0)
                 {
@@ -3819,17 +3819,17 @@ namespace Pchp.Library
 
             var encoding = ctx.StringEncoding;
             int state = 0, width = 0, precision = -1, seqIndex = 0, swapIndex = -1;
-            bool leftAlign = false;
-            bool plusSign = false;
-            char padChar = ' ';
+            var leftAlign = false;
+            var plusSign = false;
+            var padChar = ' ';
 
             var result = ObjectPools.GetStringBuilder();
 
             // process the format string using a 6-state finite automaton
-            int length = format.Length;
-            for (int i = 0; i < length; i++)
+            var length = format.Length;
+            for (var i = 0; i < length; i++)
             {
-                char c = format[i];
+                var c = format[i];
 
             Lambda:
                 switch (state)
@@ -3932,7 +3932,7 @@ namespace Pchp.Library
 
                     case 5: // expecting type specifier
                         {
-                            int index = (swapIndex <= 0 ? seqIndex++ : swapIndex - 1);
+                            var index = (swapIndex <= 0 ? seqIndex++ : swapIndex - 1);
                             if (index >= arguments.Length)
                             {
                                 // few arguments:
@@ -3941,7 +3941,7 @@ namespace Pchp.Library
 
                             var obj = arguments[index];
                             string app = null;
-                            char sign = '\0';
+                            var sign = '\0';
 
                             switch (c)
                             {
@@ -3950,7 +3950,7 @@ namespace Pchp.Library
                                     break;
 
                                 case 'c': // treat as integer, present as character
-                                    app = encoding.GetString(new byte[] { unchecked((byte)obj.ToLong()) }, 0, 1);
+                                    app = encoding.GetString([unchecked((byte)obj.ToLong())], 0, 1);
                                     break;
 
                                 case 'C': // treat as integer, present as Unicode character
@@ -3959,7 +3959,7 @@ namespace Pchp.Library
 
                                 case 'd': // treat as integer, present as signed decimal number
                                     {
-                                        long ivalue = obj.ToLong();
+                                        var ivalue = obj.ToLong();
                                         if (ivalue < 0)
                                         {
                                             sign = '-';
@@ -3986,17 +3986,17 @@ namespace Pchp.Library
 
                                 case 'e':
                                     {
-                                        double dvalue = obj.ToDouble();
+                                        var dvalue = obj.ToDouble();
                                         if (dvalue < 0) sign = '-'; else if (dvalue >= 0 && plusSign) sign = '+';
 
-                                        string f = string.Concat("0.", new string('0', precision == -1 ? printfFloatPrecision : precision), "e+0");
+                                        var f = string.Concat("0.", new string('0', precision == -1 ? printfFloatPrecision : precision), "e+0");
                                         app = Math.Abs(dvalue).ToString(f, Context.InvariantNumberFormatInfo);
                                         break;
                                     }
 
                                 case 'f': // treat as float, present locale-aware floating point number
                                     {
-                                        double dvalue = obj.ToDouble();
+                                        var dvalue = obj.ToDouble();
                                         if (dvalue < 0) sign = '-'; else if (dvalue >= 0 && plusSign) sign = '+';
 
                                         app = Math.Abs(dvalue).ToString("F" + (precision == -1 ? printfFloatPrecision : precision), ctx.NumberFormat);
@@ -4005,7 +4005,7 @@ namespace Pchp.Library
 
                                 case 'F': // treat as float, present locale-unaware floating point number with '.' decimal separator (PHP 5.0.3+ feature)
                                     {
-                                        double dvalue = obj.ToDouble();
+                                        var dvalue = obj.ToDouble();
                                         if (dvalue < 0) sign = '-'; else if (dvalue >= 0 && plusSign) sign = '+';
 
                                         app = Math.Abs(dvalue).ToString("F" + (precision == -1 ? printfFloatPrecision : precision),
@@ -4041,7 +4041,7 @@ namespace Pchp.Library
                                 {
                                     if (sign != '\0') result.Append(sign);
                                     result.Append(app);
-                                    for (int j = width - app.Length; j > ((sign != '\0') ? 1 : 0); j--)
+                                    for (var j = width - app.Length; j > ((sign != '\0') ? 1 : 0); j--)
                                         result.Append(padChar);
                                 }
                                 else
@@ -4049,7 +4049,7 @@ namespace Pchp.Library
                                     if (sign != '\0' && padChar == '0')
                                         result.Append(sign);
 
-                                    for (int j = width - app.Length; j > ((sign != '\0') ? 1 : 0); j--)
+                                    for (var j = width - app.Length; j > ((sign != '\0') ? 1 : 0); j--)
                                         result.Append(padChar);
 
                                     if (sign != '\0' && padChar != '0')
@@ -4088,7 +4088,7 @@ namespace Pchp.Library
 
             // null arguments would be compiler's error (or error of the user):
 
-            var result = FormatInternal(ctx, format, arguments ?? Array.Empty<PhpValue>());
+            var result = FormatInternal(ctx, format, arguments ?? []);
             if (result != null)
             {
                 return result;
@@ -4116,7 +4116,7 @@ namespace Pchp.Library
                 return string.Empty;
             }
 
-            var array = arguments != null ? arguments.GetValues() : Array.Empty<PhpValue>();
+            var array  = arguments != null ? arguments.GetValues() : [];
             var result = FormatInternal(ctx, format, array);
             if (result != null)
             {
@@ -4164,7 +4164,7 @@ namespace Pchp.Library
             }
 
             // the number of non-null parsed values:
-            int count = 0;
+            var count = 0;
 
             if (!result[0].IsNull)
             {
@@ -4172,7 +4172,7 @@ namespace Pchp.Library
                 count = 1;
             }
 
-            for (int i = 0; i < arguments.Length; i++)
+            for (var i = 0; i < arguments.Length; i++)
             {
                 if (arguments[i] != null && !result[i + 1].IsNull)
                 {
@@ -4205,7 +4205,7 @@ namespace Pchp.Library
         /// <returns><paramref name="result"/> for convenience.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="result"/> is a <B>null</B> reference.</exception>
         /// <exception cref="PhpException">Invalid formatting specifier.</exception>
-        static T ParseString<T>(string str, string format, T result) where T : IList<PhpValue>
+        private static T ParseString<T>(string str, string format, T result) where T : IList<PhpValue>
         {
             if (result == null)
                 throw new ArgumentNullException(nameof(result));
@@ -4219,7 +4219,7 @@ namespace Pchp.Library
 
             while (f < format.Length)
             {
-                char c = format[f++];
+                var c = format[f++];
 
                 if (c == '%')
                 {
@@ -4283,10 +4283,10 @@ namespace Pchp.Library
                         else if (format[f] == '[')
                         {
                             bool complement;
-                            CharMap charmap = ParseRangeSpecifier(format, ref f, out complement);
+                            var charmap = ParseRangeSpecifier(format, ref f, out complement);
                             if (charmap != null)
                             {
-                                int start = s;
+                                var start = s;
 
                                 // skip characters contained in the specifier:
                                 if (complement)
@@ -4351,7 +4351,7 @@ namespace Pchp.Library
         /// Specifier should be enclosed to brackets '[', ']' and can contain complement character '^' at the beginning.
         /// The first character after '[' or '^' can be ']'. In such a case the specifier continues to the next ']'.
         /// </remarks>
-        static CharMap ParseRangeSpecifier(string format, ref int f, out bool complement)
+        private static CharMap ParseRangeSpecifier(string format, ref int f, out bool complement)
         {
             Debug.Assert(format != null && f > 0 && f < format.Length && format[f] == '[');
 
@@ -4369,10 +4369,10 @@ namespace Pchp.Library
                 if (f + 1 < format.Length)
                 {
                     // search for ending bracket (the first symbol can be the bracket so skip it):
-                    int end = format.IndexOf(']', f + 1);
+                    var end = format.IndexOf(']', f + 1);
                     if (end >= 0)
                     {
-                        CharMap result = InitializeCharMap();
+                        var result = InitializeCharMap();
                         result.AddUsingRegularMask(format, f, end, '-');
                         f = end;
                         return result;
@@ -4391,12 +4391,12 @@ namespace Pchp.Library
         /// <param name="str">The string to be parsed.</param>
         /// <param name="s">A current position in the string.</param>
         /// <returns>The parsed value or a <B>null</B> reference on error.</returns>
-        static PhpValue ParseSubstring(char specifier, int width, string str, ref int s)
+        private static PhpValue ParseSubstring(char specifier, int width, string str, ref int s)
         {
             Debug.Assert(width >= 0 && str != null && s < str.Length);
 
             PhpValue result;
-            int limit = (width < str.Length - s) ? s + width : str.Length;
+            var limit = (width < str.Length - s) ? s + width : str.Length;
 
             switch (specifier)
             {
@@ -4406,7 +4406,7 @@ namespace Pchp.Library
                         // skips initial white spaces:
                         while (s < limit && Char.IsWhiteSpace(str[s])) s++;
 
-                        int i = s;
+                        var i = s;
 
                         // skips black spaces:
                         while (i < limit && !Char.IsWhiteSpace(str[i])) i++;
@@ -4447,7 +4447,7 @@ namespace Pchp.Library
                 case 'i': // decimal (no prefix), hexadecimal (0[xX]...), or octal (0...) integer 
                     {
                         // sign:
-                        int sign = 0;
+                        var sign = 0;
                         if (str[s] == '-') { sign = -1; s++; }
                         else
                             if (str[s] == '+') { sign = +1; s++; }
@@ -4474,7 +4474,7 @@ namespace Pchp.Library
                             break;
                         }
 
-                        int number = 0;
+                        var number = 0;
 
                         if (str[s] == 'x' || str[s] == 'X')
                         {
@@ -4563,7 +4563,7 @@ namespace Pchp.Library
             //
             int lastspace = 0, linestart = 0;
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
                 var ch = str[i];
 
@@ -4708,10 +4708,10 @@ namespace Pchp.Library
             if (str == null || str == String.Empty) return str;
             int length = str.Length, blockLength = 0, blockStart = 0, blockEnd = 0;
 
-            StringBuilder hebStr = new StringBuilder(length);
+            var hebStr = new StringBuilder(length);
             hebStr.Length = length;
 
-            bool blockTypeHeb = IsHebrew(str[0]);
+            var blockTypeHeb = IsHebrew(str[0]);
             int source = 0, target = length - 1;
 
             do
@@ -4726,7 +4726,7 @@ namespace Pchp.Library
                         blockLength++;
                     }
 
-                    for (int i = blockStart; i <= blockEnd; i++)
+                    for (var i = blockStart; i <= blockEnd; i++)
                     {
                         switch (str[i])
                         {
@@ -4763,7 +4763,7 @@ namespace Pchp.Library
                         source--;
                         blockEnd--;
                     }
-                    for (int i = blockEnd; i >= blockStart; i--)
+                    for (var i = blockEnd; i >= blockStart; i--)
                     {
                         hebStr[target] = str[i];
                         target--;
@@ -4775,7 +4775,7 @@ namespace Pchp.Library
 
             } while (blockEnd < length - 1);
 
-            StringBuilder brokenStr = new StringBuilder(length);
+            var brokenStr = new StringBuilder(length);
             brokenStr.Length = length;
             int begin = length - 1, end = begin, charCount, origBegin;
             target = 0;
@@ -4826,14 +4826,14 @@ namespace Pchp.Library
                     begin++;
                 }
 
-                for (int i = begin; i <= end; i++)
+                for (var i = begin; i <= end; i++)
                 {
                     // copy content
                     brokenStr[target] = hebStr[i];
                     target++;
                 }
 
-                for (int i = origBegin; i <= end && IsNewLine(hebStr[i]); i++)
+                for (var i = origBegin; i <= end && IsNewLine(hebStr[i]); i++)
                 {
                     brokenStr[target] = hebStr[i];
                     target++;
@@ -4957,15 +4957,15 @@ namespace Pchp.Library
             return new PhpString(PadBytes(str.ToBytes(ctx), totalWidth, padding, paddingType));
         }
 
-        static byte[] PadBytes(byte[] input, int totalWidth, ReadOnlySpan<byte> padding, PaddingType paddingType)
+        private static byte[] PadBytes(byte[] input, int totalWidth, ReadOnlySpan<byte> padding, PaddingType paddingType)
         {
             if (totalWidth <= input.Length) return input;
             if (padding.IsEmpty)
                 throw new Spl.ValueError("str_pad(): Argument #3 ($pad_string) must be a non-empty string");
             if (paddingType is not (PaddingType.Left or PaddingType.Right or PaddingType.Both))
                 throw new Spl.ValueError("str_pad(): Argument #4 ($pad_type) must be STR_PAD_LEFT, STR_PAD_RIGHT, or STR_PAD_BOTH");
-            int extra = totalWidth - input.Length;
-            int left = paddingType == PaddingType.Both ? extra / 2 : paddingType == PaddingType.Left ? extra : 0;
+            var extra = totalWidth - input.Length;
+            var left = paddingType == PaddingType.Both ? extra / 2 : paddingType == PaddingType.Left ? extra : 0;
             var result = new byte[totalWidth];
             Fill(result.AsSpan(0, left), padding);
             input.CopyTo(result, left);
@@ -4982,9 +4982,9 @@ namespace Pchp.Library
 
                 while (!destination.IsEmpty)
                 {
-                    int count = Math.Min(destination.Length, pattern.Length);
-                    pattern.Slice(0, count).CopyTo(destination);
-                    destination = destination.Slice(count);
+                    var count = Math.Min(destination.Length, pattern.Length);
+                    pattern[..count].CopyTo(destination);
+                    destination = destination[count..];
                 }
             }
         }
@@ -5031,7 +5031,7 @@ namespace Pchp.Library
         {
             var words = (format != WordCountResult.WordCount) ? new PhpArray() : null;
 
-            int count = CountWords(str, format, addWordChars, words);
+            var count = CountWords(str, format, addWordChars, words);
 
             if (count == -1)
                 return PhpValue.False;
@@ -5070,21 +5070,21 @@ namespace Pchp.Library
             }
 
             // find the end
-            int last = str.Length - 1;
+            var last = str.Length - 1;
             if (last > 0 && str[last] == '-' && !IsWordChar(str[last], charmap)) last--;
 
             // find the beginning
-            int pos = 0;
+            var pos = 0;
             if (last >= 0 && (str[0] == '-' || str[0] == '\'') && !IsWordChar(str[0], charmap)) pos++;
 
-            int word_count = 0;
+            var word_count = 0;
 
             while (pos <= last)
             {
                 if (IsWordChar(str[pos], charmap) || str[pos] == '\'' || str[pos] == '-')
                 {
                     // word started - read it whole:
-                    int word_start = pos++;
+                    var word_start = pos++;
                     while (pos <= last &&
                         (IsWordChar(str[pos], charmap) ||
                          str[pos] == '\'' || str[pos] == '-'))
@@ -5190,7 +5190,7 @@ namespace Pchp.Library
         /// <summary>
         /// Implementation of <c>str[i]pos</c> functions.
         /// </summary>
-        static int Strpos(string haystack, PhpValue needle, int offset, StringComparison comparisonType)
+        private static int Strpos(string haystack, PhpValue needle, int offset, StringComparison comparisonType)
         {
             if (string.IsNullOrEmpty(haystack))
             {
@@ -5227,11 +5227,11 @@ namespace Pchp.Library
         /// <summary>
         /// Implementation of <c>strr[i]pos</c> functions.
         /// </summary>
-        static int Strrpos(string haystack, PhpValue needle, int offset, StringComparison comparisonType)
+        private static int Strrpos(string haystack, PhpValue needle, int offset, StringComparison comparisonType)
         {
             if (String.IsNullOrEmpty(haystack)) return -1;
 
-            int end = haystack.Length - 1;
+            var end = haystack.Length - 1;
             if (offset > end || offset < -end - 1)
             {
                 throw new ArgumentOutOfRangeException();
@@ -5383,11 +5383,11 @@ namespace Pchp.Library
                 charToFind = chr_unicode((int)(needle.ToLong() % 256))[0];
             }
 
-            int index = haystack.LastIndexOf(charToFind);
+            var index = haystack.LastIndexOf(charToFind);
             if (index < 0)
                 return null;
 
-            return haystack.Substring(index);
+            return haystack[index..];
         }
 
         /// <summary>
@@ -5422,7 +5422,7 @@ namespace Pchp.Library
                 }
             }
 
-            return (index == -1) ? null : (beforeNeedle ? haystack.Substring(0, index) : haystack.Substring(index));
+            return (index == -1) ? null : (beforeNeedle ? haystack[..index] : haystack[index..]);
         }
 
         #endregion
@@ -5450,8 +5450,8 @@ namespace Pchp.Library
 
             if (haystack == null) return null;
 
-            int index = haystack.IndexOfAny(charList.ToCharArray());
-            return (index >= 0 ? haystack.Substring(index) : null);
+            var index = haystack.IndexOfAny(charList.ToCharArray());
+            return (index >= 0 ? haystack[index..] : null);
         }
 
         #endregion
@@ -5487,7 +5487,7 @@ namespace Pchp.Library
         /// <summary>
         /// ISO-8859-1 <see cref="Encoding"/>.
         /// </summary>
-        static Encoding/*!*/ISO_8859_1_Encoding
+        private static Encoding/*!*/ISO_8859_1_Encoding
         {
             get
             {
@@ -5500,7 +5500,8 @@ namespace Pchp.Library
                 return _ISO_8859_1_Encoding;
             }
         }
-        static Encoding _ISO_8859_1_Encoding;
+
+        private static Encoding _ISO_8859_1_Encoding;
 
         /// <summary>
         /// This function encodes the string data to UTF-8, and returns the encoded version. UTF-8 is
@@ -5650,7 +5651,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsLetterOrDigit(text[i]) == false)
                 {
@@ -5669,7 +5670,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsLetter(text[i]) == false)
                 {
@@ -5688,7 +5689,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsControl(text[i]) == false)
                 {
@@ -5707,7 +5708,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsDigit(text[i]) == false)
                 {
@@ -5768,7 +5769,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsPunctuation(text[i]) == false)
                 {
@@ -5787,7 +5788,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsWhiteSpace(text[i]) == false)
                 {
@@ -5806,7 +5807,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 var c = text[i];
                 if ((c >= '0' && c <= '9') ||
@@ -5832,7 +5833,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsLower(text[i]) == false)
                 {
@@ -5851,7 +5852,7 @@ namespace Pchp.Library
                 return false;
             }
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (char.IsUpper(text[i]) == false)
                 {

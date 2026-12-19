@@ -11,7 +11,7 @@ namespace Pchp.Library.Reflection
     [DebuggerDisplay("ReflectionReference (reference identifier:'{getId()}')")]
     public sealed class ReflectionReference
     {
-        readonly PhpAlias _alias;
+        private readonly PhpAlias _alias;
 
         private ReflectionReference(PhpAlias alias)
         {

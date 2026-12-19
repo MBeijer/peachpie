@@ -56,15 +56,16 @@ namespace Pchp.CodeAnalysis.Symbols
 
     internal class AmbiguousMethodSymbol : ErrorMethodSymbol
     {
-        public ImmutableArray<MethodSymbol> Ambiguities => _ambiguities;
-        readonly ImmutableArray<MethodSymbol> _ambiguities;
+        public           ImmutableArray<MethodSymbol> Ambiguities => _ambiguities;
+        private readonly ImmutableArray<MethodSymbol> _ambiguities;
 
         /// <summary>
         /// Gets value indicating the ambiguities are overloads of the same function.
         /// Otherwise <see cref="Ambiguities"/> are different methods and only one of them is declared in runtime.
         /// </summary>
         public bool IsOverloadable => _overloadable;
-        readonly bool _overloadable;
+
+        private readonly bool _overloadable;
 
         public override ErrorMethodKind ErrorKind => ErrorMethodKind.Ambiguous;
 
@@ -201,7 +202,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
     internal sealed class MissingMethodSymbol : ErrorMethodSymbol
     {
-        readonly string _name;
+        private readonly string _name;
 
         public override ErrorMethodKind ErrorKind
         {

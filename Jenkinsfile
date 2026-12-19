@@ -43,7 +43,7 @@ def buildStepDocker() {
 
     stage("Building NuGet Package") {
         customImage = docker.build("eevul/peachpie:${EXTRA_VER}",
-            "--platform linux/amd64 --build-arg BUILD_CONFIGURATION=Release --build-arg VER=${VER} --load --pull -f Dockerfile .")
+            "--platform linux/amd64 --build-arg BUILD_CONFIGURATION=Release --build-arg VER=${VER} --build-arg SourceRevisionId=${env.GIT_COMMIT} --load --pull -f Dockerfile .")
     }
 
     stage("Run tests...") {

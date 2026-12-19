@@ -130,6 +130,6 @@ namespace Pchp.Core
             }
         }
 
-        static IScriptingProvider s_lazyScriptingProvider;
+        private static IScriptingProvider s_lazyScriptingProvider;
     }
 }

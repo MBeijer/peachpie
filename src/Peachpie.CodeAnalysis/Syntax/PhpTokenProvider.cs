@@ -47,21 +47,21 @@ namespace Peachpie.CodeAnalysis.Syntax
         }
 
         #endregion
-        
-        readonly ITokenProvider<TValue, TSpan> _provider;
 
-        readonly PhpSourceUnit _sourceunit;
+        private readonly ITokenProvider<TValue, TSpan> _provider;
 
-        StringTable _strings;
+        private readonly PhpSourceUnit _sourceunit;
 
-        IDocBlock _docblock;
+        private StringTable _strings;
+
+        private IDocBlock _docblock;
 
         /// <summary>
         /// Buffered tokens.
         /// </summary>
-        readonly List<TokenSnapshot> _buffer = new List<TokenSnapshot>();
+        private readonly List<TokenSnapshot> _buffer = new List<TokenSnapshot>();
 
-        int _bufferidx = 0;
+        private int _bufferidx = 0;
 
         public PhpTokenProvider(ITokenProvider<TValue, TSpan> provider, PhpSourceUnit sourceunit)
         {
@@ -128,7 +128,7 @@ namespace Peachpie.CodeAnalysis.Syntax
             return (int)token;
         }
 
-        void BufferTokens(int count = 1)
+        private void BufferTokens(int count = 1)
         {
             Tokens t;
             do
@@ -192,7 +192,7 @@ namespace Peachpie.CodeAnalysis.Syntax
         {
             Lookup(start + count);
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 var idx = start + i;
                 _buffer[idx] = _buffer[idx].WithToken(Tokens.T_WHITESPACE);

@@ -173,7 +173,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             private VoidStruct VisitStringConvertingArgs(ImmutableArray<BoundArgument> args)
             {
                 // Converting any object argument to string can cause a __toString call
-                for (int i = 0; i < args.Length; i++)
+                for (var i = 0; i < args.Length; i++)
                 {
                     var arg = args[i];
                     arg.Accept(this);

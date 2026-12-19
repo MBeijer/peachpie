@@ -14,8 +14,8 @@ namespace Peachpie.CodeAnalysis.Syntax
     /// </summary>
     internal class PhpSyntaxReference : SyntaxReference
     {
-        readonly PhpSyntaxTree _tree;
-        readonly LangElement _node;
+        private readonly PhpSyntaxTree _tree;
+        private readonly LangElement   _node;
 
         internal PhpSyntaxReference(PhpSyntaxTree tree, LangElement node)
         {

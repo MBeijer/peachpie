@@ -17,7 +17,7 @@ namespace Pchp.Core
             bool ResolveInclude(Context ctx, string cd, string path, out ScriptInfo script);
         }
 
-        static readonly ConcurrentDictionary<string, Lazy<IStreamWrapper>> s_streamwrappers = new(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, Lazy<IStreamWrapper>> s_streamwrappers = new(StringComparer.Ordinal);
 
         /// <summary>
         /// Sets a stream wrapper for the given scheme.

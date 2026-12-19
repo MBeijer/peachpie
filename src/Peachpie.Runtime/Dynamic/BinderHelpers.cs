@@ -204,7 +204,7 @@ namespace Pchp.Core.Dynamic
             if (m != null)
             {
                 var ps = m.GetParameters();
-                for (int i = 0; i < ps.Length; i++)
+                for (var i = 0; i < ps.Length; i++)
                 {
                     if (IsLateStaticParameter(ps[i]))
                     {
@@ -388,7 +388,7 @@ namespace Pchp.Core.Dynamic
         /// </summary>
         public static Expression EmptyArray(Type element_type)
         {
-            return Expression.Call(typeof(Array), "Empty", new[] { element_type });
+            return Expression.Call(typeof(Array), "Empty", [element_type]);
         }
 
         public static Expression NewPhpArray(Expression[] values, Expression ctx, Type classContext = null)
@@ -410,7 +410,7 @@ namespace Pchp.Core.Dynamic
             else
             {
                 var items = new List<Expression>(values.Length);
-                for (int i = 0; i < values.Length; i++)
+                for (var i = 0; i < values.Length; i++)
                 {
                     var expr = values[i];
                     if (i + 1 < values.Length && TryAppendRuntimeChain(ref expr, values[i + 1], ctx, classContext, false))
@@ -446,7 +446,7 @@ namespace Pchp.Core.Dynamic
             //}
 
             // create byrefs mask: (but mask of parameters passed by ref)
-            ulong byrefs = 0uL;
+            var byrefs = 0uL;
 
             if (methods != null)
             {
@@ -455,7 +455,7 @@ namespace Pchp.Core.Dynamic
                     var ps = m.GetParameters();
                     var skip = ps.TakeWhile(IsImplicitParameter).Count();
 
-                    for (int i = skip; i < ps.Length; i++)
+                    for (var i = skip; i < ps.Length; i++)
                     {
                         if (ps[i].ParameterType == typeof(PhpAlias)) { byrefs |= (1uL << (i - skip)); }
                     }
@@ -471,7 +471,7 @@ namespace Pchp.Core.Dynamic
             exprs.Add(Expression.Assign(list_var, Expression.New(list_var.Type.GetConstructor(Cache.Types.Int), Expression.Constant(arguments.Length))));
 
             // arguments.foreach(  Unpack(list, arg_i)  );
-            for (int i = 0; i < arguments.Length; i++)
+            for (var i = 0; i < arguments.Length; i++)
             {
                 var expr = arguments[i];
                 if (IsArgumentUnpacking(expr))
@@ -522,7 +522,7 @@ namespace Pchp.Core.Dynamic
             exprs.Add(Expression.Call(list_var, "ToArray", Cache.Types.Empty));
 
             //
-            return Expression.Block(new[] { list_var }, exprs);
+            return Expression.Block([list_var], exprs);
         }
 
         /// <summary>
@@ -719,7 +719,7 @@ namespace Pchp.Core.Dynamic
             return expr;
         }
 
-        static Expression BindArrayAccess(Expression arr, Expression key, Expression ctx, AccessMask access, Expression rvalue)
+        private static Expression BindArrayAccess(Expression arr, Expression key, Expression ctx, AccessMask access, Expression rvalue)
         {
             Debug.Assert(key.Type == typeof(IntStringKey));
 
@@ -792,14 +792,14 @@ namespace Pchp.Core.Dynamic
             return (PhpMethodInfo)type.RuntimeMethods[magic];
         }
 
-        static Expression BindMagicMethod(PhpTypeInfo type, Type classCtx, Expression target, Expression ctx, TypeMethods.MagicMethods magic, string field, Expression rvalue = null)
+        private static Expression BindMagicMethod(PhpTypeInfo type, Type classCtx, Expression target, Expression ctx, TypeMethods.MagicMethods magic, string field, Expression rvalue = null)
         {
             var m = FindMagicMethod(type, magic);
             if (m != null)
             {
                 var methods = m.Methods.Length == 1
-                    ? (m.Methods[0].IsVisible(classCtx) ? m.Methods : Array.Empty<MethodInfo>())    // optimization for array[1]
-                    : m.Methods.Where(x => x.IsVisible(classCtx)).ToArray();
+                    ? (m.Methods[0].IsVisible(classCtx) ? m.Methods : [])    // optimization for array[1]
+                    : [.. m.Methods.Where(x => x.IsVisible(classCtx))];
 
                 if (methods.Length != 0)
                 {
@@ -807,13 +807,15 @@ namespace Pchp.Core.Dynamic
                     {
                         case TypeMethods.MagicMethods.__set:
                             // __set(name, value)
-                            return OverloadBinder.BindOverloadCall(typeof(void), target, methods, ctx, new Expression[] { Expression.Constant(field), rvalue },
+                            return OverloadBinder.BindOverloadCall(typeof(void), target, methods, ctx,
+                                                                   [Expression.Constant(field), rvalue],
                                 isStaticCallSyntax: false,
                                 classContext: classCtx);
 
                         default:
                             // __get(name), __unset(name), __isset(name)
-                            return OverloadBinder.BindOverloadCall(methods[0].ReturnType, target, methods, ctx, new Expression[] { Expression.Constant(field) },
+                            return OverloadBinder.BindOverloadCall(methods[0].ReturnType, target, methods, ctx,
+                                                                   [Expression.Constant(field)],
                                 isStaticCallSyntax: false,
                                 classContext: classCtx);
                     }
@@ -857,7 +859,7 @@ namespace Pchp.Core.Dynamic
             return false;
         }
 
-        static Expression/*!*/BindInvalidPropertyAccess(string className, string propName, Type classCtx, PhpPropertyInfo candidate)
+        private static Expression/*!*/BindInvalidPropertyAccess(string className, string propName, Type classCtx, PhpPropertyInfo candidate)
         {
             // This is an exception since we are accessing a CLR object for sure.
             // A PHP object would have runtime fields.
@@ -1080,7 +1082,7 @@ namespace Pchp.Core.Dynamic
                 }
 
                 //
-                return Expression.Block(result.Type, new[] { resultvar }, result);
+                return Expression.Block(result.Type, [resultvar], result);
             }
 
             // TODO: IDynamicMetaObject
@@ -1129,7 +1131,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Binds recursion check for property magic method.
         /// </summary>
-        static Expression InvokeHandler(Expression ctx, Expression target, string field, Expression getter, AccessMask access, Expression @default = null, Type resultType = null)
+        private static Expression InvokeHandler(Expression ctx, Expression target, string field, Expression getter, AccessMask access, Expression @default = null, Type resultType = null)
         {
             // default
             resultType = resultType ?? Cache.Types.PhpValue;
@@ -1154,8 +1156,8 @@ namespace Pchp.Core.Dynamic
                  */
 
                 // recursion prevention key ~ do not invoke getter twice for the same field
-                int subkey1 = access.Write() ? 1 : access.Unset() ? 2 : access.Isset() ? 3 : 4;
-                int subkey = field.GetHashCode() ^ (1 << subkey1);
+                var subkey1 = access.Write() ? 1 : access.Unset() ? 2 : access.Isset() ? 3 : 4;
+                var subkey = field.GetHashCode() ^ (1 << subkey1);
 
                 // Template: RecursionCheckToken token;
                 var tokenvar = Expression.Variable(typeof(Context.RecursionCheckToken), "token");
@@ -1174,7 +1176,7 @@ namespace Pchp.Core.Dynamic
 
                 //
                 return Expression.Block(resultType,
-                    new[] { tokenvar },
+                                        [tokenvar],
                     Expression.TryFinally(
                         Expression.Condition(Expression.Property(tokenassign, Cache.RecursionCheckToken.IsInRecursion),
                             @default,
@@ -1187,7 +1189,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Temporary information for parameters passed by CLR ref/out semantic.
         /// </summary>
-        struct WriteBackInfo
+        private struct WriteBackInfo
         {
             public int index;
             public ParameterExpression variable;
@@ -1203,10 +1205,10 @@ namespace Pchp.Core.Dynamic
             var isUserRoutine = ReflectionUtils.IsUserRoutine(method);
             var writeBackVars = ValueList<WriteBackInfo>.Empty;
 
-            int argi = 0;
-            int minargs = 0;
+            var argi = 0;
+            var minargs = 0;
 
-            for (int i = 0; i < ps.Length; i++)
+            for (var i = 0; i < ps.Length; i++)
             {
                 var p = ps[i];
                 if (argi == 0)
@@ -1365,7 +1367,7 @@ namespace Pchp.Core.Dynamic
             }
 
             Expression methodcall;
-            string methodname = method.Name;
+            var methodname = method.Name;
 
             //
             if (method.IsConstructor)
@@ -1501,7 +1503,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Determines whether we has to use ".call" opcode explicitly.
         /// </summary>
-        static bool HasToBeCalledNonVirtually(Expression instance, MethodBase method, bool isStaticCallSyntax)
+        private static bool HasToBeCalledNonVirtually(Expression instance, MethodBase method, bool isStaticCallSyntax)
         {
             if (instance == null || !method.IsVirtual)
             {
@@ -1559,7 +1561,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Builds MethodInfo as a static method calling an instance method nonvirtually inside.
         /// </summary>
-        static MethodInfo WrapInstanceMethodToStatic(MethodInfo method)
+        private static MethodInfo WrapInstanceMethodToStatic(MethodInfo method)
         {
             if (method.IsStatic)
             {
@@ -1571,7 +1573,7 @@ namespace Pchp.Core.Dynamic
             // dynamic method parameters
             var dtypes = new Type[ps.Length + 1];
             dtypes[0] = method.DeclaringType;   // target
-            for (int i = 0; i < ps.Length; i++)
+            for (var i = 0; i < ps.Length; i++)
             {
                 dtypes[i + 1] = ps[i].ParameterType;    // parameter_i
             }
@@ -1582,7 +1584,7 @@ namespace Pchp.Core.Dynamic
             // return ARG0.{method}(ARG1, ..., ARGN)
             var il = d.GetILGenerator();
 
-            for (int i = 0; i < dtypes.Length; i++)
+            for (var i = 0; i < dtypes.Length; i++)
             {
                 il.Emit(OpCodes.Ldarg, i);
             }
@@ -1617,7 +1619,7 @@ namespace Pchp.Core.Dynamic
             //
             var ips = delegate_invoke.GetParameters(); // invocation parameters
             var ps = new ParameterExpression[ips.Length]; // lambda parameters (will be the same)
-            for (int i = 0; i < ps.Length; i++)
+            for (var i = 0; i < ps.Length; i++)
             {
                 ps[i] = Expression.Parameter(ips[i].ParameterType, ips[i].Name);
             }
@@ -1633,7 +1635,8 @@ namespace Pchp.Core.Dynamic
             Expression invocation = Expression.Call(
                 instance: Expression.Constant(callable),
                 method: Cache.Operators.IPhpCallable_Invoke_Context_PhpValueArray,
-                arguments: new Expression[] { ctxexpr, Expression.NewArrayInit(typeof(PhpValue), arguments) });
+                arguments: [ctxexpr, Expression.NewArrayInit(typeof(PhpValue), arguments)]
+            );
 
             // return type
             invocation = ConvertExpression.Bind(invocation, delegate_invoke.ReturnType, ctxexpr);

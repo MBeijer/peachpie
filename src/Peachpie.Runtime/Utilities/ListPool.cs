@@ -9,7 +9,7 @@ namespace Pchp.Core.Utilities
 {
     public class ListPool<T>
     {
-        sealed class ListPoolPolicy : PooledObjectPolicy<List<T>>
+        private sealed class ListPoolPolicy : PooledObjectPolicy<List<T>>
         {
             public override List<T> Create() => new List<T>();
 

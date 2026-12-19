@@ -219,7 +219,7 @@ namespace Pchp.Core.Dynamic
             return null;
         }
 
-        static Expression BindToDateTime(Expression arg, Expression ctx)
+        private static Expression BindToDateTime(Expression arg, Expression ctx)
         {
             var impl = FindImplicitOperator(arg.Type, typeof(DateTime));
             if (impl != null)
@@ -233,7 +233,7 @@ namespace Pchp.Core.Dynamic
             }
         }
 
-        static Expression PhpValueIsNullOrFalse(Expression arg)
+        private static Expression PhpValueIsNullOrFalse(Expression arg)
         {
             // Template: arg.IsNull || arg.IsFalse
             Debug.Assert(arg.Type == typeof(PhpValue));
@@ -246,7 +246,8 @@ namespace Pchp.Core.Dynamic
         private static Expression BindNullableResult(Expression expression, Func<Expression, Expression> convert)
         {
             var result = Expression.Variable(expression.Type);
-            return Expression.Block(new[] { result },
+            return Expression.Block(
+                [result],
                 Expression.Assign(result, expression),
                 Expression.Condition(
                     Expression.Property(result, nameof(Nullable<int>.HasValue)),
@@ -254,7 +255,7 @@ namespace Pchp.Core.Dynamic
                     convert(Expression.Field(null, Cache.Properties.PhpValue_Null))));
         }
 
-        static Expression BindToNullable(Expression arg, Type target, Type nullable_t, Expression ctx)
+        private static Expression BindToNullable(Expression arg, Type target, Type nullable_t, Expression ctx)
         {
             Debug.Assert(target.IsNullable_T(out var tmp_t) && nullable_t == tmp_t);
 
@@ -367,7 +368,7 @@ namespace Pchp.Core.Dynamic
             if (typeof(Core.IPhpConvertible).IsAssignableFrom(source))
             {
                 // IPhpConvertible.ToDouble()
-                return Expression.Call(expr, nameof(IPhpConvertible.ToDouble), Array.Empty<Type>());
+                return Expression.Call(expr, nameof(IPhpConvertible.ToDouble), []);
             }
 
             if (source.IsValueType)
@@ -658,7 +659,7 @@ namespace Pchp.Core.Dynamic
         /// Gets value indicating the type is PHP scalar for sure.
         /// Returns false if it's an object type or <see cref="PhpValue"/>.
         /// </summary>
-        static bool IsScalarType(Type type, out string typeName)
+        private static bool IsScalarType(Type type, out string typeName)
         {
             typeName = null;
 
@@ -678,7 +679,7 @@ namespace Pchp.Core.Dynamic
             return typeName != null;
         }
 
-        static Expression BindAsObject(Expression expr)
+        private static Expression BindAsObject(Expression expr)
         {
             if (IsNullConstant(expr))
             {
@@ -712,7 +713,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Specialized conversion to a referenced type.
         /// </summary>
-        static bool TryBindAsReferenceType(Expression expr, Type target, Expression ctx, out Expression expression)
+        private static bool TryBindAsReferenceType(Expression expr, Type target, Expression ctx, out Expression expression)
         {
             Debug.Assert(expr.Type != typeof(PhpAlias));
 
@@ -981,7 +982,7 @@ namespace Pchp.Core.Dynamic
             throw new NotImplementedException($"costof({t} -> {target})");
         }
 
-        static Expression BindCostFromValue(Expression arg, Type target)
+        private static Expression BindCostFromValue(Expression arg, Type target)
         {
             // constant cases
             if (target == typeof(PhpValue) ||
@@ -1026,7 +1027,7 @@ namespace Pchp.Core.Dynamic
             }
 
             // fallback
-            if (Cache.TryGetMethod(typeof(CostOf), "To" + target.Name, new[] { arg.Type }, out var method))
+            if (Cache.TryGetMethod(typeof(CostOf), "To" + target.Name, [arg.Type], out var method))
             {
                 return Expression.Call(method, arg);
             }
@@ -1037,7 +1038,7 @@ namespace Pchp.Core.Dynamic
             }
         }
 
-        static ConversionCost BindCostFromBool(Expression arg, Type target)
+        private static ConversionCost BindCostFromBool(Expression arg, Type target)
         {
             if (target == typeof(bool)) return (ConversionCost.Pass);
 
@@ -1052,7 +1053,7 @@ namespace Pchp.Core.Dynamic
             return ConversionCost.NoConversion;
         }
 
-        static ConversionCost BindCostFromDouble(Expression arg, Type target)
+        private static ConversionCost BindCostFromDouble(Expression arg, Type target)
         {
             if (target == typeof(double) || target == typeof(float) || target == typeof(decimal)) return (ConversionCost.Pass);
             if (target == typeof(PhpNumber)) return (ConversionCost.PassCostly);
@@ -1066,7 +1067,7 @@ namespace Pchp.Core.Dynamic
             return ConversionCost.NoConversion;
         }
 
-        static ConversionCost BindCostFromLong(Expression arg, Type target)
+        private static ConversionCost BindCostFromLong(Expression arg, Type target)
         {
             if (target == typeof(int) || target == typeof(long) || target == typeof(uint)) return (ConversionCost.Pass);
             if (target == typeof(ulong)) return ConversionCost.ImplicitCast;
@@ -1084,7 +1085,7 @@ namespace Pchp.Core.Dynamic
             return ConversionCost.NoConversion;
         }
 
-        static Expression BindCostFromNumber(Expression arg, Type target)
+        private static Expression BindCostFromNumber(Expression arg, Type target)
         {
             if (target == typeof(double) || target == typeof(long) || target == typeof(int) || target == typeof(uint) || target == typeof(float))
             {
@@ -1101,7 +1102,7 @@ namespace Pchp.Core.Dynamic
             return Expression.Constant(ConversionCost.Warning);
         }
 
-        static ConversionCost BindCostFromString(Expression arg, Type target)
+        private static ConversionCost BindCostFromString(Expression arg, Type target)
         {
             if (target == typeof(bool)) return (ConversionCost.LoosingPrecision);
             if (target == typeof(long) || target == typeof(uint) || target == typeof(int)) return (ConversionCost.LoosingPrecision);
@@ -1120,7 +1121,7 @@ namespace Pchp.Core.Dynamic
             return ConversionCost.Error;
         }
 
-        static ConversionCost BindCostFromPhpString(Expression arg, Type target)
+        private static ConversionCost BindCostFromPhpString(Expression arg, Type target)
         {
             if (target == typeof(bool)) return (ConversionCost.LoosingPrecision);
             if (target == typeof(long) || target == typeof(uint) || target == typeof(int)) return (ConversionCost.LoosingPrecision);
@@ -1139,7 +1140,7 @@ namespace Pchp.Core.Dynamic
             return ConversionCost.Error;
         }
 
-        static Expression BindCostFromPhpArray(Expression arg, Type target)
+        private static Expression BindCostFromPhpArray(Expression arg, Type target)
         {
             if (target == typeof(PhpArray)) return Expression.Constant(ConversionCost.Pass);
             if (target == typeof(long) || target == typeof(int) || target == typeof(uint)) return Expression.Constant(ConversionCost.LoosingPrecision);

@@ -125,7 +125,7 @@ namespace Pchp.Library
             [ImportValue(ImportValueAttribute.ValueSpec.LocalVariable)] PhpAlias http_response_header,
             string path, string mode, FileOpenOptions flags = FileOpenOptions.Empty, PhpResource context = null)
         {
-            StreamContext sc = StreamContext.GetValid(context, true);
+            var sc = StreamContext.GetValid(context, true);
             if (sc == null) return null;
 
             if (string.IsNullOrEmpty(path))
@@ -157,7 +157,7 @@ namespace Pchp.Library
         /// <param name="ctx">Runtime context.</param>
         /// <param name="flags">Flags passed to stream opening functions.</param>
         /// <returns>The StreamOpenFlags combination for the given arguments.</returns>
-        static StreamOpenOptions ProcessOptions(Context ctx, FileOpenOptions flags)
+        private static StreamOpenOptions ProcessOptions(Context ctx, FileOpenOptions flags)
         {
             StreamOpenOptions options = 0;
 
@@ -182,7 +182,7 @@ namespace Pchp.Library
         [return: CastToFalse]
         public static PhpResource tmpfile(Context ctx)
         {
-            string path = tempnam(ctx, string.Empty, "php");
+            var path = tempnam(ctx, string.Empty, "php");
 
             StreamWrapper wrapper;
             if (!PhpStream.ResolvePath(ctx, ref path, out wrapper, CheckAccessMode.FileMayExist, CheckAccessOptions.Empty))
@@ -224,7 +224,7 @@ namespace Pchp.Library
         /// <returns>True if successful.</returns>
         public static bool feof(PhpResource handle)
         {
-            PhpStream stream = PhpStream.GetValid(handle);
+            var stream = PhpStream.GetValid(handle);
             return stream != null && stream.Eof;
         }
 
@@ -235,7 +235,7 @@ namespace Pchp.Library
         /// <returns>True if successful.</returns>
         public static bool fflush(PhpResource handle)
         {
-            PhpStream stream = PhpStream.GetValid(handle);
+            var stream = PhpStream.GetValid(handle);
             return stream != null && stream.Flush();
         }
 
@@ -319,13 +319,13 @@ namespace Pchp.Library
 
         #region fgetcsv, fputcsv, str_getcsv
 
-        const char DefaultCsvDelimiter = ',';
-        const char DefaultCsvEnclosure = '"';
-        const char DefaultCsvEscape = '\\';
+        private const char DefaultCsvDelimiter = ',';
+        private const char DefaultCsvEnclosure = '"';
+        private const char DefaultCsvEscape    = '\\';
 
         public static PhpArray str_getcsv(string input, char delimiter = DefaultCsvDelimiter, char enclosure = DefaultCsvEnclosure, char escape = DefaultCsvEscape)
         {
-            bool firstLine = true;
+            var firstLine = true;
             return ReadLineCsv(delegate ()
             {
                 if (!firstLine)
@@ -350,7 +350,7 @@ namespace Pchp.Library
         public static PhpValue fgetcsv(PhpResource handle, int length = 0, char delimiter = DefaultCsvDelimiter, char enclosure = DefaultCsvEnclosure, char escape_char = DefaultCsvEscape)
         {
             // check arguments
-            PhpStream stream = PhpStream.GetValid(handle, FileAccess.Read);
+            var stream = PhpStream.GetValid(handle, FileAccess.Read);
             if (stream == null) return PhpValue.Null;
             if (length < 0) throw new ArgumentOutOfRangeException(nameof(length)); // TODO: Err //PhpException.InvalidArgument("length", LibResources.GetString("arg_negative"));
             if (length <= 0) length = -1;    // no length limit
@@ -371,11 +371,11 @@ namespace Pchp.Library
         internal static PhpArray ReadLineCsv(CsvLineReader reader, char delimiter/*=','*/, char enclosure/*='"'*/, char escape_char /*= '\\'*/ )
         {
             // collect results
-            PhpArray result = new PhpArray();
+            var result = new PhpArray();
 
-            int i = 0;  // index of currently scanned char
-            string line = reader(); // currently scanned string
-            bool eof = false;
+            var i = 0;  // index of currently scanned char
+            var line = reader(); // currently scanned string
+            var eof = false;
 
             if (line == null)
             {
@@ -386,7 +386,7 @@ namespace Pchp.Library
             for (; ; )
             {
                 Debug.Assert(i - 1 < line.Length);
-                bool previous_field_delimited = (i == 0 || line[i - 1] == delimiter);
+                var previous_field_delimited = (i == 0 || line[i - 1] == delimiter);
 
                 // skip initial whitespace:
                 while (i < line.Length && Char.IsWhiteSpace(line[i]) && line[i] != delimiter)
@@ -410,7 +410,7 @@ namespace Pchp.Library
                 else if (line[i] == enclosure)
                 {
                     // enclosed string follows:
-                    int start = ++i;
+                    var start = ++i;
                     var field_builder = ObjectPools.GetStringBuilder();
 
                     for (; ; )
@@ -431,7 +431,7 @@ namespace Pchp.Library
                             field_builder.Append(line, start, line.Length - start);
 
                             // field continues on the next line:
-                            string nextLine = reader();
+                            var nextLine = reader();
                             if (nextLine == null)
                             {
                                 eof = true;
@@ -466,7 +466,7 @@ namespace Pchp.Library
                     {
                         Debug.Assert(start == i && line.Length > 0);
 
-                        int end = GetCsvDisclosedTextEnd(line, delimiter, ref i, escape_char);
+                        var end = GetCsvDisclosedTextEnd(line, delimiter, ref i, escape_char);
 
                         field_builder.Append(line, start, end - start);
                     }
@@ -479,8 +479,8 @@ namespace Pchp.Library
                 {
                     // disclosed text:
 
-                    int start = i;
-                    int end = GetCsvDisclosedTextEnd(line, delimiter, ref i, escape_char);
+                    var start = i;
+                    var end = GetCsvDisclosedTextEnd(line, delimiter, ref i, escape_char);
 
                     //result.Add( Core.Convert.Quote(line.Substring(start, end - start), context));
                     //result.Add(StringUtils.EscapeStringCustom(line.Substring(start, end - start), charsToEscape, escape));
@@ -491,7 +491,7 @@ namespace Pchp.Library
             return result;
         }
 
-        static int GetCsvDisclosedTextEnd(string line, char delimiter, ref int i, char escape_char)
+        private static int GetCsvDisclosedTextEnd(string line, char delimiter, ref int i, char escape_char)
         {
             // disclosed text follows enclosed one:
             while (i < line.Length && line[i] != delimiter)
@@ -503,7 +503,7 @@ namespace Pchp.Library
             if (i == line.Length)
             {
                 // do not add eoln to the field:
-                int dec = 0;
+                var dec = 0;
                 if (line[i - 1] == '\n')
                 {
                     dec++;
@@ -539,11 +539,11 @@ namespace Pchp.Library
             var handle = PhpStream.GetValid(stream, FileAccess.Write);
             if (handle == null || !handle.CanWrite) return -1;
 
-            char[] special_chars = { separator, ' ', '\\', '\t', '\r', '\n' };
-            string str_enclosure = enclosure == '"' ? "\"" : enclosure.ToString();
-            string str_delimiter = separator == ',' ? "," : separator.ToString();
+            char[] special_chars = [separator, ' ', '\\', '\t', '\r', '\n'];
+            var    str_enclosure = enclosure == '"' ? "\"" : enclosure.ToString();
+            var    str_delimiter = separator == ',' ? "," : separator.ToString();
 
-            int initial_position = handle.WritePosition;
+            var initial_position = handle.WritePosition;
             var enumerator = fields.GetFastEnumerator();
             while (enumerator.MoveNext())
             {
@@ -552,8 +552,8 @@ namespace Pchp.Library
                 if (handle.WritePosition > initial_position)
                     handle.WriteString(str_delimiter);
 
-                int special_char_index = str_field.IndexOfAny(special_chars);
-                int enclosure_index = str_field.IndexOf(enclosure);
+                var special_char_index = str_field.IndexOfAny(special_chars);
+                var enclosure_index = str_field.IndexOf(enclosure);
 
                 if (special_char_index >= 0 || enclosure_index >= 0)
                 {
@@ -562,7 +562,7 @@ namespace Pchp.Library
                     if (enclosure_index >= 0)
                     {
                         // escapes enclosure characters:
-                        int start = 0;
+                        var start = 0;
                         for (; ; )
                         {
                             // writes string starting after the last enclosure and ending by the next one:
@@ -576,7 +576,7 @@ namespace Pchp.Library
                             if (enclosure_index < 0)
                             {
                                 // remaining substring: 
-                                handle.WriteString(str_field.Substring(start));
+                                handle.WriteString(str_field[start..]);
                                 break;
                             }
                         }
@@ -682,7 +682,7 @@ namespace Pchp.Library
         /// <param name="data">The data to be written.</param>
         /// <param name="length">The number of characters to write or <c>-1</c> to use the whole <paramref name="data"/>.</param>
         /// <returns>Returns the number of bytes written, or FALSE on error. </returns>
-        static int WriteInternal(Context ctx, PhpResource handle, PhpString data, int length)
+        private static int WriteInternal(Context ctx, PhpResource handle, PhpString data, int length)
         {
             var stream = PhpStream.GetValid(handle);
             if (stream == null)
@@ -735,14 +735,14 @@ namespace Pchp.Library
                 return -1;
             }
 
-            int rv = 0;
+            var rv = 0;
 
             if (stream.IsText)
             {
                 // Use the text output buffers.
                 while (!stream.Eof)
                 {
-                    string str = stream.ReadMaximumString();
+                    var str = stream.ReadMaximumString();
                     ctx.Output.Write(str);
                     rv += str.Length;
                 }
@@ -788,10 +788,10 @@ namespace Pchp.Library
         [return: CastToFalse]
         public static int readfile(Context ctx, string path, FileOpenOptions flags = FileOpenOptions.Empty, PhpResource context = null)
         {
-            StreamContext sc = StreamContext.GetValid(context, true);
+            var sc = StreamContext.GetValid(context, true);
             if (sc == null) return -1;
 
-            using (PhpStream res = PhpStream.Open(ctx, path, "rb", ProcessOptions(ctx, flags), sc))
+            using (var res = PhpStream.Open(ctx, path, "rb", ProcessOptions(ctx, flags), sc))
             {
                 if (res == null) return -1;
 
@@ -903,7 +903,7 @@ namespace Pchp.Library
             return ReadLineStripTagsInternal(handle, length, allowableTags);
         }
 
-        static string ReadLineStripTagsInternal(PhpResource handle, int length, string allowableTags)
+        private static string ReadLineStripTagsInternal(PhpResource handle, int length, string allowableTags)
         {
             var stream = PhpStream.GetValid(handle);
             if (stream == null)
@@ -914,7 +914,7 @@ namespace Pchp.Library
             var line = stream.ReadLine(length, null);
             if (line != null)
             {
-                int state = stream.StripTagsState;
+                var state = stream.StripTagsState;
                 line = Strings.StripTags(line, new Strings.TagsHelper(allowableTags), ref state);
                 stream.StripTagsState = state;
             }
@@ -948,7 +948,7 @@ namespace Pchp.Library
             {
                 if (stream == null) return null;
 
-                PhpArray rv = new PhpArray();
+                var rv = new PhpArray();
 
                 while (!stream.Eof)
                 {
@@ -956,9 +956,9 @@ namespace Pchp.Library
                     var line = stream.ReadData(-1, true).AsText(ctx.StringEncoding);
                     if ((flags & FileOptions.TrimLineEndings) > 0)
                     {
-                        int len = line.Length;
+                        var len = line.Length;
                         if ((len > 0) && (line[len - 1] == '\n'))
-                            line = line.Substring(0, len - 1);
+                            line = line[..(len - 1)];
                     }
                     if ((flags & FileOptions.SkipEmptyLines) > 0)
                     {
@@ -987,7 +987,7 @@ namespace Pchp.Library
                 return default(PhpString);
             }
 
-            using (PhpStream stream = PhpStream.Open(ctx, path, "rb", ProcessOptions(ctx, flags), sc))
+            using (var stream = PhpStream.Open(ctx, path, "rb", ProcessOptions(ctx, flags), sc))
             {
                 if (stream == null)
                 {
@@ -1011,11 +1011,11 @@ namespace Pchp.Library
             Context ctx,
             string path, PhpValue data, WriteContentsOptions flags = WriteContentsOptions.Empty, PhpResource context = null)
         {
-            StreamContext sc = StreamContext.GetValid(context, true);
+            var sc = StreamContext.GetValid(context, true);
             if (sc == null) return -1;
 
-            string mode = (flags & WriteContentsOptions.AppendContents) != 0 ? "ab" : "wb";
-            using (PhpStream to = PhpStream.Open(ctx, path, mode, ProcessOptions(ctx, (FileOpenOptions)flags), sc))
+            var mode = (flags & WriteContentsOptions.AppendContents) != 0 ? "ab" : "wb";
+            using (var to = PhpStream.Open(ctx, path, mode, ProcessOptions(ctx, (FileOpenOptions)flags), sc))
             {
                 if (to == null) return -1;
 
@@ -1023,12 +1023,12 @@ namespace Pchp.Library
                 var array = data.ArrayOrNull();
                 if (array != null)
                 {
-                    int total = 0;
+                    var total = 0;
 
                     var enumerator = array.GetFastEnumerator();
                     while (enumerator.MoveNext())
                     {
-                        int written = to.WriteBytes(enumerator.CurrentValue.ToBytes(ctx));
+                        var written = to.WriteBytes(enumerator.CurrentValue.ToBytes(ctx));
                         if (written == -1) return total;
                         total += written;
                     }
@@ -1040,7 +1040,7 @@ namespace Pchp.Library
                 var resource = data.AsResource();
                 if (resource != null)
                 {
-                    PhpStream from = PhpStream.GetValid(resource);
+                    var from = PhpStream.GetValid(resource);
                     if (from == null) return -1;
 
                     return PhpStreams.stream_copy_to_stream(from, to);
@@ -1065,7 +1065,7 @@ namespace Pchp.Library
         /// Note that seeking past EOF is not considered an error.</returns>
         public static int fseek(PhpResource handle, int offset, int whence = SEEK_SET)
         {
-            PhpStream stream = PhpStream.GetValid(handle);
+            var stream = PhpStream.GetValid(handle);
             if (stream == null) return -1;
             return stream.Seek(offset, (SeekOrigin)whence) ? 0 : -1;
         }
@@ -1101,7 +1101,7 @@ namespace Pchp.Library
         /// <returns></returns>
         public static bool ftruncate(PhpResource handle, int size)
         {
-            PhpStream stream = PhpStream.GetValid(handle);
+            var stream = PhpStream.GetValid(handle);
             if (stream == null) return false;
 
             if (stream.RawStream != null && stream.RawStream.CanWrite && stream.RawStream.CanSeek)
@@ -1164,7 +1164,7 @@ namespace Pchp.Library
                     {
                         if (to == null) return false;
 
-                        int copied = PhpStreams.stream_copy_to_stream(from, to);
+                        var copied = PhpStreams.stream_copy_to_stream(from, to);
                         return copied >= 0;
                     }
                 }
@@ -1232,7 +1232,7 @@ namespace Pchp.Library
         /// </summary>
         public static bool flock(PhpResource handle, int operation)
         {
-            int dummy = 0;
+            var dummy = 0;
             return flock(handle, operation, ref dummy);
         }
 

@@ -61,15 +61,15 @@ namespace Pchp.Library
                 return false;
             }
 
-            int separator_pos = setting.IndexOf('=');
+            var separator_pos = setting.IndexOf('=');
             if (separator_pos == -1)
             {
                 PhpException.Throw(PhpError.Warning, Resources.LibResources.arg_invalid_value, nameof(setting), setting);
                 return false;
             }
 
-            var name = setting.Substring(0, separator_pos);
-            var value = setting.Substring(separator_pos + 1);
+            var name  = setting[..separator_pos];
+            var value = setting[(separator_pos + 1)..];
 
             try
             {
@@ -268,15 +268,15 @@ namespace Pchp.Library
             // process single char options
             if (options != null)
             {
-                for (int i = 0; i < options.Length; i++)
+                for (var i = 0; i < options.Length; i++)
                 {
-                    char opt = options[i];
+                    var opt = options[i];
                     if (!char.IsLetterOrDigit(opt))
                         break;
 
                     var option = opt.ToString();
 
-                    int ncolons = 0;
+                    var ncolons = 0;
                     while (i + 1 < options.Length && options[i + 1] == ':') { ncolons++; i++; }
 
                     var value = ParseOption(option, false, ncolons == 1, ncolons > 1, args);
@@ -297,13 +297,13 @@ namespace Pchp.Library
                     if (enumerator.CurrentValue.TryToIntStringKey(out var key))
                     {
                         var option = key.ToString();
-                        int ncolons = 0;
+                        var ncolons = 0;
 
                         if (option.LastChar() == ':')
                         {
                             ncolons = option.EndsWith("::", StringComparison.Ordinal) ? 2 : 1;
-                            option = option.Substring(0, option.Length - ncolons);// remove colons
-                            key = Core.Convert.StringToArrayKey(option);
+                            option  = option[..^ncolons];// remove colons
+                            key     = Core.Convert.StringToArrayKey(option);
                         }
 
                         var value = ParseOption(option, true, ncolons == 1, ncolons == 2, args);
@@ -318,13 +318,13 @@ namespace Pchp.Library
             return result;
         }
 
-        static string? ParseOption(string option, bool longOpt, bool valueRequired, bool valueOptional, string[] args)
+        private static string? ParseOption(string option, bool longOpt, bool valueRequired, bool valueOptional, string[] args)
         {
-            string prefix = (longOpt ? "--" : "-") + option;
-            bool noValue = (!valueOptional && !valueRequired);
+            var prefix = (longOpt ? "--" : "-") + option;
+            var noValue = (!valueOptional && !valueRequired);
 
             // find matching arg
-            for (int a = 1; a < args.Length; ++a)
+            for (var a = 1; a < args.Length; ++a)
             {
                 var arg = args[a];
                 if (arg.StartsWith(prefix, StringComparison.InvariantCulture))
@@ -338,13 +338,13 @@ namespace Pchp.Library
 
                     // value is optional or required
                     // try value after the prefix
-                    string value = arg.Substring(prefix.Length);
+                    var value = arg[prefix.Length..];
 
                     if (value.Length > 0)
                     {
-                        bool eq = (value[0] == '=');    // '=' follows
+                        var eq = (value[0] == '=');    // '=' follows
                         if (longOpt && !eq) continue;    // long options can have value only after =
-                        if (eq) value = value.Substring(1); // remove the '=' char
+                        if (eq) value = value[1..]; // remove the '=' char
                         return value;   // value resolved (optional or required)
                     }
 
@@ -394,13 +394,13 @@ namespace Pchp.Library
             RedirectToScriptOutput
         }
 
-        const char Quote = '"';
-        const char Backslash = '\\';
+        private const char Quote     = '"';
+        private const char Backslash = '\\';
 
         /// <summary>Checks the string does not contains a whitespaces or a double quote.</summary>
-        static bool NoWhitespacesNorQuotes(string str)
+        private static bool NoWhitespacesNorQuotes(string str)
         {
-            foreach (char c in str)
+            foreach (var c in str)
             {
                 if (char.IsWhiteSpace(c) || c == Quote)
                 {
@@ -411,7 +411,7 @@ namespace Pchp.Library
         }
 
         /// <summary>Safely appends an argument. Encloses in quotes if necessary.</summary>
-        static void AppendArgument(StringBuilder stringBuilder, string argument)
+        private static void AppendArgument(StringBuilder stringBuilder, string argument)
         {
             if (stringBuilder.Length != 0)
             {
@@ -426,7 +426,7 @@ namespace Pchp.Library
 
             stringBuilder.Append(Quote);
 
-            int index = 0;
+            var index = 0;
             while (index < argument.Length)
             {
                 var c = argument[index++];
@@ -434,7 +434,7 @@ namespace Pchp.Library
                 {
                     case Backslash:
                         {
-                            int slashes = 1;
+                            var slashes = 1;
                             while (index < argument.Length && argument[index] == '\\')
                             {
                                 index++;
@@ -603,7 +603,7 @@ namespace Pchp.Library
             // GENERICS:
             if (CurrentPlatform.IsWindows)
             {
-                for (int i = 0; i < sb.Length; i++)
+                for (var i = 0; i < sb.Length; i++)
                 {
                     switch (sb[i])
                     {
@@ -670,7 +670,7 @@ namespace Pchp.Library
 
             //if (!global.SafeMode.Enabled) return true;
 
-            int first_space = command.IndexOf(' ');
+            var first_space = command.IndexOf(' ');
             if (first_space < 0) first_space = command.Length;
 
             if (command.IndexOf("..", 0, first_space) >= 0)

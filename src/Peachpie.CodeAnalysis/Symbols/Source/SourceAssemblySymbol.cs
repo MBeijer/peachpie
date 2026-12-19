@@ -17,16 +17,16 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal sealed class SourceAssemblySymbol : NonMissingAssemblySymbol, ISourceAssemblySymbol, ISourceAssemblySymbolInternal
     {
-        readonly string _simpleName;
-        readonly PhpCompilation _compilation;
+        private readonly string         _simpleName;
+        private readonly PhpCompilation _compilation;
 
         /// <summary>
         /// A list of modules the assembly consists of. 
         /// The first (index=0) module is a SourceModuleSymbol, which is a primary module, the rest are net-modules.
         /// </summary>
-        readonly ImmutableArray<ModuleSymbol> _modules;
+        private readonly ImmutableArray<ModuleSymbol> _modules;
 
-        AssemblyIdentity _lazyIdentity;
+        private AssemblyIdentity _lazyIdentity;
 
         // Computing the identity requires computing the public key. Computing the public key 
         // can require binding attributes that contain version or strong name information. 
@@ -249,18 +249,18 @@ namespace Pchp.CodeAnalysis.Symbols
                 //}
             }
 
-            bool hasCounterSignature = !string.IsNullOrEmpty(this.SignatureKey);
+            var hasCounterSignature = !string.IsNullOrEmpty(this.SignatureKey);
             return StrongNameKeys.Create(DeclaringCompilation.Options.StrongNameProvider, keyFile, keyContainer, hasCounterSignature, Errors.MessageProvider.Instance);
         }
 
-        Version AssemblyVersionAttributeSetting
+        private Version AssemblyVersionAttributeSetting
         {
             get
             {
                 var str = FileVersion;
                 if (!string.IsNullOrEmpty(str))
                 {
-                    var sep = str.IndexOfAny(new char[] { '-', ' ' });
+                    var sep = str.IndexOfAny(['-', ' ']);
                     if (sep >= 0)
                     {
                         str = str.Remove(sep);
@@ -298,7 +298,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal string Trademark => null;
 
-        string AssemblyCultureAttributeSetting => null;
+        private string AssemblyCultureAttributeSetting => null;
 
         public AssemblyHashAlgorithm HashAlgorithm => AssemblyHashAlgorithm.Sha1;
 
@@ -318,7 +318,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #endregion
 
-        AssemblyIdentity ComputeIdentity()
+        private AssemblyIdentity ComputeIdentity()
         {
             return new AssemblyIdentity(
                 _simpleName,

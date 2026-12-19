@@ -19,7 +19,7 @@ namespace Pchp.Core
         /// Constant name.
         /// </summary>
         [DebuggerDisplay("{Name,nq}")]
-        struct ConstName : IEquatable<ConstName>
+        private struct ConstName : IEquatable<ConstName>
         {
             public class ConstNameComparer : IEqualityComparer<ConstName>
             {
@@ -55,7 +55,7 @@ namespace Pchp.Core
         /// Information about app constants.
         /// </summary>
         [DebuggerDisplay("Value={Data}, Extension={ExtensionName}")]
-        struct ConstData
+        private struct ConstData
         {
             /// <summary>
             /// The constant value or value getter Func&lt;PhpValue&gt;.
@@ -129,45 +129,45 @@ namespace Pchp.Core
             /// <summary>
             /// Maps of constant name to its ID.
             /// </summary>
-            readonly static Dictionary<ConstName, int> s_map = new Dictionary<ConstName, int>(1024, new ConstName.ConstNameComparer());
+            private readonly static Dictionary<ConstName, int> s_map = new Dictionary<ConstName, int>(1024, new ConstName.ConstNameComparer());
 
             /// <summary>
             /// Lock mechanism for accessing statics.
             /// </summary>
-            readonly static ReaderWriterLockSlim s_rwLock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
+            private readonly static ReaderWriterLockSlim s_rwLock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
 
             /// <summary>
             /// Maps constant ID to its actual value, accross all contexts (application wide).
             /// </summary>
-            static ConstData[] s_valuesApp = new ConstData[1500];   // there is at least ~1357 builtin constants
+            private static ConstData[] s_valuesApp = new ConstData[1500];   // there is at least ~1357 builtin constants
 
             /// <summary>
             /// Actual count of defined constant names.
             /// </summary>
-            static int s_countApp, s_countCtx;
+            private static int s_countApp, s_countCtx;
 
             /// <summary>
             /// Maps constant ID to its actual value in current context.
             /// </summary>
-            PhpValue?[]/*!*/_valuesCtx;
+            private PhpValue?[]/*!*/_valuesCtx;
 
             /// <summary>
             /// Runtime context.
             /// </summary>
-            readonly Context _ctx;
+            private readonly Context _ctx;
 
             /// <summary>
             /// Initializes <see cref="ConstsMap"/>.
             /// </summary>
             public static ConstsMap Create(Context ctx) => new ConstsMap(ctx);
 
-            ConstsMap(Context ctx)
+            private ConstsMap(Context ctx)
             {
                 _ctx = ctx;
                 _valuesCtx = Array.Empty<PhpValue?>();
             }
 
-            static void EnsureArray<T>(ref T[] arr, int size)
+            private static void EnsureArray<T>(ref T[] arr, int size)
             {
                 if (arr.Length < size)
                 {
@@ -175,7 +175,7 @@ namespace Pchp.Core
                 }
             }
 
-            static void RedeclarationError(string name)
+            private static void RedeclarationError(string name)
             {
                 throw new InvalidOperationException(string.Format(Resources.ErrResources.constant_redeclared, name));
             }
@@ -185,7 +185,7 @@ namespace Pchp.Core
             /// Gets positive ID for runtime constant, negative ID for application constant.
             /// IDs are indexed from <c>1</c>. Zero is invalid ID.
             /// </summary>
-            static int RegisterConstantId(string name, bool ignoreCase = false, bool appConstant = false)
+            private static int RegisterConstantId(string name, bool ignoreCase = false, bool appConstant = false)
             {
                 var cname = new ConstName(name, ignoreCase);
                 int idx;
@@ -272,7 +272,7 @@ namespace Pchp.Core
             /// <param name="slot">Constant slot to be set.</param>
             /// <param name="value">Value to be set.</param>
             /// <returns>True if slot was set, otherwise false.</returns>
-            static bool SetValue(ref PhpValue? slot, PhpValue value)
+            private static bool SetValue(ref PhpValue? slot, PhpValue value)
             {
                 if (slot.HasValue)
                 {
@@ -290,7 +290,7 @@ namespace Pchp.Core
             /// </summary>
             public bool TryGetConstant(string name, out PhpValue value)
             {
-                int idx = 0;
+                var idx = 0;
                 return TryGetConstant(name, ref idx, out value);
             }
 
@@ -324,7 +324,7 @@ namespace Pchp.Core
             /// Gets constant value by constant index.
             /// Negative numbers denotates app constants, positive numbers conrrespond to constants defined within <see cref="Context"/> (user constants).
             /// </summary>
-            bool TryGetConstant(int idx, out PhpValue value)
+            private bool TryGetConstant(int idx, out PhpValue value)
             {
                 if (idx > 0)
                 {
@@ -395,17 +395,17 @@ namespace Pchp.Core
                 /// </summary>
                 public string Extension { get; set; }
 
-                static ConstData[] AppConstants => s_valuesApp;
+                private static ConstData[] AppConstants => s_valuesApp;
 
-                static int AppConstantsCount => s_countApp;
+                private static int AppConstantsCount => s_countApp;
 
-                PhpValue?[] CtxConstants { get; }
+                private PhpValue?[] CtxConstants { get; }
 
-                int CtxConstantsCount { get; }
+                private int CtxConstantsCount { get; }
 
-                readonly Dictionary<int, string> _names;
+                private readonly Dictionary<int, string> _names;
 
-                readonly Context _ctx;
+                private readonly Context _ctx;
 
                 /// <summary>
                 /// =0 : uninitialized<br/>

@@ -62,5 +62,6 @@ Enable Renovate on `dev`. It reads both Dockerfile stages and tracks image
 digests alongside NuGet updates.
 
 See [installing from the private feed](../README.md#install-this-fork) to use the packages.
-The graphics library currently pulls in ImageSharp with NuGet audit warnings.
-Review them before enabling graphics in a deployment.
+The graphics library uses [Magick.NET Q8](https://github.com/dlemstra/Magick.NET) for GD and EXIF.
+Its NuGet package includes the native libraries for supported platforms. No license key is required.
+GD uses [IBM Plex Mono](https://github.com/google/fonts/tree/main/ofl/ibmplexmono) for built-in text. The fonts and their SIL Open Font License ship in the package.

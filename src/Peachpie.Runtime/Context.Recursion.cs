@@ -8,10 +8,10 @@ namespace Pchp.Core
 {
     partial class Context
     {
-        struct RecursionCheckKey : IEquatable<RecursionCheckKey>
+        private struct RecursionCheckKey : IEquatable<RecursionCheckKey>
         {
-            readonly object _key;
-            readonly int _subkey;
+            private readonly object _key;
+            private readonly int    _subkey;
 
             public RecursionCheckKey(object key, int subkey)
             {
@@ -27,7 +27,7 @@ namespace Pchp.Core
 
         public struct RecursionCheckToken : IDisposable
         {
-            Stack<RecursionCheckKey> Pending { get; }
+            private Stack<RecursionCheckKey> Pending { get; }
 
             public RecursionCheckToken(Context ctx, object key, int subkey = 0)
                 : this(ctx, new RecursionCheckKey(key, subkey))
@@ -60,6 +60,6 @@ namespace Pchp.Core
         /// Set of scopes we are entered into.
         /// Recursion prevention.
         /// </summary>
-        Stack<RecursionCheckKey> _lazyRecursionPrevention;
+        private Stack<RecursionCheckKey> _lazyRecursionPrevention;
     }
 }

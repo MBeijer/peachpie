@@ -30,7 +30,7 @@ namespace Peachpie.Library.MsSql
     [PhpExtension("mssql", Registrator = typeof(Registrator))]
     public static class MsSql
     {
-        sealed class Registrator
+        private sealed class Registrator
         {
             public Registrator()
             {
@@ -126,19 +126,19 @@ namespace Peachpie.Library.MsSql
 
         #region SqlConnectionManager
 
-        static SqlConnectionManager GetManager(Context ctx) => SqlConnectionManager.GetInstance(ctx);
+        private static SqlConnectionManager GetManager(Context ctx) => SqlConnectionManager.GetInstance(ctx);
 
         /// <summary>
         /// Gets last active connection.
         /// </summary>
-        static PhpSqlDbConnection LastConnection(Context ctx) => GetManager(ctx).GetLastConnection();
+        private static PhpSqlDbConnection LastConnection(Context ctx) => GetManager(ctx).GetLastConnection();
 
-        static void UpdateConnectErrorInfo(Context ctx, PhpSqlDbConnection connection)
+        private static void UpdateConnectErrorInfo(Context ctx, PhpSqlDbConnection connection)
         {
             GetManager(ctx).FailConnectErrorMessage = connection.GetLastErrorMessage();
         }
 
-        static PhpSqlDbConnection ValidConnection(Context ctx, PhpResource link)
+        private static PhpSqlDbConnection ValidConnection(Context ctx, PhpResource link)
         {
             var resource = link ?? LastConnection(ctx);
             if (resource is PhpSqlDbConnection)
@@ -214,7 +214,7 @@ namespace Peachpie.Library.MsSql
             return Connect(ctx, server, user, password, newLink, true);
         }
 
-        static PhpResource Connect(Context ctx, string server, string user, string password, bool newLink, bool persistent)
+        private static PhpResource Connect(Context ctx, string server, string user, string password, bool newLink, bool persistent)
         {
             if (persistent)
             {
@@ -382,7 +382,7 @@ namespace Peachpie.Library.MsSql
 		/// <returns>Number of columns in the specified result or 0 if the result resource is invalid.</returns>
         public static int mssql_num_fields(PhpResource resultHandle)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return 0;
 
             return result.FieldCount;
@@ -395,7 +395,7 @@ namespace Peachpie.Library.MsSql
         /// <returns>Number of rows in the specified result or 0 if the result resource is invalid.</returns>
         public static int mssql_num_rows(PhpResource resultHandle)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return 0;
 
             return result.RowCount;
@@ -481,7 +481,7 @@ namespace Peachpie.Library.MsSql
 		/// <returns>Whether the next result set is available.</returns>
         public static bool mssql_next_result(PhpResource resultHandle)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return false;
 
             return result.NextResultSet();
@@ -494,7 +494,7 @@ namespace Peachpie.Library.MsSql
 		/// <returns>Name of the column or a <B>null</B> reference on failure (invalid resource or column index).</returns>
 		public static string mssql_field_name(PhpResource resultHandle)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return null;
 
             return result.GetFieldName();
@@ -508,7 +508,7 @@ namespace Peachpie.Library.MsSql
         /// <returns>Name of the column or a <B>null</B> reference on failure (invalid resource or column index).</returns>
         public static string mssql_field_name(PhpResource resultHandle, int fieldIndex)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return null;
 
             return result.GetFieldName(fieldIndex);
@@ -524,7 +524,7 @@ namespace Peachpie.Library.MsSql
         /// </remarks>   
         public static string mssql_field_type(PhpResource resultHandle)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return null;
 
             return result.GetPhpFieldType();
@@ -541,7 +541,7 @@ namespace Peachpie.Library.MsSql
         /// </remarks>   
         public static string mssql_field_type(PhpResource resultHandle, int fieldIndex)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return null;
 
             return result.GetPhpFieldType(fieldIndex);
@@ -554,7 +554,7 @@ namespace Peachpie.Library.MsSql
         /// <returns>Length of the column or a -1 on failure (invalid resource or column index).</returns>
         public static int mssql_field_length(PhpResource resultHandle)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return -1;
 
             return result.GetFieldLength();
@@ -568,7 +568,7 @@ namespace Peachpie.Library.MsSql
         /// <returns>Length of the column or a -1 on failure (invalid resource or column index).</returns>
         public static int mssql_field_length(PhpResource resultHandle, int fieldIndex)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return -1;
 
             return result.GetFieldLength(fieldIndex);
@@ -582,7 +582,7 @@ namespace Peachpie.Library.MsSql
 		/// <returns><B>true</B> on success, <B>false</B> on failure (invalid resource or column offset).</returns>
         public static bool mssql_field_seek(PhpResource resultHandle, int fieldOffset)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return false;
 
             return result.SeekField(fieldOffset);
@@ -596,7 +596,7 @@ namespace Peachpie.Library.MsSql
         /// <returns><B>true</B> on success, <B>false</B> on failure (invalid resource or row index).</returns>
         public static bool mssql_data_seek(PhpResource resultHandle, int rowIndex)
         {
-            PhpSqlDbResult result = PhpSqlDbResult.ValidResult(resultHandle);
+            var result = PhpSqlDbResult.ValidResult(resultHandle);
             if (result == null) return false;
 
             return result.SeekRow(rowIndex);
@@ -625,7 +625,7 @@ namespace Peachpie.Library.MsSql
             //if (info == null) return null;
             //string s;
             
-            string php_type = result.GetPhpFieldType(fieldIndex);
+            var php_type = result.GetPhpFieldType(fieldIndex);
 
             var arr = new PhpArray(5)
             {
@@ -659,7 +659,7 @@ namespace Peachpie.Library.MsSql
         [return: CastToFalse]
         public static PhpResource mssql_init(Context ctx, string procedureName, PhpResource linkIdentifier)
         {
-            PhpSqlDbConnection connection = ValidConnection(ctx, linkIdentifier);
+            var connection = ValidConnection(ctx, linkIdentifier);
             if (connection == null) return null;
 
             if (procedureName == null)
@@ -678,7 +678,7 @@ namespace Peachpie.Library.MsSql
         /// <returns><B>true</B> on success, <B>false</B> on failure (invalid resource).</returns>
         public static bool mssql_free_statement(PhpResource statement)
         {
-            PhpSqlDbProcedure procedure = PhpSqlDbProcedure.ValidProcedure(statement);
+            var procedure = PhpSqlDbProcedure.ValidProcedure(statement);
             if (procedure == null) return false;
 
             procedure.Dispose();
@@ -699,7 +699,7 @@ namespace Peachpie.Library.MsSql
 		public static bool mssql_bind(PhpResource statement, string parameterName, PhpAlias variable, VariableType type,
             bool isOutput = false, bool isNullable = false, int maxLength = -1)
         {
-            PhpSqlDbProcedure procedure = PhpSqlDbProcedure.ValidProcedure(statement);
+            var procedure = PhpSqlDbProcedure.ValidProcedure(statement);
             if (procedure == null) return false;
 
             if (parameterName == null)
@@ -715,7 +715,7 @@ namespace Peachpie.Library.MsSql
                 return false;
             }
 
-            SqlParameter parameter = new SqlParameter();
+            var parameter = new SqlParameter();
             parameter.ParameterName = parameterName;
 
             // it is necessary to set size for in-out params as the results are truncated to this size;
@@ -753,11 +753,11 @@ namespace Peachpie.Library.MsSql
 		/// </returns>
 		public static object mssql_execute(PhpResource statement, bool skipResults = false)
         {
-            PhpSqlDbProcedure procedure = PhpSqlDbProcedure.ValidProcedure(statement);
+            var procedure = PhpSqlDbProcedure.ValidProcedure(statement);
             if (procedure == null) return false;
 
             bool success;
-            PhpSqlDbResult result = procedure.Execute(skipResults, out success);
+            var result = procedure.Execute(skipResults, out success);
 
             if (!success) return false;
             if (skipResults) return true;

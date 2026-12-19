@@ -35,7 +35,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Types of variables in this state.
         /// </summary>
-        TypeRefMask[]/*!*/_varsType;
+        private TypeRefMask[]/*!*/_varsType;
 
         /// <summary>
         /// Mask of initialized variables in this state.
@@ -45,7 +45,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <c>0</c> determines the variable was not set in any code path.
         /// <c>1</c> determines the variable may be set.
         /// </remarks>
-        ulong _initializedMask;
+        private ulong _initializedMask;
 
         /// <summary>
         /// Version of the analysis this state was created for.
@@ -255,7 +255,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return (handle < _varsType.Length) ? _varsType[handle] : GetUnknownLocalType(handle);
         }
 
-        TypeRefMask GetUnknownLocalType(VariableHandle handle)
+        private TypeRefMask GetUnknownLocalType(VariableHandle handle)
         {
             return IsLocalSet(handle)
                 ? TypeRefMask.AnyType.WithRefFlag   // <= SetAllUnknown() called
@@ -297,7 +297,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             //    SetLocalType(v, tmask);
             //}
 
-            for (int i = 0; i < FlowContext.VarsType.Length; i++)
+            for (var i = 0; i < FlowContext.VarsType.Length; i++)
             {
                 SetLocalType(i, tmask);
             }
@@ -344,7 +344,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
         #region Constraints (Notes about variables)
 
-        enum NoteKind
+        private enum NoteKind
         {
             /// <summary>
             /// Noting that variable is less than Long.Max.
@@ -357,7 +357,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             GreaterThanLongMin,
         }
 
-        struct NoteData : IEquatable<NoteData>
+        private struct NoteData : IEquatable<NoteData>
         {
             public VariableHandle Variable;
             public NoteKind Kind;
@@ -372,17 +372,18 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
             public bool Equals(NoteData other) => this.Variable == other.Variable && this.Kind == other.Kind;
         }
-        HashSet<NoteData> _notes;
 
-        bool HasConstrain(VariableHandle variable, NoteKind kind) => _notes != null && _notes.Contains(new NoteData(variable, kind));
+        private HashSet<NoteData> _notes;
 
-        void SetConstrain(VariableHandle variable, NoteKind kind, bool set)
+        private bool HasConstrain(VariableHandle variable, NoteKind kind) => _notes != null && _notes.Contains(new NoteData(variable, kind));
+
+        private void SetConstrain(VariableHandle variable, NoteKind kind, bool set)
         {
             if (set) AddConstrain(variable, kind);
             else RemoveConstrain(variable, kind);
         }
 
-        void AddConstrain(VariableHandle variable, NoteKind kind)
+        private void AddConstrain(VariableHandle variable, NoteKind kind)
         {
             if (variable.IsValid)
             {
@@ -396,7 +397,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             }
         }
 
-        void RemoveConstrain(VariableHandle variable, NoteKind kind)
+        private void RemoveConstrain(VariableHandle variable, NoteKind kind)
         {
             if (variable.IsValid)
             {
@@ -468,7 +469,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// Merges given types coming from two flows.
         /// Uninitialized value (<c>0L</c>) is treated as <c>NULL</c>.
         /// </summary>
-        TypeRefMask MergeType(TypeRefMask t1, TypeRefMask t2)
+        private TypeRefMask MergeType(TypeRefMask t1, TypeRefMask t2)
         {
             var result = t1 | t2;
 

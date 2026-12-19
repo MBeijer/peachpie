@@ -33,13 +33,15 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// Associated type context.
         /// </summary>
         public TypeRefContext TypeRefContext => _typeCtx;
-        readonly TypeRefContext/*!*/_typeCtx;
+
+        private readonly TypeRefContext/*!*/_typeCtx;
 
         /// <summary>
         /// Reference to corresponding routine symbol. Can be a <c>null</c> reference.
         /// </summary>
         internal SourceRoutineSymbol Routine => _routine;
-        readonly SourceRoutineSymbol _routine;
+
+        private readonly SourceRoutineSymbol _routine;
 
         /// <summary>
         /// Gets reference to containing file symbol.
@@ -66,18 +68,19 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Map of variables name and their index.
         /// </summary>
-        readonly ConcurrentDictionary<VariableName, int>/*!*/_varsIndex;
+        private readonly ConcurrentDictionary<VariableName, int>/*!*/_varsIndex;
 
         /// <summary>
         /// Bit mask of variables where bit with value <c>1</c> signalizes that variables with index corresponding to the bit number has been used.
         /// </summary>
-        ulong _usedMask;
+        private ulong _usedMask;
 
         /// <summary>
         /// Merged local variables type.
         /// </summary>
-        internal TypeRefMask[] VarsType => _varsType;
-        TypeRefMask[]/*!*/_varsType = Array.Empty<TypeRefMask>();
+        internal TypeRefMask[]      VarsType => _varsType;
+
+        private TypeRefMask[]/*!*/ _varsType = Array.Empty<TypeRefMask>();
 
         /// <summary>
         /// Merged return expressions type.
@@ -88,7 +91,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// Version of the analysis, incremented whenever a set of semantic tree transformations happen.
         /// </summary>
         internal int Version => _version;
-        int _version;
+
+        private int _version;
 
         #endregion
 

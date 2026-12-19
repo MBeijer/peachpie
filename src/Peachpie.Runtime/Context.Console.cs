@@ -13,9 +13,9 @@ namespace Pchp.Core
         /// <summary>
         /// Implementation of a console application runtime context.
         /// </summary>
-		sealed class ConsoleContext : Context
+        private sealed class ConsoleContext : Context
         {
-            sealed class OSEncodingProvider : EncodingProvider
+            private sealed class OSEncodingProvider : EncodingProvider
             {
                 public Encoding ProvidedEncoding { get; }
 
@@ -90,7 +90,7 @@ namespace Pchp.Core
                 AutoloadFiles();
             }
 
-            static void InitConstants()
+            private static void InitConstants()
             {
                 // TODO: register following constants here
                 //ConstsMap.DefineAppConstant("STDIN", new Func<PhpValue>(() => InputOutputStreamWrapper.In), false, PhpExtensionAttribute.KnownExtensionNames.Core);

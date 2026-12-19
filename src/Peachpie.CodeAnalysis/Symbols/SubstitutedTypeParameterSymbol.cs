@@ -82,7 +82,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 if (_container.Kind == SymbolKind.Method)
                 {
-                    MethodSymbol reducedFrom = (MethodSymbol)((MethodSymbol)_container).ReducedFrom;
+                    var reducedFrom = (MethodSymbol)((MethodSymbol)_container).ReducedFrom;
 
                     if ((object)reducedFrom != null)
                     {

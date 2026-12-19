@@ -71,14 +71,14 @@ namespace Peachpie.Library.MySql
 
             if (convertTypes)
             {
-                for (int i = 0; i < oa.Length; i++)
+                for (var i = 0; i < oa.Length; i++)
                 {
                     oa[i] = ConvertDbValue(dataTypes[i], my_reader.GetValue(i));
                 }
             }
             else
             {
-                for (int i = 0; i < oa.Length; i++)
+                for (var i = 0; i < oa.Length; i++)
                 {
                     oa[i] = my_reader.GetValue(i);
                 }
@@ -218,7 +218,7 @@ namespace Peachpie.Library.MySql
             //MySqlDateTime sql_date_time = sqlValue as MySqlDateTime;
             if (sqlValue.GetType() == typeof(MySqlDateTime))
             {
-                MySqlDateTime sql_date_time = (MySqlDateTime)sqlValue;
+                var sql_date_time = (MySqlDateTime)sqlValue;
                 if (sql_date_time.IsValidDateTime)
                     return ConvertDateTime(dataType, sql_date_time.GetDateTime());
 

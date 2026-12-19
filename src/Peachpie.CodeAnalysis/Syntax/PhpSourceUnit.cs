@@ -61,6 +61,6 @@ namespace Peachpie.CodeAnalysis.Syntax
             Parse((NodesFactory)factory, errors, LanguageFeatures.Basic, Lexer.LexicalStates.INITIAL);
         }
 
-        static ILineBreaks CreateLineBreaks(SourceText source) => new SourceLineBreaks(source);
+        private static ILineBreaks CreateLineBreaks(SourceText source) => new SourceLineBreaks(source);
     }
 }

@@ -79,15 +79,15 @@ namespace Peachpie.Library.XmlDom
             // try to load the Mvp.Xml assembly
             try
             {
-                Assembly mvp_xml_assembly = Assembly.Load("Mvp.Xml, Version=2.0.2158.1055, Culture=neutral, PublicKeyToken=dd92544dc05f5671");
+                var mvp_xml_assembly = Assembly.Load("Mvp.Xml, Version=2.0.2158.1055, Culture=neutral, PublicKeyToken=dd92544dc05f5671");
                 mvpXmlType = mvp_xml_assembly.GetType("Mvp.Xml.Exslt.ExsltTransform");
 
                 if (mvpXmlType != null)
                 {
-                    loadMethodMvp = mvpXmlType.GetMethod("Load", new Type[] { typeof(IXPathNavigable) });
+                    loadMethodMvp              = mvpXmlType.GetMethod("Load", [typeof(IXPathNavigable)]);
                     getOutputSettingsMethodMvp = mvpXmlType.GetProperty("OutputSettings").GetGetMethod();
-                    transformToWriterMethodMvp = mvpXmlType.GetMethod("Transform", new Type[] { typeof(IXPathNavigable), typeof(XsltArgumentList), typeof(XmlWriter) });
-                    transformToStreamMethodMvp = mvpXmlType.GetMethod("Transform", new Type[] { typeof(IXPathNavigable), typeof(XsltArgumentList), typeof(Stream) });
+                    transformToWriterMethodMvp = mvpXmlType.GetMethod("Transform", [typeof(IXPathNavigable), typeof(XsltArgumentList), typeof(XmlWriter)]);
+                    transformToStreamMethodMvp = mvpXmlType.GetMethod("Transform", [typeof(IXPathNavigable), typeof(XsltArgumentList), typeof(Stream)]);
 
                     mvpXmlAvailable =
                         (loadMethodMvp != null &&
@@ -108,7 +108,7 @@ namespace Peachpie.Library.XmlDom
 
             if (mvpXmlAvailable)
             {
-                object transform = Activator.CreateInstance(mvpXmlType);
+                var transform = Activator.CreateInstance(mvpXmlType);
 
                 Load = (LoadDelegate)Delegate.CreateDelegate(typeof(LoadDelegate), transform, loadMethodMvp);
                 GetOutputSettings = (GetOutputSettingsDelegate)Delegate.CreateDelegate(typeof(GetOutputSettingsDelegate),
@@ -120,7 +120,7 @@ namespace Peachpie.Library.XmlDom
             else
             {
                 // Mvp.Xml not available -> falling back to XslCompiledTransform
-                XslCompiledTransform transform = new XslCompiledTransform();
+                var transform = new XslCompiledTransform();
 
                 Load = new LoadDelegate(transform.Load);
                 GetOutputSettings = (GetOutputSettingsDelegate)
@@ -198,7 +198,7 @@ namespace Peachpie.Library.XmlDom
         {
             var doc = PhpXmlDocument.Create();
 
-            using (MemoryStream stream = new MemoryStream())
+            using (var stream = new MemoryStream())
             {
                 if (!TransformInternal(node.XmlNode, stream))
                 {
@@ -232,7 +232,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns>Returns the number of bytes written or <B>false</B> if an error occurred.</returns>
         public PhpValue transformToUri(Context ctx, DOMDocument doc, string uri)
         {
-            using (PhpStream stream = PhpStream.Open(ctx, uri, "wt"))
+            using (var stream = PhpStream.Open(ctx, uri, "wt"))
             {
                 if (stream == null) return PhpValue.Create(false);
 
@@ -256,7 +256,7 @@ namespace Peachpie.Library.XmlDom
         public PhpString transformToXml(DOMDocument doc)
         {
             // writing to a StringWriter would result in forcing UTF-16 encoding
-            using (MemoryStream stream = new MemoryStream())
+            using (var stream = new MemoryStream())
             {
                 if (!TransformInternal(doc.XmlNode, stream))
                 {
@@ -269,7 +269,7 @@ namespace Peachpie.Library.XmlDom
 
         private bool TransformInternal(IXPathNavigable input, Stream stream)
         {
-            XmlWriterSettings settings = GetOutputSettings();
+            var settings = GetOutputSettings();
             if (settings.Encoding is UTF8Encoding)
             {
                 // no BOM in UTF-8 please!
@@ -448,16 +448,16 @@ namespace Peachpie.Library.XmlDom
         public static PhpValue DotNetToPhp(object arg)
         {
             // Result Tree Fragment (XSLT) / Node (XPath)
-            XPathNavigator nav = arg as XPathNavigator;
+            var nav = arg as XPathNavigator;
             if (nav != null) return PhpValue.FromClass(DOMNode.Create(nav.UnderlyingObject as XmlNode));
 
             // Node Set (XPath) - XPathNavigator[]
-            XPathNavigator[] navs = arg as XPathNavigator[];
+            var navs = arg as XPathNavigator[];
             if (navs != null)
             {
-                PhpArray array = new PhpArray(navs.Length);
+                var array = new PhpArray(navs.Length);
 
-                for (int i = 0; i < navs.Length; i++)
+                for (var i = 0; i < navs.Length; i++)
                 {
                     var node = DOMNode.Create(navs[i].UnderlyingObject as XmlNode);
                     if (node != null) array.Add(node);
@@ -467,10 +467,10 @@ namespace Peachpie.Library.XmlDom
             }
 
             // Node Set (XPath) - XPathNodeIterator
-            XPathNodeIterator iter = arg as XPathNodeIterator;
+            var iter = arg as XPathNodeIterator;
             if (iter != null)
             {
-                PhpArray array = new PhpArray();
+                var array = new PhpArray();
 
                 foreach (XPathNavigator navigator in iter)
                 {
@@ -502,12 +502,12 @@ namespace Peachpie.Library.XmlDom
                 if (node != null) return node.XmlNode.CreateNavigator();
 
                 // Node Set (XPath), Result Tree Fragment (XSLT)
-                DOMNodeList list = arg.Object as DOMNodeList;
+                var list = arg.Object as DOMNodeList;
                 if (list != null)
                 {
-                    XPathNavigator[] navs = new XPathNavigator[list.length];
+                    var navs = new XPathNavigator[list.length];
 
-                    for (int i = 0; i < list.length; i++)
+                    for (var i = 0; i < list.length; i++)
                     {
                         navs[i] = list.item(i).XmlNode.CreateNavigator();
                     }
@@ -536,7 +536,7 @@ namespace Peachpie.Library.XmlDom
                 if (node != null) return node.XmlNode.Value;
 
                 // Node Set (XPath), Result Tree Fragment (XSLT)
-                DOMNodeList list = arg.Object as DOMNodeList;
+                var list = arg.Object as DOMNodeList;
                 if (list != null)
                 {
                     if (list.length == 0) return String.Empty;
@@ -630,7 +630,7 @@ namespace Peachpie.Library.XmlDom
 
             // convert arguments
             var phpArgs = new PhpValue[args.Length];
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 phpArgs[i] = XsltConvertor.DotNetToPhp(args[i]);
             }

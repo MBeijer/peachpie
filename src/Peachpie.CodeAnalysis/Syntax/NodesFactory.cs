@@ -23,19 +23,22 @@ namespace Peachpie.CodeAnalysis.Syntax
         /// Gets constructed lambda nodes.
         /// </summary>
         public List<LambdaFunctionExpr> Lambdas => _lambdas;
-        List<LambdaFunctionExpr> _lambdas;
+
+        private List<LambdaFunctionExpr> _lambdas;
 
         /// <summary>
         /// Gets constructed type declaration nodes.
         /// </summary>
         public List<TypeDecl> Types => _types;
-        List<TypeDecl> _types;
+
+        private List<TypeDecl> _types;
 
         /// <summary>
         /// Gets constructed function declaration nodes.
         /// </summary>
         public List<FunctionDecl> Functions => _functions;
-        List<FunctionDecl> _functions;
+
+        private List<FunctionDecl> _functions;
 
         /// <summary>
         /// Gets constructed global code (ast root).
@@ -46,12 +49,13 @@ namespace Peachpie.CodeAnalysis.Syntax
         /// Gets constructed yield extpressions.
         /// </summary>
         public List<LangElement> YieldNodes => _yieldNodes;
-        List<LangElement> _yieldNodes;
+
+        private List<LangElement> _yieldNodes;
 
         /// <summary>
         /// Adds node to the list and returns the node.
         /// </summary>
-        static T AddAndReturn<T>(ref List<T> list, T node)
+        private static T AddAndReturn<T>(ref List<T> list, T node)
         {
             if (list == null)
             {
@@ -66,7 +70,8 @@ namespace Peachpie.CodeAnalysis.Syntax
         {
             AddAndReturn(ref _annotations, (position, obj));
         }
-        List<(int, object)> _annotations; // list of generics, will be taken and used for the preceding language element
+
+        private List<(int, object)> _annotations; // list of generics, will be taken and used for the preceding language element
 
         /// <summary>
         /// Gets an additional annotation if any.
@@ -75,12 +80,12 @@ namespace Peachpie.CodeAnalysis.Syntax
         /// <param name="position">Position of the annotation.</param>
         /// <param name="obj">Resulting object.</param>
         /// <returns>Wtehher the annotation was found.</returns>
-        bool TryGetAnotation<T>(int position, out T obj)
+        private bool TryGetAnotation<T>(int position, out T obj)
         {
             // check Span contains position => add to Properties
             if (_annotations != null)
             {
-                for (int i = _annotations.Count - 1; i >= 0; i--)
+                for (var i = _annotations.Count - 1; i >= 0; i--)
                 {
                     if (_annotations[i].Item1 == position && _annotations[i].Item2 is T value)
                     {
@@ -110,14 +115,14 @@ namespace Peachpie.CodeAnalysis.Syntax
         //    return element;
         //}
 
-        TypeRef WithGenericTypes(TypeRef tref)
+        private TypeRef WithGenericTypes(TypeRef tref)
         {
             return TryGetAnotation<List<TypeRef>>(tref.Span.End, out var generics)
                 ? new GenericTypeRef(tref.Span, tref, generics)
                 : tref;
         }
 
-        FunctionCall WithGenericTypes(FunctionCall call, Span nameSpan)
+        private FunctionCall WithGenericTypes(FunctionCall call, Span nameSpan)
         {
             if (TryGetAnotation<List<TypeRef>>(nameSpan.End, out var generics))
             {

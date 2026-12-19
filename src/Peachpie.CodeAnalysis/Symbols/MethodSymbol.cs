@@ -225,11 +225,11 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal static bool TypeParametersMatchTypeArguments(ImmutableArray<TypeParameterSymbol> typeParameters, ImmutableArray<TypeSymbol> typeArguments)
         {
-            int n = typeParameters.Length;
+            var n = typeParameters.Length;
             Debug.Assert(typeArguments.Length == n);
             Debug.Assert(typeArguments.Length > 0);
 
-            for (int i = 0; i < n; i++)
+            for (var i = 0; i < n; i++)
             {
                 if (!ReferenceEquals(typeArguments[i], typeParameters[i]))
                 {

@@ -39,7 +39,7 @@ namespace Pchp.Library
         public CharMap(uint[] map)
         {
             flags = map;
-            int i = map.Length - 1;
+            var i = map.Length - 1;
             while (i >= 0 && flags[i] == 0) i--;
             lastDirty = i;
         }
@@ -52,7 +52,7 @@ namespace Pchp.Library
         /// <exception cref="IndexOutOfRangeException"><paramref name="c"/> is not mapped by this instance.</exception>
         public bool Contains(char c)
         {
-            int div = c >> 5;
+            var div = c >> 5;
             return div <= lastDirty && (flags[div] & (0x80000000U >> (c & 0x1f))) != 0;
         }
 
@@ -63,7 +63,7 @@ namespace Pchp.Library
         /// <exception cref="IndexOutOfRangeException"><paramref name="c"/> is not mapped by this instance.</exception>
         public void Add(char c)
         {
-            int div = c >> 5;
+            var div = c >> 5;
             flags[div] |= 0x80000000U >> (c & 0x1f);
             if (div > lastDirty)
                 lastDirty = div;
@@ -78,7 +78,7 @@ namespace Pchp.Library
         {
             if (str == null) return;
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
                 Add(str[i]);
         }
 
@@ -105,10 +105,10 @@ namespace Pchp.Library
                 //throw new ArgumentException(CoreResources.GetString("last_is_less_than_first"));
                 throw new ArgumentException();
 
-            int modf = first & 0x1f;
-            int modl = last & 0x1f;
-            int f = first >> 5;
-            int l = last >> 5;
+            var modf = first & 0x1f;
+            var modl = last & 0x1f;
+            var f = first >> 5;
+            var l = last >> 5;
 
             if (l == f)
             {
@@ -120,7 +120,7 @@ namespace Pchp.Library
                 flags[f] |= 0xffffffffU >> modf;
 
                 // the middle blocks (if any):
-                for (int i = f + 1; i < l; i++)
+                for (var i = f + 1; i < l; i++)
                     flags[i] = 0xffffffffU;
 
                 // the last block:
@@ -146,10 +146,10 @@ namespace Pchp.Library
                 //throw new ArgumentException(CoreResources.GetString("last_is_less_than_first"));
                 throw new ArgumentException();
 
-            int modf = first & 0x1f;
-            int modl = last & 0x1f;
-            int f = first >> 5;
-            int l = last >> 5;
+            var modf = first & 0x1f;
+            var modl = last & 0x1f;
+            var f = first >> 5;
+            var l = last >> 5;
 
             if (l == f)
             {
@@ -210,11 +210,11 @@ namespace Pchp.Library
             // the interval constructing character:
             const char dot = '.';
 
-            int state = char_empty;       // initial state
-            char first = '\0';            // the first character of an interval being processed 
+            var state = char_empty;       // initial state
+            var first = '\0';            // the first character of an interval being processed 
             char last;                    // the last character of an interval being processed
 
-            for (int i = 0; i < mask.Length; i++)
+            for (var i = 0; i < mask.Length; i++)
             {
                 last = mask[i];
                 switch (state)
@@ -323,7 +323,7 @@ namespace Pchp.Library
                     // the end of the mask:
                     if (i + k == mask.Length)
                     {
-                        for (int j = 0; j < separator.Length; j++)
+                        for (var j = 0; j < separator.Length; j++)
                             Add(separator[j]);
 
                         if (i > start)
@@ -353,7 +353,7 @@ namespace Pchp.Library
                     }
                     else
                     {
-                        for (int j = 0; j < separator.Length; j++)
+                        for (var j = 0; j < separator.Length; j++)
                             Add(separator[j]);
 
                         i += k;
@@ -365,7 +365,7 @@ namespace Pchp.Library
                 else if (i + k == mask.Length)
                 {
                     // part of the separator read:
-                    for (int j = 0; j < k; j++)
+                    for (var j = 0; j < k; j++)
                         Add(separator[j]);
 
                     return;
@@ -394,7 +394,7 @@ namespace Pchp.Library
             if (end < 0 || end >= mask.Length || end < start)
                 throw new ArgumentOutOfRangeException("end");
 
-            int i = start;
+            var i = start;
             while (i < end)
             {
                 if (mask[i] == separator && i > start && i < end)
@@ -432,10 +432,10 @@ namespace Pchp.Library
                 //throw new ArgumentException(CoreResources.GetString("last_is_less_than_first"));
                 throw new NotImplementedException();
 
-            int modf = first & 0x1f;
-            int modl = last & 0x1f;
-            int f = first >> 5;
-            int l = last >> 5;
+            var modf = first & 0x1f;
+            var modl = last & 0x1f;
+            var f = first >> 5;
+            var l = last >> 5;
 
             // an optimization:
             if (l > lastDirty && !complement)
@@ -450,16 +450,16 @@ namespace Pchp.Library
 
             // if complementary set is required, we xor each item of the "flags" array by the "invert_equality" 
             // and so invert the result of comparison with zero in the following if statement:
-            uint invert_inequality = (complement) ? 0xffffffffU : 0U;
+            var invert_inequality = (complement) ? 0xffffffffU : 0U;
             uint flg;
-            char c = first;
+            var c = first;
             var result = ObjectPools.GetStringBuilder();
 
             if (f == l)
             {
                 // the "first" and the "last" points to the same block:
                 flg = flags[f] ^ invert_inequality;
-                for (uint mask = (0x80000000U >> modf); mask > (0x80000000U >> modl); mask >>= 1)
+                for (var mask = (0x80000000U >> modf); mask > (0x80000000U >> modl); mask >>= 1)
                 {
                     if ((flg & mask) != 0) result.Append(c);
                     c++;
@@ -469,17 +469,17 @@ namespace Pchp.Library
             {
                 // the first block:
                 flg = flags[f] ^ invert_inequality;
-                for (uint mask = 0x80000000U >> modf; mask != 0; mask >>= 1)
+                for (var mask = 0x80000000U >> modf; mask != 0; mask >>= 1)
                 {
                     if ((flg & mask) != 0) result.Append(c);
                     c++;
                 }
 
                 // middle blocks (if any):
-                for (int i = f + 1; i < l; i++)
+                for (var i = f + 1; i < l; i++)
                 {
                     flg = flags[i] ^ invert_inequality;
-                    for (uint mask = 0x80000000U; mask != 0; mask >>= 1)
+                    for (var mask = 0x80000000U; mask != 0; mask >>= 1)
                     {
                         if ((flg & mask) != 0) result.Append(c);
                         c++;
@@ -488,7 +488,7 @@ namespace Pchp.Library
 
                 // the last block:
                 flg = flags[l] ^ invert_inequality;
-                for (uint mask = 0x80000000U; mask >= (0x80000000U >> modl); mask >>= 1)
+                for (var mask = 0x80000000U; mask >= (0x80000000U >> modl); mask >>= 1)
                 {
                     if ((flg & mask) != 0) result.Append(c);
                     c++;

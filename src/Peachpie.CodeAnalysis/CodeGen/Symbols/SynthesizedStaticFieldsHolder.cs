@@ -13,7 +13,7 @@ namespace Pchp.CodeAnalysis.Symbols
     {
         internal void EmitCtors(Emit.PEModuleBuilder module)
         {
-            bool requiresInit = false;
+            var requiresInit = false;
 
             // .ctor()
 
@@ -61,7 +61,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        void EmitInit(Emit.PEModuleBuilder module)
+        private void EmitInit(Emit.PEModuleBuilder module)
         {
             // void Init(Context)
 

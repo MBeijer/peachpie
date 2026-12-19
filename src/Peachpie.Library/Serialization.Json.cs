@@ -19,7 +19,7 @@ namespace Pchp.Library
     {
         #region JsonLastError
 
-        class JsonLastError
+        private class JsonLastError
         {
             public int LastError;
         }
@@ -100,17 +100,17 @@ namespace Pchp.Library
                 /// Helper data structure maintaining "Stack" of objects.
                 /// Does not allocate for 0 to 3 items.
                 /// </summary>
-                readonly struct StackHelper
+                private readonly struct StackHelper
                 {
-                    readonly object _0, _1, _2;
-                    readonly object[] _3; // additional set of items > 3, gets actually modified across operations
+                    private readonly object   _0, _1, _2;
+                    private readonly object[] _3; // additional set of items > 3, gets actually modified across operations
 
                     /// <summary>
                     /// Count of objects in the set.
                     /// </summary>
-                    readonly int _count;
+                    private readonly int _count;
 
-                    StackHelper(object o0, object o1, object o2, object[] orest, int count)
+                    private StackHelper(object o0, object o1, object o2, object[] orest, int count)
                     {
                         _0 = o0;
                         _1 = o1;
@@ -131,9 +131,9 @@ namespace Pchp.Library
                     /// </summary>
                     public readonly int Count(object obj)
                     {
-                        int count = 0;
+                        var count = 0;
 
-                        for (int i = 0; i < _count; i++)
+                        for (var i = 0; i < _count; i++)
                         {
                             if (this[i] == obj)
                             {
@@ -218,31 +218,31 @@ namespace Pchp.Library
                 /// <summary>
                 /// An invariant number format to be used.
                 /// </summary>
-                static System.Globalization.NumberFormatInfo NumberFormatInfo => Context.InvariantNumberFormatInfo;
+                private static System.Globalization.NumberFormatInfo NumberFormatInfo => Context.InvariantNumberFormatInfo;
 
                 //Encoding Encoding => _ctx.StringEncoding;
 
-                StackHelper _recursion;
+                private StackHelper _recursion;
 
                 /// <summary>
                 /// Result data.
                 /// </summary>
-                readonly StringBuilder _result;
+                private readonly StringBuilder _result;
 
-                readonly Context _ctx;
+                private readonly Context _ctx;
                 //readonly RuntimeTypeHandle _caller;
-                readonly JsonEncodeOptions _encodeOptions;
-                readonly IPrettyPrinter _pretty;
-                readonly int _maxdepth;
+                private readonly JsonEncodeOptions _encodeOptions;
+                private readonly IPrettyPrinter    _pretty;
+                private readonly int               _maxdepth;
 
-                const int LastAsciiCharacter = 0x7F;
+                private const int LastAsciiCharacter = 0x7F;
 
                 #region IPrettyPrinter
 
                 /// <summary>
                 /// Used to output pretty printing whitespaces if enabled.
                 /// </summary>
-                interface IPrettyPrinter
+                private interface IPrettyPrinter
                 {
                     void Indent();
                     void Unindent();
@@ -254,7 +254,7 @@ namespace Pchp.Library
                     void NewLine();
                 }
 
-                sealed class PrettyPrintOff : IPrettyPrinter
+                private sealed class PrettyPrintOff : IPrettyPrinter
                 {
                     public static PrettyPrintOff Instance { get; } = new PrettyPrintOff();
 
@@ -266,10 +266,10 @@ namespace Pchp.Library
                     public void Unindent() { }
                 }
 
-                sealed class PrettyPrintOn : IPrettyPrinter
+                private sealed class PrettyPrintOn : IPrettyPrinter
                 {
-                    int _indent;
-                    readonly StringBuilder _output;
+                    private          int           _indent;
+                    private readonly StringBuilder _output;
 
                     public PrettyPrintOn(StringBuilder output)
                     {
@@ -303,18 +303,18 @@ namespace Pchp.Library
 
                 #region Options
 
-                bool HasForceObject => (_encodeOptions & JsonEncodeOptions.JSON_FORCE_OBJECT) != 0;
-                bool HasHexAmp => (_encodeOptions & JsonEncodeOptions.JSON_HEX_AMP) != 0;
-                bool HasHexApos => (_encodeOptions & JsonEncodeOptions.JSON_HEX_APOS) != 0;
-                bool HasHexQuot => (_encodeOptions & JsonEncodeOptions.JSON_HEX_QUOT) != 0;
-                bool HasHexTag => (_encodeOptions & JsonEncodeOptions.JSON_HEX_TAG) != 0;
-                bool HasNumericCheck => (_encodeOptions & JsonEncodeOptions.JSON_NUMERIC_CHECK) != 0;
-                bool HasPrettyPrint => (_encodeOptions & JsonEncodeOptions.JSON_PRETTY_PRINT) != 0;
-                bool HasUnescapedSlashes => (_encodeOptions & JsonEncodeOptions.JSON_UNESCAPED_SLASHES) != 0;
-                bool HasUnescapedUnicode => (_encodeOptions & JsonEncodeOptions.JSON_UNESCAPED_UNICODE) != 0;
-                bool HasPreserveZeroFraction => (_encodeOptions & JsonEncodeOptions.JSON_PRESERVE_ZERO_FRACTION) != 0;
-                bool PartialOutputOnError => (_encodeOptions & JsonEncodeOptions.JSON_PARTIAL_OUTPUT_ON_ERROR) != 0;
-                bool ThrowOnError => (_encodeOptions & JsonEncodeOptions.JSON_THROW_ON_ERROR) != 0;
+                private bool HasForceObject          => (_encodeOptions & JsonEncodeOptions.JSON_FORCE_OBJECT) != 0;
+                private bool HasHexAmp               => (_encodeOptions & JsonEncodeOptions.JSON_HEX_AMP) != 0;
+                private bool HasHexApos              => (_encodeOptions & JsonEncodeOptions.JSON_HEX_APOS) != 0;
+                private bool HasHexQuot              => (_encodeOptions & JsonEncodeOptions.JSON_HEX_QUOT) != 0;
+                private bool HasHexTag               => (_encodeOptions & JsonEncodeOptions.JSON_HEX_TAG) != 0;
+                private bool HasNumericCheck         => (_encodeOptions & JsonEncodeOptions.JSON_NUMERIC_CHECK) != 0;
+                private bool HasPrettyPrint          => (_encodeOptions & JsonEncodeOptions.JSON_PRETTY_PRINT) != 0;
+                private bool HasUnescapedSlashes     => (_encodeOptions & JsonEncodeOptions.JSON_UNESCAPED_SLASHES) != 0;
+                private bool HasUnescapedUnicode     => (_encodeOptions & JsonEncodeOptions.JSON_UNESCAPED_UNICODE) != 0;
+                private bool HasPreserveZeroFraction => (_encodeOptions & JsonEncodeOptions.JSON_PRESERVE_ZERO_FRACTION) != 0;
+                private bool PartialOutputOnError    => (_encodeOptions & JsonEncodeOptions.JSON_PARTIAL_OUTPUT_ON_ERROR) != 0;
+                private bool ThrowOnError            => (_encodeOptions & JsonEncodeOptions.JSON_THROW_ON_ERROR) != 0;
 
                 #endregion
 
@@ -352,7 +352,7 @@ namespace Pchp.Library
                 /// </summary>
                 /// <param name="code">Error code.</param>
                 /// <param name="message">Error message.</param>
-                void HandleError(JsonError code, string message)
+                private void HandleError(JsonError code, string message)
                 {
                     if (PartialOutputOnError)
                     {
@@ -364,7 +364,7 @@ namespace Pchp.Library
                     }
                 }
 
-                bool PushObject(object obj)
+                private bool PushObject(object obj)
                 {
                     if (_recursion.Count(obj) < 2)
                     {
@@ -377,15 +377,15 @@ namespace Pchp.Library
                     }
                 }
 
-                void PopObject(object obj)
+                private void PopObject(object obj)
                 {
                     _recursion = _recursion.Pop(out var popped);
                     Debug.Assert(popped == obj);
                 }
 
-                void WriteRaw(string str) => _result.Append(str);
+                private void WriteRaw(string str) => _result.Append(str);
 
-                void WriteRaw(char c) => _result.Append(c);
+                private void WriteRaw(char c) => _result.Append(c);
 
                 public override void AcceptNull()
                 {
@@ -447,13 +447,13 @@ namespace Pchp.Library
                 /// Determines if the array is integer indexed in sequnece from 0 without "holes".
                 /// </summary>
                 /// <remarks>Determines if the array can be encoded as JSON array.</remarks>
-                static bool IsSequentialArray(PhpArray/*!*/array)
+                private static bool IsSequentialArray(PhpArray/*!*/array)
                 {
                     // "Packed" array is sequential array with ordered set of integer key without "holes"
 
                     if (array.Count != 0 && !array.IsPacked())
                     {
-                        int next = 0;
+                        var next = 0;
                         var enumerator = array.GetFastEnumerator();
                         while (enumerator.MoveNext())
                         {
@@ -554,7 +554,7 @@ namespace Pchp.Library
                 /// <summary>
                 /// Determines if given character should be encoded.
                 /// </summary>
-                bool CharShouldBeEncoded(char c)
+                private bool CharShouldBeEncoded(char c)
                 {
                     switch (c)
                     {
@@ -587,7 +587,7 @@ namespace Pchp.Library
                 {
                     Debug.Assert(str != null);
 
-                    for (int i = 0; i < str.Length; i++)
+                    for (var i = 0; i < str.Length; i++)
                     {
                         if (CharShouldBeEncoded(str[i]))
                         {
@@ -604,9 +604,9 @@ namespace Pchp.Library
                 /// <param name="value">The full string to be encoded.</param>
                 private void EncodeStringIncremental(string value)
                 {
-                    for (int i = 0; i < value.Length; i++)
+                    for (var i = 0; i < value.Length; i++)
                     {
-                        char c = value[i];
+                        var c = value[i];
 
                         switch (c)
                         {
@@ -651,7 +651,7 @@ namespace Pchp.Library
                                 {
                                     if (CharIsPrintable(c))
                                     {
-                                        int start = i++;
+                                        var start = i++;
                                         while (i < value.Length && !CharShouldBeEncoded(value[i]))
                                             ++i;
 
@@ -669,12 +669,12 @@ namespace Pchp.Library
 
                 #endregion
 
-                void WriteNull()
+                private void WriteNull()
                 {
                     WriteRaw(Tokens.NullLiteral);
                 }
 
-                void WriteBoolean(bool value)
+                private void WriteBoolean(bool value)
                 {
                     WriteRaw(value ? Tokens.TrueLiteral : Tokens.FalseLiteral);
                 }
@@ -683,7 +683,7 @@ namespace Pchp.Library
                 /// Serializes JSON string.
                 /// </summary>
                 /// <param name="value">The string.</param>
-                void WriteString(string value)
+                private void WriteString(string value)
                 {
                     if (HasNumericCheck)
                     {
@@ -720,7 +720,7 @@ namespace Pchp.Library
                     }
                 }
 
-                void WriteArray(PhpArray array)
+                private void WriteArray(PhpArray array)
                 {
                     // [
                     WriteRaw(Tokens.ArrayOpen);
@@ -730,7 +730,7 @@ namespace Pchp.Library
                     {
                         _pretty.Indent();
 
-                        bool bFirst = true;
+                        var bFirst = true;
 
                         var enumerator = array.GetFastEnumerator();
                         while (enumerator.MoveNext())
@@ -755,7 +755,7 @@ namespace Pchp.Library
                     WriteRaw(Tokens.ArrayClose);
                 }
 
-                void WriteArray(System.Collections.IList list)
+                private void WriteArray(System.Collections.IList list)
                 {
                     // [
                     WriteRaw(Tokens.ArrayOpen);
@@ -765,7 +765,7 @@ namespace Pchp.Library
                     {
                         _pretty.Indent();
 
-                        bool bFirst = true;
+                        var bFirst = true;
 
                         foreach (var value in list)
                         {
@@ -787,7 +787,7 @@ namespace Pchp.Library
                     WriteRaw(Tokens.ArrayClose);
                 }
 
-                void WriteArrayAsObject(PhpArray array)
+                private void WriteArrayAsObject(PhpArray array)
                 {
                     // [
                     WriteRaw(Tokens.ObjectOpen);
@@ -797,7 +797,7 @@ namespace Pchp.Library
                     {
                         _pretty.Indent();
 
-                        bool bFirst = true;
+                        var bFirst = true;
 
                         var enumerator = array.GetFastEnumerator();
                         while (enumerator.MoveNext())
@@ -827,14 +827,14 @@ namespace Pchp.Library
                     WriteRaw(Tokens.ObjectClose);
                 }
 
-                void WriteObject(IEnumerable<KeyValuePair<string, PhpValue>> properties)
+                private void WriteObject(IEnumerable<KeyValuePair<string, PhpValue>> properties)
                 {
                     // {
                     WriteRaw(Tokens.ObjectOpen);
 
                     _pretty.Indent();
 
-                    bool bFirst = true;
+                    var bFirst = true;
                     foreach (var pair in properties)
                     {
                         // ,
@@ -877,7 +877,7 @@ namespace Pchp.Library
                 //     }
                 // }
 
-                static IEnumerable<KeyValuePair<string, PhpValue>> JsonObjectProperties(object/*!*/obj)
+                private static IEnumerable<KeyValuePair<string, PhpValue>> JsonObjectProperties(object/*!*/obj)
                 {
                     if (obj is IPhpJsonSerializable serializable_internal)
                     {
@@ -893,7 +893,7 @@ namespace Pchp.Library
                     }
                 }
 
-                static IEnumerable<KeyValuePair<string, PhpValue>> JsonObjectProperties(System.Collections.IDictionary/*!*/dict)
+                private static IEnumerable<KeyValuePair<string, PhpValue>> JsonObjectProperties(System.Collections.IDictionary/*!*/dict)
                 {
                     var enumerator = dict.GetEnumerator();
                     while (enumerator.MoveNext())
@@ -962,7 +962,7 @@ namespace Pchp.Library
                     return ReadValue(ref reader, phpoptions);
                 }
 
-                static PhpValue ReadValue(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
+                private static PhpValue ReadValue(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
                 {
                     if (reader.Read())
                     {
@@ -973,7 +973,7 @@ namespace Pchp.Library
                     return PhpValue.Null;
                 }
 
-                static PhpValue GetValue(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
+                private static PhpValue GetValue(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
                 {
                     switch (reader.TokenType)
                     {
@@ -1015,7 +1015,7 @@ namespace Pchp.Library
                     return PhpValue.Null;
                 }
 
-                static bool IsIntegerType(ReadOnlySpan<byte> value)
+                private static bool IsIntegerType(ReadOnlySpan<byte> value)
                 {
                     // -?[0-9]
                     foreach (var c in value)
@@ -1037,7 +1037,7 @@ namespace Pchp.Library
                     return true;
                 }
 
-                static OrderedDictionary ReadObject(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
+                private static OrderedDictionary ReadObject(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
                 {
                     var props = new OrderedDictionary();
 
@@ -1064,7 +1064,7 @@ namespace Pchp.Library
                     return props;
                 }
 
-                static OrderedDictionary ReadArray(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
+                private static OrderedDictionary ReadArray(ref Utf8JsonReader reader, JsonDecodeOptions phpoptions)
                 {
                     var props = new OrderedDictionary();
 
@@ -1091,7 +1091,7 @@ namespace Pchp.Library
                     return props;
                 }
 
-                static void ThrowError(int code)
+                private static void ThrowError(int code)
                 {
                     throw new JsonException(string.Empty, code);
                 }
@@ -1113,7 +1113,7 @@ namespace Pchp.Library
                 }, this._decodeOptions.Options);
             }
 
-            static ReadOnlySpan<byte> StreamToSpan(Stream data)
+            private static ReadOnlySpan<byte> StreamToSpan(Stream data)
             {
                 var ms = new MemoryStream();
                 data.CopyTo(ms);
@@ -1157,8 +1157,8 @@ namespace Pchp.Library
                 public bool BigIntAsString => (Options & JsonDecodeOptions.JSON_BIGINT_AS_STRING) != 0;
             }
 
-            readonly DecodeOptions _decodeOptions;
-            readonly JsonEncodeOptions _encodeOptions;
+            private readonly DecodeOptions     _decodeOptions;
+            private readonly JsonEncodeOptions _encodeOptions;
 
             #endregion
         }

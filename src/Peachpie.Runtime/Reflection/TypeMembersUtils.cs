@@ -99,7 +99,7 @@ namespace Pchp.Core.Reflection
             );
         }
 
-        static readonly Func<PhpPropertyInfo, object, PhpValue> s_getValueWithTryCatch = (p, instance) =>
+        private static readonly Func<PhpPropertyInfo, object, PhpValue> s_getValueWithTryCatch = (p, instance) =>
         {
             try
             {
@@ -115,7 +115,7 @@ namespace Pchp.Core.Reflection
 
         public static readonly Func<PhpPropertyInfo, string> s_propertyName = p => p.PropertyName;
 
-        static readonly Func<PhpPropertyInfo, string> s_formatPropertyNameForPrint = p =>
+        private static readonly Func<PhpPropertyInfo, string> s_formatPropertyNameForPrint = p =>
         {
             if (p.IsPublic)
             {
@@ -159,7 +159,7 @@ namespace Pchp.Core.Reflection
                 s_keyToString);
         }
 
-        static readonly Func<PhpPropertyInfo, string> s_formatPropertyNameForDump = p =>
+        private static readonly Func<PhpPropertyInfo, string> s_formatPropertyNameForDump = p =>
         {
             var name = "\"" + p.PropertyName + "\"";
 
@@ -252,7 +252,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Gets field name to be used as array key when casting object to array.
         /// </summary>
-        static string FieldAsArrayKey(PhpPropertyInfo p)
+        private static string FieldAsArrayKey(PhpPropertyInfo p)
         {
             Debug.Assert(p != null);
 
@@ -279,7 +279,7 @@ namespace Pchp.Core.Reflection
         {
             Debug.Assert(instance != null);
 
-            int count = 0;
+            var count = 0;
 
             // PhpTypeInfo
             var tinfo = instance.GetPhpTypeInfo();
@@ -310,7 +310,7 @@ namespace Pchp.Core.Reflection
                 (f.IsFamily && IsVisible(f.DeclaringType, caller));
         }
 
-        static bool IsVisible(Type memberctx, Type caller)
+        private static bool IsVisible(Type memberctx, Type caller)
         {
             Debug.Assert(memberctx != null);
 
@@ -369,7 +369,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Checks if <paramref name="t1"/> is a sub class of <paramref name="t2"/> or the other way.
         /// </summary>
-        static bool IsInheritance(Type t1, Type t2)
+        private static bool IsInheritance(Type t1, Type t2)
         {
             return t1.IsAssignableFrom(t2) || t2.IsAssignableFrom(t1);
         }
@@ -402,14 +402,14 @@ namespace Pchp.Core.Reflection
             Debug.Assert(minfos != null && minfos.Length != 0);
             Debug.Assert(minfos.Length < sizeof(ulong) * 8);    // we have to fit into 64 bits
 
-            ulong mask_all = (1ul << minfos.Length) - 1; // 00011111 ('1' for each method, 64 is max) // in most cases 00000001
-            ulong mask_visible = mask_all;
+            var mask_all = (1ul << minfos.Length) - 1; // 00011111 ('1' for each method, 64 is max) // in most cases 00000001
+            var mask_visible = mask_all;
 
             if (ReferenceEquals(tcontext, null) || !IsInheritance(tinfo.Type, tcontext))
             {
                 // no class context,
                 // or class context is not inheriting
-                for (int i = 0; i < minfos.Length; i++)
+                for (var i = 0; i < minfos.Length; i++)
                 {
                     // - remove private and protected methods
                     if (!minfos[i].IsPublic)    // REVIEW: internal ?
@@ -421,7 +421,7 @@ namespace Pchp.Core.Reflection
             else
             {
                 // a class context
-                for (int i = 0; i < minfos.Length; i++)
+                for (var i = 0; i < minfos.Length; i++)
                 {
                     // - remove invisible private methods, protected methods are all visible in PHP
                     if (minfos[i].IsPrivate && minfos[i].DeclaringType != tcontext)
@@ -629,14 +629,14 @@ namespace Pchp.Core.Reflection
             {
                 var metadataName = method.Name.Replace('.', '-');
 
-                for (int i = 0; i < nestedTypes.Length; i++)
+                for (var i = 0; i < nestedTypes.Length; i++)
                 {
                     // name: {MetadataName}${VariableName}
                     var name = nestedTypes[i].Name;
                     var dollar = name.LastIndexOf('$');
                     if (dollar < 0 || dollar + 1 >= name.Length) continue;
 
-                    var varname = name.Substring(dollar + 1);
+                    var varname = name[(dollar + 1)..];
                     var fncname = name.Remove(dollar);
 
                     if (fncname == metadataName)
@@ -659,7 +659,7 @@ namespace Pchp.Core.Reflection
 
                 var GetStatic_T = typeof(Context).GetMethod("GetStatic", Cache.Types.Empty);
                 var result = new KeyValuePair<string, PhpAlias>[locals.Count];
-                int i = 0;
+                var i = 0;
                 foreach (var local in locals)
                 {
                     PhpAlias alias = null;

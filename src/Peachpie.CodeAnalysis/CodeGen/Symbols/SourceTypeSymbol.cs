@@ -38,7 +38,7 @@ namespace Pchp.CodeAnalysis.Symbols
             EmitTraitImplementations(module);
         }
 
-        void EmitFieldsCctor(Emit.PEModuleBuilder module)
+        private void EmitFieldsCctor(Emit.PEModuleBuilder module)
         {
             // list app static fields
             var sflds = GetMembers().OfType<IPhpPropertySymbol>()
@@ -71,7 +71,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        void EmitPhpCallable(Emit.PEModuleBuilder module, DiagnosticBag diagnostics)
+        private void EmitPhpCallable(Emit.PEModuleBuilder module, DiagnosticBag diagnostics)
         {
             var iphpcallable = DeclaringCompilation.CoreTypes.IPhpCallable;
 
@@ -147,7 +147,7 @@ namespace Pchp.CodeAnalysis.Symbols
             module.SynthesizedManager.AddMethod(this, tophpvalue);
         }
 
-        bool IsAlreadyImplemented(MethodSymbol method)
+        private bool IsAlreadyImplemented(MethodSymbol method)
         {
             Debug.Assert(method != null);
 
@@ -170,7 +170,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return false;
         }
 
-        bool IsAlreadyImplemented(NamedTypeSymbol iface)
+        private bool IsAlreadyImplemented(NamedTypeSymbol iface)
         {
             Debug.Assert(iface != null && iface.IsInterface);
 
@@ -185,7 +185,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return false;
         }
 
-        void EmitDisposable(Emit.PEModuleBuilder module, DiagnosticBag diagnostics)
+        private void EmitDisposable(Emit.PEModuleBuilder module, DiagnosticBag diagnostics)
         {
             var idisposable = DeclaringCompilation.GetSpecialType(SpecialType.System_IDisposable);
 
@@ -292,7 +292,7 @@ namespace Pchp.CodeAnalysis.Symbols
             //module.SynthesizedManager.AddMethod(this, finalize);
         }
 
-        void EmitPhpCtors(ImmutableArray<MethodSymbol> instancectors, Emit.PEModuleBuilder module, DiagnosticBag diagnostics)
+        private void EmitPhpCtors(ImmutableArray<MethodSymbol> instancectors, Emit.PEModuleBuilder module, DiagnosticBag diagnostics)
         {
             var emitPdb = module.Compilation.Options.OptimizationLevel == PhpOptimizationLevel.Debug; // emit sequence points in debug mode
 
@@ -374,7 +374,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        void EmitParameterlessCtor(SynthesizedPhpCtorSymbol ctor, ILBuilder il, PEModuleBuilder module, DiagnosticBag diagnostics)
+        private void EmitParameterlessCtor(SynthesizedPhpCtorSymbol ctor, ILBuilder il, PEModuleBuilder module, DiagnosticBag diagnostics)
         {
             Debug.Assert(ctor.BaseCtor != null);
             Debug.Assert(ctor.PhpConstructor == null);
@@ -403,7 +403,7 @@ namespace Pchp.CodeAnalysis.Symbols
             cg.EmitRet(ctor.ReturnType);
         }
 
-        static void EmitTraitCtorInit(CodeGenerator cg, SynthesizedPhpTraitCtorSymbol tctor)
+        private static void EmitTraitCtorInit(CodeGenerator cg, SynthesizedPhpTraitCtorSymbol tctor)
         {
             var il = cg.Builder;
 
@@ -414,7 +414,7 @@ namespace Pchp.CodeAnalysis.Symbols
             thisFieldPlace.EmitStore(il);
         }
 
-        void EmitTraitInstanceInit(CodeGenerator cg, SynthesizedPhpCtorSymbol ctor, TraitUse t)
+        private void EmitTraitInstanceInit(CodeGenerator cg, SynthesizedPhpCtorSymbol ctor, TraitUse t)
         {
             // Template: this.<>trait_T = new T(ctx, this, self)
 
@@ -443,7 +443,7 @@ namespace Pchp.CodeAnalysis.Symbols
             instancePlace.EmitStore(cg.Builder);
         }
 
-        void EmitToString(Emit.PEModuleBuilder module)
+        private void EmitToString(Emit.PEModuleBuilder module)
         {
             if (this.IsInterface || this.IsTrait)
             {
@@ -499,7 +499,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        void EmitTraitImplementations(Emit.PEModuleBuilder module)
+        private void EmitTraitImplementations(Emit.PEModuleBuilder module)
         {
             foreach (var t in TraitUses)
             {
@@ -657,7 +657,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static bool CanBePropertyGetter(MethodSymbol method, out string propertyName)
+        private static bool CanBePropertyGetter(MethodSymbol method, out string propertyName)
         {
             propertyName = null;
 
@@ -670,19 +670,19 @@ namespace Pchp.CodeAnalysis.Symbols
                 method.ParameterCount == 0 && !method.ReturnsVoid
                 )
             {
-                propertyName = method.Name.Substring(prefix.Length);
+                propertyName = method.Name[prefix.Length..];
                 return propertyName.Length > 0;
             }
 
             return false;
         }
 
-        static bool CanBePropertySetter(MethodSymbol method)
+        private static bool CanBePropertySetter(MethodSymbol method)
         {
             return method != null && method.IsStatic == false && method.ParameterCount == 1;
         }
 
-        PropertySymbol SynthesizeProperty(Emit.PEModuleBuilder module, DiagnosticBag diagnostics, string propertyName, MethodSymbol getter, MethodSymbol setter)
+        private PropertySymbol SynthesizeProperty(Emit.PEModuleBuilder module, DiagnosticBag diagnostics, string propertyName, MethodSymbol getter, MethodSymbol setter)
         {
             var type = getter.ReturnType;
 
@@ -691,9 +691,10 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 setter = GhostMethodBuilder.CreateGhostOverload(setter, this, module, diagnostics,
                     ghostreturn: DeclaringCompilation.CoreTypes.Void,
-                    ghostparams: ImmutableArray.Create<ParameterSymbol>(
+                    ghostparams:
+                    [
                         new SynthesizedParameterSymbol(setter, type, 0, RefKind.None, name: "value")
-                    ),
+                    ],
                     phphidden: true
                 );
             }
@@ -711,7 +712,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return property;
         }
 
-        void FinalizeFieldAccessorProperty(Emit.PEModuleBuilder module, DiagnosticBag diagnostics, SourceFieldSymbol srcf, PropertySymbol paccessor)
+        private void FinalizeFieldAccessorProperty(Emit.PEModuleBuilder module, DiagnosticBag diagnostics, SourceFieldSymbol srcf, PropertySymbol paccessor)
         {
             if (paccessor == null)
             {

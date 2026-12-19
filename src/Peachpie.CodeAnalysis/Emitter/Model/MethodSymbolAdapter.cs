@@ -69,7 +69,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (!this.IsDefinition)
             {
-                PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+                var moduleBeingBuilt = (PEModuleBuilder)context.Module;
                 return moduleBeingBuilt.Translate(this.ContainingType,
                                                   syntaxNodeOpt: context.SyntaxNodeOpt,
                                                   diagnostics: context.Diagnostics);
@@ -97,7 +97,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
             else
             {
-                PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)visitor.Context.Module;
+                var moduleBeingBuilt = (PEModuleBuilder)visitor.Context.Module;
                 if (object.ReferenceEquals(this.ContainingModule, moduleBeingBuilt.SourceModule))
                 {
                     Debug.Assert(((Cci.IMethodReference)this).GetResolvedMethod(visitor.Context) != null);
@@ -155,7 +155,7 @@ namespace Pchp.CodeAnalysis.Symbols
         private Cci.IMethodDefinition ResolvedMethodImpl(EmitContext context)
         {
             Debug.Assert(this.IsDefinitionOrDistinct());
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             if (this.IsDefinition && // can't be generic instantiation
                 object.ReferenceEquals(this.ContainingModule, moduleBeingBuilt.SourceModule)) // must be declared in the module we are building
@@ -199,7 +199,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(this.IsDefinitionOrDistinct());
 
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             if (this.IsDefinition && object.ReferenceEquals(this.ContainingModule, moduleBeingBuilt.SourceModule))
             {
                 return StaticCast<Cci.IParameterTypeInformation>.From(this.EnumerateDefinitionParameters());
@@ -244,7 +244,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         IEnumerable<Cci.ITypeReference> Cci.IGenericMethodInstanceReference.GetGenericArguments(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             Debug.Assert(((Cci.IMethodReference)this).AsGenericMethodInstanceReference != null);
 
@@ -369,7 +369,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 // If the method is private or internal and virtual but not final
                 // Set the new bit to indicate that it can only be overridden
                 // by classes that can normally access this member.
-                Accessibility accessibility = this.DeclaredAccessibility;
+                var accessibility = this.DeclaredAccessibility;
                 return (accessibility == Accessibility.Private ||
                         accessibility == Accessibility.ProtectedAndInternal ||
                         accessibility == Accessibility.Internal)

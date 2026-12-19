@@ -75,7 +75,7 @@ namespace Pchp.Core
         /// "EGPCS" string.
         /// Default for <see cref="RegisteringOrder"/> and <see cref="VariablesOrder"/>.
         /// </summary>
-        const string EGPCS = "EGPCS";
+        private const string EGPCS = "EGPCS";
 
         /// <summary>
         /// The order in which global will be added to <c>$GLOBALS</c> and 
@@ -95,7 +95,8 @@ namespace Pchp.Core
                 }
             }
         }
-        string _registeringOrder = EGPCS;
+
+        private string _registeringOrder = EGPCS;
 
         /// <summary>
         /// Checks whether a specified value is global valid variables registering order.
@@ -109,9 +110,9 @@ namespace Pchp.Core
                 return false;
             }
 
-            int present = 0; // bit mask of EGPCS set
+            var present = 0; // bit mask of EGPCS set
 
-            for (int i = 0; i < value.Length; i++)
+            for (var i = 0; i < value.Length; i++)
             {
                 var bit = EGPCS.IndexOf(value[i]);
                 if (bit < 0 || (present & (1 << bit)) != 0)
@@ -194,7 +195,7 @@ namespace Pchp.Core
                 if (_includePathCache != IncludePaths)
                 {
                     _includePathCache = IncludePaths;
-                    _includePathsArray = IncludePaths.Split(new[] { CurrentPlatform.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
+                    _includePathsArray = IncludePaths.Split([CurrentPlatform.PathSeparator], StringSplitOptions.RemoveEmptyEntries);
                 }
 
                 return _includePathsArray;
@@ -205,8 +206,9 @@ namespace Pchp.Core
                 IncludePaths = _includePathCache = string.Join(";", value);
             }
         }
-        string[] _includePathsArray;
-        string _includePathCache;
+
+        private string[] _includePathsArray;
+        private string   _includePathCache;
 
         #endregion
 
@@ -278,10 +280,10 @@ namespace Pchp.Core
 
         protected class PhpConfigurationService : IPhpConfigurationService
         {
-            Dictionary<Type, IPhpConfiguration> _configs;
+            private Dictionary<Type, IPhpConfiguration> _configs;
 
-            public PhpCoreConfiguration Core => _core ??= Get<PhpCoreConfiguration>();
-            PhpCoreConfiguration _core;
+            public  PhpCoreConfiguration Core => _core ??= Get<PhpCoreConfiguration>();
+            private PhpCoreConfiguration _core;
 
             public IPhpConfigurationService Parent => DefaultPhpConfigurationService.Instance;
 
@@ -341,7 +343,7 @@ namespace Pchp.Core
         /// <summary>
         /// Set of registered configurations and their default values.
         /// </summary>
-        static readonly Dictionary<Type, IPhpConfiguration> s_defaultConfigs = new Dictionary<Type, IPhpConfiguration>()
+        private static readonly Dictionary<Type, IPhpConfiguration> s_defaultConfigs = new Dictionary<Type, IPhpConfiguration>()
         {
             { typeof(PhpCoreConfiguration), new PhpCoreConfiguration() },
         };

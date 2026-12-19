@@ -56,10 +56,10 @@ namespace Pchp.Library
             /// <summary>
             /// Registers legacy ini-options.
             /// </summary>
-            static void RegisterLegacyOptions()
+            private static void RegisterLegacyOptions()
             {
                 const string s = "zlib";
-                GetSetDelegate d = new GetSetDelegate(GetSet);
+                var d = new GetSetDelegate(GetSet);
 
                 Register("zlib.output_compression", IniFlags.Supported | IniFlags.Global, d, s);
                 Register("zlib.output_compression_level", IniFlags.Supported | IniFlags.Global, d, s);
@@ -72,7 +72,7 @@ namespace Pchp.Library
         /// <summary>
         /// Zlib force* constants.
         /// </summary>
-        enum ForceConstants
+        private enum ForceConstants
         {
             FORCE_GZIP = 1,
 
@@ -84,16 +84,16 @@ namespace Pchp.Library
 
         #endregion
 
-        internal static readonly byte[] GZIP_HEADER = new byte[] { 0x1f, 0x8b };
-        internal const byte GZIP_HEADER_EXTRAFIELD = 4;
-        internal const byte GZIP_HEADER_FILENAME = 8;
-        internal const byte GZIP_HEADER_COMMENT = 16;
-        internal const byte GZIP_HEADER_CRC = 2;
-        internal const byte Z_DEFLATED = 8;
-        internal const byte GZIP_HEADER_RESERVED_FLAGS = 0xe0;
-        internal const byte OS_CODE = 0x03;
-        internal const int MAX_WBITS = 15;
-        internal const int PHP_ZLIB_MODIFIER = 100;
+        internal static readonly byte[] GZIP_HEADER                = [0x1f, 0x8b];
+        internal const           byte   GZIP_HEADER_EXTRAFIELD     = 4;
+        internal const           byte   GZIP_HEADER_FILENAME       = 8;
+        internal const           byte   GZIP_HEADER_COMMENT        = 16;
+        internal const           byte   GZIP_HEADER_CRC            = 2;
+        internal const           byte   Z_DEFLATED                 = 8;
+        internal const           byte   GZIP_HEADER_RESERVED_FLAGS = 0xe0;
+        internal const           byte   OS_CODE                    = 0x03;
+        internal const           int    MAX_WBITS                  = 15;
+        internal const           int    PHP_ZLIB_MODIFIER          = 100;
 
         internal const int GZIP_HEADER_LENGTH = 10;
         internal const int GZIP_FOOTER_LENGTH = 8;
@@ -133,7 +133,7 @@ namespace Pchp.Library
             zs.next_out = new byte[zs.avail_out];
 
             // -15 omits the header (undocumented feature of zlib)
-            int status = zs.deflateInit(level, -MAX_WBITS);
+            var status = zs.deflateInit(level, -MAX_WBITS);
 
             if (status == zlibConst.Z_OK)
             {
@@ -154,7 +154,7 @@ namespace Pchp.Library
 
             if (status == zlibConst.Z_OK)
             {
-                byte[] result = new byte[zs.total_out];
+                var result = new byte[zs.total_out];
                 Buffer.BlockCopy(zs.next_out, 0, result, 0, (int)zs.total_out);
                 return new PhpString(result);
             }
@@ -192,7 +192,7 @@ namespace Pchp.Library
             zs.total_out = 0;
 
             // -15 omits the header (undocumented feature of zlib)
-            int status = zs.inflateInit(-15);
+            var status = zs.inflateInit(-15);
 
             if (status != zlibConst.Z_OK)
             {
@@ -206,7 +206,7 @@ namespace Pchp.Library
 
                 try
                 {
-                    byte[] newOutput = new byte[ilength];
+                    var newOutput = new byte[ilength];
 
                     if (zs.next_out != null)
                     {
@@ -236,7 +236,7 @@ namespace Pchp.Library
 
             if (status == zlibConst.Z_STREAM_END || status == zlibConst.Z_OK)
             {
-                byte[] result = new byte[zs.total_out];
+                var result = new byte[zs.total_out];
                 Buffer.BlockCopy(zs.next_out, 0, result, 0, (int)zs.total_out);
                 return new PhpString(result);
             }
@@ -315,10 +315,10 @@ namespace Pchp.Library
 
             if (data == null)
             {
-                data = Array.Empty<byte>();
+                data = [];
             }
 
-            int length_bound = data.Length + (data.Length / PHP_ZLIB_MODIFIER) + 15 + 1;
+            var length_bound = data.Length + (data.Length / PHP_ZLIB_MODIFIER) + 15 + 1;
 
             byte[] output;
 
@@ -410,9 +410,9 @@ namespace Pchp.Library
         /// <param name="source">Source array of bytes.</param>
         /// <param name="level">Level of compression.</param>
         /// <returns>Zlib status code.</returns>
-        static int ZlibCompress(ref byte[] dest, byte[] source, int level)
+        private static int ZlibCompress(ref byte[] dest, byte[] source, int level)
         {
-            ZStream stream = new ZStream();
+            var stream = new ZStream();
             int err;
 
             stream.next_in = source;
@@ -432,7 +432,7 @@ namespace Pchp.Library
 
             if (stream.total_out != dest.Length)
             {
-                byte[] output = new byte[stream.total_out];
+                var output = new byte[stream.total_out];
                 Buffer.BlockCopy(stream.next_out, 0, output, 0, (int)stream.total_out);
                 dest = output;
             }
@@ -447,7 +447,7 @@ namespace Pchp.Library
         /// <param name="source">Source array of bytes.</param>
         /// <param name="msg">Eventual message from zstream.</param>
         /// <returns>Zlib status code.</returns>
-        static int ZlibUncompress(ref byte[] dest, byte[] source, out string msg)
+        private static int ZlibUncompress(ref byte[] dest, byte[] source, out string msg)
         {
             var zs = new ZStream();
             int err;
@@ -474,7 +474,7 @@ namespace Pchp.Library
 
             if (zs.total_out != dest.Length)
             {
-                byte[] output = new byte[zs.total_out];
+                var output = new byte[zs.total_out];
                 Buffer.BlockCopy(zs.next_out, 0, output, 0, (int)zs.total_out);
                 dest = output;
             }
@@ -521,11 +521,11 @@ namespace Pchp.Library
             zs.total_out = 0;
 
             // negative number omits the zlib header (undocumented feature of zlib)
-            int status = zs.inflateInit(-MAX_WBITS);
+            var status = zs.inflateInit(-MAX_WBITS);
             if (status == zlibConst.Z_OK)
             {
 
-                status = zlib_inflate_rounds(zs, length, out byte[] output);
+                status = zlib_inflate_rounds(zs, length, out var output);
                 if (status == zlibConst.Z_STREAM_END)
                 {
                     zs.inflateEnd();
@@ -541,13 +541,13 @@ namespace Pchp.Library
 
         private static int zlib_inflate_rounds(ZStream zs, int max, out byte[] output)
         {
-            int status = zlibConst.Z_OK;
-            int round = 0;
+            var status = zlibConst.Z_OK;
+            var round = 0;
 
             output = null;
-            int bufferFree = 0;
-            int bufferSize = (max != 0 && max < zs.avail_in) ? max : zs.avail_in;
-            int bufferUsed = 0;
+            var bufferFree = 0;
+            var bufferSize = (max != 0 && max < zs.avail_in) ? max : zs.avail_in;
+            var bufferUsed = 0;
 
             do
             {
@@ -619,8 +619,8 @@ namespace Pchp.Library
                 return default(PhpString);
             }
 
-            ZStream zs = new ZStream();
-            int status = zlibConst.Z_OK;
+            var zs = new ZStream();
+            var status = zlibConst.Z_OK;
 
             zs.next_in = data;
             zs.avail_in = data.Length;
@@ -665,10 +665,10 @@ namespace Pchp.Library
 
             if (status == zlibConst.Z_OK)
             {
-                long output_length = zs.total_out + (encoding_mode == (int)ForceConstants.FORCE_GZIP ? GZIP_HEADER_LENGTH + GZIP_FOOTER_LENGTH : GZIP_HEADER_LENGTH);
+                var output_length = zs.total_out + (encoding_mode == (int)ForceConstants.FORCE_GZIP ? GZIP_HEADER_LENGTH + GZIP_FOOTER_LENGTH : GZIP_HEADER_LENGTH);
                 long output_offset = GZIP_HEADER_LENGTH;
 
-                byte[] output = new byte[output_length];
+                var output = new byte[output_length];
                 Buffer.BlockCopy(zs.next_out, 0, output, (int)output_offset, (int)zs.total_out);
 
                 // fill the header
@@ -681,7 +681,7 @@ namespace Pchp.Library
 
                 if (encoding_mode == (int)ForceConstants.FORCE_GZIP)
                 {
-                    uint crc = PhpHash.HashPhpResource.CRC32B.ComputeCRC32(data); // 4-bytes
+                    var crc = PhpHash.HashPhpResource.CRC32B.ComputeCRC32(data); // 4-bytes
                     
                     output[output_length - 8] = (byte)(crc);
                     output[output_length - 7] = (byte)(crc >> 8);
@@ -793,7 +793,7 @@ namespace Pchp.Library
             }
 
             var returnValue = new PhpArray();
-            int blockLength = 8192;
+            var blockLength = 8192;
 
             while (!fs.Eof)
             {

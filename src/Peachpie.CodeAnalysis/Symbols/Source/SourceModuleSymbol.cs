@@ -12,9 +12,9 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal sealed class SourceModuleSymbol : ModuleSymbol, IModuleSymbol
     {
-        readonly SourceAssemblySymbol _sourceAssembly;
-        readonly string _name;
-        readonly NamespaceSymbol _ns;
+        private readonly SourceAssemblySymbol _sourceAssembly;
+        private readonly string               _name;
+        private readonly NamespaceSymbol      _ns;
 
         /// <summary>
         /// Tables of all source symbols to be compiled within the source module.
@@ -62,7 +62,7 @@ namespace Pchp.CodeAnalysis.Symbols
         internal sealed override NamedTypeSymbol LookupTopLevelMetadataType(ref MetadataTypeName emittedName)
         {
             NamedTypeSymbol result;
-            NamespaceSymbol scope = this.GlobalNamespace; //.LookupNestedNamespace(emittedName.NamespaceSegments);
+            var scope = this.GlobalNamespace; //.LookupNestedNamespace(emittedName.NamespaceSegments);
 
             if ((object)scope == null)
             {
@@ -79,7 +79,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return result;
         }
 
-        ImmutableArray<AttributeData> _lazyAttributesToEmit;
+        private ImmutableArray<AttributeData> _lazyAttributesToEmit;
 
         internal override IEnumerable<AttributeData> GetCustomAttributesToEmit(CommonModuleCompilationState compilationState)
         {
@@ -87,7 +87,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (_lazyAttributesToEmit.IsDefault)
             {
-                _lazyAttributesToEmit = CreateAttributesToEmit().ToImmutableArray();
+                _lazyAttributesToEmit = [.. CreateAttributesToEmit()];
             }
 
             attrs = attrs.Concat(_lazyAttributesToEmit);
@@ -96,7 +96,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return attrs;
         }
 
-        IEnumerable<AttributeData> CreateAttributesToEmit()
+        private IEnumerable<AttributeData> CreateAttributesToEmit()
         {
             // [ImportPhpType( ... )]
             var ctor = (MethodSymbol)DeclaringCompilation.GetTypeByMetadataName("Pchp.Core.ImportPhpTypeAttribute").InstanceConstructors.Single();
@@ -104,8 +104,10 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 yield return new SynthesizedAttributeData(
                     ctor,
-                    ImmutableArray.Create(DeclaringCompilation.CreateTypedConstant(
-                        t.IsTraitType() ? t.ConstructedFrom.ConstructUnboundGenericType() : t)),
+                    [
+                        DeclaringCompilation.CreateTypedConstant(
+                        t.IsTraitType() ? t.ConstructedFrom.ConstructUnboundGenericType() : t)
+                    ],
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
             }
 
@@ -119,7 +121,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 {
                     yield return new SynthesizedAttributeData(
                         ctor,
-                        ImmutableArray.Create(DeclaringCompilation.CreateTypedConstant(t)),
+                        [DeclaringCompilation.CreateTypedConstant(t)],
                         ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                 }
             }
@@ -134,7 +136,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 {
                     yield return new SynthesizedAttributeData(
                         ctor,
-                        ImmutableArray.Create(DeclaringCompilation.CreateTypedConstant(t)),
+                        [DeclaringCompilation.CreateTypedConstant(t)],
                         ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                 }
             }
@@ -159,7 +161,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 {
                     yield return new SynthesizedAttributeData(
                         ctor,
-                        ImmutableArray.Create(DeclaringCompilation.CreateTypedConstant(scriptType)),
+                        [DeclaringCompilation.CreateTypedConstant(scriptType)],
                         ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                 }
             }

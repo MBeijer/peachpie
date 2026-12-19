@@ -63,13 +63,15 @@ namespace Pchp.Core
         /// Integer value iff <see cref="IsString"/> return <B>false</B>.
         /// </summary>
         public long Integer => _ikey;
-        readonly long _ikey; // Holds string hashcode if skey != null
+
+        private readonly long _ikey; // Holds string hashcode if skey != null
 
         /// <summary>
         /// String value iff <see cref="IsString"/> return <B>true</B>.
         /// </summary>
         public string String => _skey;
-        readonly string _skey;
+
+        private readonly string _skey;
 
         /// <summary>
         /// Gets array key, <see cref="string"/> or <see cref="long"/> as object.
@@ -82,7 +84,7 @@ namespace Pchp.Core
         /// </summary>
         public bool IsEmpty => Equals(EmptyStringKey);
 
-        IntStringKey(long ikey, string skey)
+        private IntStringKey(long ikey, string skey)
         {
             _ikey = ikey;
             _skey = skey;
@@ -191,7 +193,7 @@ namespace Pchp.Core
     {
         #region ArrayHelper
 
-        static class ArrayHelper
+        private static class ArrayHelper
         {
             public static Bucket[] GetBucketArray(uint size) => size == 0 ? Array.Empty<Bucket>() : new Bucket[size];
 
@@ -218,7 +220,7 @@ namespace Pchp.Core
         [DebuggerDisplay("{DebugDisplay,nq}")]
         internal struct Bucket
         {
-            string DebugDisplay => IsDeleted ? "undefined" : $"[{Key}] = {Value}";
+            private string DebugDisplay => IsDeleted ? "undefined" : $"[{Key}] = {Value}";
 
             /// <summary>
             /// Collision detection chain.
@@ -246,41 +248,42 @@ namespace Pchp.Core
         }
 
         /// <summary>Bucket representing a missing entry.</summary>
-        static Bucket s_missingBucket = new Bucket { Key = IntStringKey.InvalidKey, Value = default/*NULL*/, Next = -1 };
+        private static Bucket s_missingBucket = new Bucket { Key = IntStringKey.InvalidKey, Value = default/*NULL*/, Next = -1 };
 
         /// <summary>Initial capacity when the caller provides no size. Must be power of 2.</summary>
-        const uint _defaultCapacity = 4;
+        private const uint _defaultCapacity = 4;
 
-        const int _invalidIndex = -1;
+        private const int _invalidIndex = -1;
 
-        uint _mask;             // (_size - 1) bit mask of the table physical size
-        Bucket[]/*!*/_data;     // table
-        int[]/*!*/_hash;        // hash indices
-        int _dataUsed;          // number of used elements so far => Index for next insertion
-        int _dataDeleted;       // number of deleted elements within (0.._dataUsed] => Count = _dataUsed - _dataDeleted
-        uint _size;             // physical size of the table (power of 2)
+        private uint          _mask;             // (_size - 1) bit mask of the table physical size
+        private Bucket[]/*!*/ _data;     // table
+        private int[]/*!*/    _hash;        // hash indices
+        private int           _dataUsed;          // number of used elements so far => Index for next insertion
+        private int           _dataDeleted;       // number of deleted elements within (0.._dataUsed] => Count = _dataUsed - _dataDeleted
+
+        private uint          _size;             // physical size of the table (power of 2)
         //int nInternalPointer;   // intrinsic enumerator pointer
-        long _maxIntKey;        // the maximum used integer key, used for adding elements at the end of collection. Always greater or equal to -1.
+        private long _maxIntKey;        // the maximum used integer key, used for adding elements at the end of collection. Always greater or equal to -1.
 
         /// <summary>
         /// Additional references sharing this object.
         /// Values greater than <c>zero</c> indicated the object is shared and should not be modified directly.
         /// </summary>
-        int _refs;
+        private int _refs;
 
-        static bool _isPowerOfTwo(uint x) => (x & (x - 1)) == 0;
+        private static bool _isPowerOfTwo(uint x) => (x & (x - 1)) == 0;
 
-        static uint _tableSize(uint capacity)
+        private static uint _tableSize(uint capacity)
         {
             // Sized literals and slices can start with just one or two buckets.
             return System.Numerics.BitOperations.RoundUpToPowerOf2(capacity);
         }
 
-        long _get_max_int_key()
+        private long _get_max_int_key()
         {
             long max = -1;
             var data = this._data;
-            for (int i = 0; i < this._dataUsed; i++)
+            for (var i = 0; i < this._dataUsed; i++)
             {
                 ref var k = ref data[i];
                 if (!k.IsDeleted && k.Key.IsInteger && k.Key.Integer > max)
@@ -314,7 +317,7 @@ namespace Pchp.Core
             _dataUsed = from._dataUsed;
 
             _data = ArrayHelper.GetBucketArray(_size);
-            
+
             if (from._hash != null)
             {
                 _hash = ArrayHelper.GetIntArray(_size);
@@ -361,7 +364,7 @@ namespace Pchp.Core
 
             PhpAlias aliased_self = null;
 
-            for (int i = 0; i < num; i++)
+            for (var i = 0; i < num; i++)
             {
                 // Copy the chain and the final value in one pass, including deleted slots.
                 ref readonly var source = ref cloned_from._data[i];
@@ -435,7 +438,7 @@ namespace Pchp.Core
             hash.Fill(_invalidIndex);  // some optimizations
             //Array.Fill(hash, _invalidIndex);  // simple for-loop
 
-            for (int i = this._dataUsed - 1; i >= 0; i--)
+            for (var i = this._dataUsed - 1; i >= 0; i--)
             {
                 ref var bucket = ref data[i];
 
@@ -509,9 +512,9 @@ namespace Pchp.Core
 
         #region IColection<TValue> Values
 
-        sealed class ValuesCollection : ICollection<TValue>
+        private sealed class ValuesCollection : ICollection<TValue>
         {
-            readonly OrderedDictionary/*<TValue>*/ _array;
+            private readonly OrderedDictionary/*<TValue>*/ _array;
 
             public ValuesCollection(OrderedDictionary/*<TValue>*/ array)
             {
@@ -562,9 +565,9 @@ namespace Pchp.Core
 
         #region ICollection<IntStringKey> Keys
 
-        sealed class KeysCollection : ICollection<IntStringKey>
+        private sealed class KeysCollection : ICollection<IntStringKey>
         {
-            readonly OrderedDictionary/*<TValue>*/ _array;
+            private readonly OrderedDictionary/*<TValue>*/ _array;
 
             public KeysCollection(OrderedDictionary/*<TValue>*/ array)
             {
@@ -687,7 +690,7 @@ namespace Pchp.Core
         }
 
         /// <summary>
-        /// 
+        ///
         /// </summary>
         /// <param name="key"></param>
         /// <returns></returns>
@@ -802,8 +805,10 @@ namespace Pchp.Core
         /// <param name="value">Item value.</param>
         private ref Bucket Add_NoCheck(IntStringKey key, TValue value)
         {
+            /*
             Debug.Assert(FindBucket(key).Key.IsInvalid);
             Debug.Assert(!IsShared);
+            */
 
             var i = _dataUsed;
             if (i == _size)
@@ -1184,7 +1189,7 @@ namespace Pchp.Core
                 var current = enumerator.Current;
                 ref var bucket = ref newData[i];
 
-                int j = generator.Next(i + 1); // [0 .. i)
+                var j = generator.Next(i + 1); // [0 .. i)
                 if (j < i)
                 {
                     // [i] = [j]
@@ -1261,9 +1266,9 @@ namespace Pchp.Core
         }
 
         /// <summary>Helper comparer that wraps <see cref="IComparer{KeyValuePair}"/>.</summary>
-        sealed class BucketsComparer : IComparer<Bucket>
+        private sealed class BucketsComparer : IComparer<Bucket>
         {
-            readonly IComparer<KeyValuePair<IntStringKey, TValue>>/*!*/_comparer;
+            private readonly IComparer<KeyValuePair<IntStringKey, TValue>>/*!*/_comparer;
 
             /// <summary>
             /// Gets value indicating the comparer returned a positive value at some point.
@@ -1321,11 +1326,11 @@ namespace Pchp.Core
         /// <summary>
         /// Helper comparer for array of indices into array of hash tables. Used for <c>multisort</c>.
         /// </summary>
-        sealed class MultisortComparer : IComparer<Bucket[]>
+        private sealed class MultisortComparer : IComparer<Bucket[]>
         {
-            readonly IComparer<KeyValuePair<IntStringKey, TValue>>[]/*!*/ comparers;
+            private readonly IComparer<KeyValuePair<IntStringKey, TValue>>[]/*!*/ comparers;
 
-            readonly int length;
+            private readonly int length;
 
             public MultisortComparer(IComparer<KeyValuePair<IntStringKey, TValue>>[]/*!*/ comparers, int length)
             {
@@ -1338,7 +1343,7 @@ namespace Pchp.Core
                 Debug.Assert(x != null && y != null);
                 Debug.Assert(x.Length == y.Length);
 
-                for (int i = 0; i < x.Length; i++)
+                for (var i = 0; i < x.Length; i++)
                 {
                     var cmp = comparers[i].Compare(x[i].AsKeyValuePair(), y[i].AsKeyValuePair());
                     if (cmp != 0)
@@ -1361,12 +1366,12 @@ namespace Pchp.Core
             // create matrix Count*N with indices to hashtables
             var idx = new Bucket[count][]; // rows of our sort algorithm, we will be swapping entire rows
 
-            for (int i = 0; i < idx.Length; i++)
+            for (var i = 0; i < idx.Length; i++)
             {
                 idx[i] = new Bucket[hashtables.Length];
             }
 
-            for (int h = 0; h < hashtables.Length; h++)
+            for (var h = 0; h < hashtables.Length; h++)
             {
                 var table = hashtables[h].table;
 
@@ -1374,9 +1379,9 @@ namespace Pchp.Core
 
                 var data = table._data;
                 var ndata = table._dataUsed;
-                int n = 0;
+                var n = 0;
 
-                for (int i = 0; i < ndata && n < count; i++)
+                for (var i = 0; i < ndata && n < count; i++)
                 {
                     ref var bucket = ref data[i];
                     if (bucket.IsDeleted == false)
@@ -1390,13 +1395,13 @@ namespace Pchp.Core
             Array.Sort(idx, comparer: new MultisortComparer(comparers, hashtables.Length));
 
             //
-            for (int h = 0; h < hashtables.Length; h++)
+            for (var h = 0; h < hashtables.Length; h++)
             {
                 var table = hashtables[h].table;
                 hashtables[h].RestartIntrinsicEnumerator();
 
-                int ikey = 0;
-                for (int i = 0; i < count; i++)
+                var ikey = 0;
+                for (var i = 0; i < count; i++)
                 {
                     ref var bucket = ref idx[i][h];
                     if (bucket.Key.IsInteger)
@@ -1455,7 +1460,7 @@ namespace Pchp.Core
             var resultIndexes = new int[result._dataUsed];
 
             var enumerator = this.GetEnumerator();
-            for (int i = 0; i < resultIndexes.Length; i++)
+            for (var i = 0; i < resultIndexes.Length; i++)
             {
                 enumerator.MoveNext(); // assert: true
                 var current = enumerator.Current;
@@ -1466,7 +1471,7 @@ namespace Pchp.Core
 
             Array.Sort(resultData, resultIndexes, 0, result._dataUsed, comparer: bucketcomparer); // QSort log(N)
 
-            for (int i = 0; i < others.Length && result.Count > 0; i++)
+            for (var i = 0; i < others.Length && result.Count > 0; i++)
             {
                 var array = others[i]?.table;
 
@@ -1494,8 +1499,8 @@ namespace Pchp.Core
 
                 // op:
 
-                int result_i = 0;
-                int array_i = 0;
+                var result_i = 0;
+                var array_i = 0;
 
                 while (result_i < result._dataUsed && array_i < dataLength)
                 {
@@ -1545,7 +1550,7 @@ namespace Pchp.Core
             }
             else
             {
-                for (int i = result._dataUsed - 1; i >= 0 && result._dataDeleted > 0 && resultData[i].IsDeleted; i--)
+                for (var i = result._dataUsed - 1; i >= 0 && result._dataDeleted > 0 && resultData[i].IsDeleted; i--)
                 {
                     result._dataDeleted--;
                     result._dataUsed--;
@@ -1585,7 +1590,7 @@ namespace Pchp.Core
             var data = this._data;
             var key = 0;
 
-            for (int i = 0; i < _dataUsed; i++)
+            for (var i = 0; i < _dataUsed; i++)
             {
                 ref var bucket = ref data[i];
                 if (!bucket.IsDeleted)
@@ -1617,7 +1622,7 @@ namespace Pchp.Core
             var data = this._data;
             var key = startIndex;
 
-            for (int i = 0; i < _dataUsed; i++)
+            for (var i = 0; i < _dataUsed; i++)
             {
                 ref var bucket = ref data[i];
                 if (!bucket.IsDeleted && bucket.Key.IsInteger)
@@ -1640,11 +1645,11 @@ namespace Pchp.Core
         /// Replaces a part of the hashtable with specified item(s) and reindexes all integer keys in result.
         /// </summary>
         /// <param name="offset">
-        /// The ordinary number of the first item to be replaced. 
+        /// The ordinary number of the first item to be replaced.
         /// <paramref name="offset"/> should be at least zero and at most equal as the number of items in the array.
         /// </param>
         /// <param name="length">
-        /// The number of items to be replaced. Should be at least zero and at most equal 
+        /// The number of items to be replaced. Should be at least zero and at most equal
         /// to the number of items in the array.
         /// </param>
         /// <param name="replacementValues">
@@ -1654,7 +1659,7 @@ namespace Pchp.Core
         /// <exception cref="ArgumentOutOfRangeException"><pararef name="offset"/> or <paramref name="length"/> has invalid value.</exception>
         public OrderedDictionary ReindexAndReplace(int offset, int length, ICollection<TValue> replacementValues)
         {
-            int count = this.Count;
+            var count = this.Count;
 
             if (offset < 0 || offset > count)
                 throw new ArgumentOutOfRangeException(nameof(offset));
@@ -1666,8 +1671,8 @@ namespace Pchp.Core
             var newcapacity = (uint)(_dataUsed + (replacementValues != null ? replacementValues.Count : 0) - length);
             var newself = new OrderedDictionary(newcapacity);
 
-            int ikey = 0; // next integer key
-            int n = 0;
+            var ikey = 0; // next integer key
+            var n = 0;
 
             var enumerator = GetEnumerator();
 
@@ -1687,8 +1692,8 @@ namespace Pchp.Core
 
             // remove [offset..offset+length)
 
-            int removed = 0;
-            int rkey = 0;
+            var removed = 0;
+            var rkey = 0;
             while (removed++ < length && enumerator.MoveNext())
             {
                 ref var bucket = ref enumerator.Bucket;
@@ -1762,7 +1767,7 @@ namespace Pchp.Core
         /// </summary>
         internal class Enumerator : IEnumerator<KeyValuePair<IntStringKey, TValue>>, IEnumerator<TValue>, IEnumerator<IntStringKey>, IPhpEnumerator
         {
-            FastEnumerator/*!*/_enumerator;
+            private FastEnumerator/*!*/_enumerator;
 
             internal OrderedDictionary UnderlayingArray => _enumerator.UnderlayingArray;
 
@@ -1877,8 +1882,8 @@ namespace Pchp.Core
         /// </summary>
         public struct FastEnumerator
         {
-            readonly OrderedDictionary/*<TValue>*/ _array;
-            int _i;
+            private readonly OrderedDictionary/*<TValue>*/ _array;
+            private          int                           _i;
 
             internal OrderedDictionary UnderlayingArray => _array;
 

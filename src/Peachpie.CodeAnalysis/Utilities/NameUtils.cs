@@ -50,9 +50,9 @@ namespace Pchp.CodeAnalysis
             }
 
             // count name parts
-            int ndots = 0;
+            var ndots = 0;
 
-            for (int i = 0; i < clrnamespace.Length; i++)
+            for (var i = 0; i < clrnamespace.Length; i++)
             {
                 var ch = clrnamespace[i];
                 if (ch == '.' || ch == QualifiedName.Separator)
@@ -65,7 +65,7 @@ namespace Pchp.CodeAnalysis
             var names = new Name[ndots + 1];
 
             int lastDot = 0, n = 0;
-            for (int i = 0; i < clrnamespace.Length; i++)
+            for (var i = 0; i < clrnamespace.Length; i++)
             {
                 var ch = clrnamespace[i];
                 if (ch == '.' || ch == QualifiedName.Separator)
@@ -92,31 +92,31 @@ namespace Pchp.CodeAnalysis
             // fully qualified
             if (name[0] == QualifiedName.Separator)
             {
-                name = name.Substring(1);
+                name           = name[1..];
                 fullyQualified = true;
             }
 
             // parse name
             Name[] namespaces;
 
-            int to = name.IndexOf(QualifiedName.Separator);
+            var to = name.IndexOf(QualifiedName.Separator);
             if (to < 0)
             {
                 namespaces = Name.EmptyNames;
             }
             else
             {
-                int from = 0;
-                List<Name> namespacesList = new List<Name>(4);
+                var from = 0;
+                var namespacesList = new List<Name>(4);
                 do
                 {
-                    string part = name.Substring(from, to - from);
+                    var part = name.Substring(from, to - from);
                     namespacesList.Add(new Name(part));
                     from = to + 1;
                 } while ((to = name.IndexOf(QualifiedName.Separator, from)) > 0);
 
-                name = name.Substring(from);
-                namespaces = namespacesList.ToArray();
+                name       = name[from..];
+                namespaces = [.. namespacesList];
             }
 
             // create QualifiedName
@@ -192,7 +192,7 @@ namespace Pchp.CodeAnalysis
             if (names1.Length != names2.Length)
                 return false;
 
-            for (int i = 0; i < names1.Length; i++)
+            for (var i = 0; i < names1.Length; i++)
                 if (names1[i] != names2[i])
                     return false;
 
@@ -207,8 +207,8 @@ namespace Pchp.CodeAnalysis
         /// </remarks>
         public static bool NameEquals(this QualifiedName name1, QualifiedName name2)
         {
-            bool name1Empty = name1.IsEmpty();
-            bool name2Empty = name2.IsEmpty();
+            var name1Empty = name1.IsEmpty();
+            var name2Empty = name2.IsEmpty();
             if (name1Empty || name2Empty)
             {
                 return name1Empty && name2Empty;
@@ -255,7 +255,7 @@ namespace Pchp.CodeAnalysis
                 if (varname[0] == '$')
                 {
                     // $varname
-                    varname = varname.Substring(1);
+                    varname = varname[1..];
                 }
 
                 if (varname.Length != 0)
@@ -360,9 +360,9 @@ namespace Pchp.CodeAnalysis
             public static QualifiedName stdClass { get { return new QualifiedName(new Name("stdClass")); } }
             public static QualifiedName Stringable { get { return new QualifiedName(new Name("Stringable")); } }
 
-            public static QualifiedName System => new QualifiedName(new Name("System"));
-            public static QualifiedName System_Object => new QualifiedName(new Name("Object"), new[] { new Name("System") });
-            public static QualifiedName System_DateTime => new QualifiedName(new Name("DateTime"), new[] { new Name("System") });
+            public static QualifiedName System          => new QualifiedName(new Name("System"));
+            public static QualifiedName System_Object   => new QualifiedName(new Name("Object"), [new Name("System")]);
+            public static QualifiedName System_DateTime => new QualifiedName(new Name("DateTime"), [new Name("System")]);
 
             public static QualifiedName UnhandledMatchError => new QualifiedName(new Name("UnhandledMatchError"), Name.EmptyNames, true);
 

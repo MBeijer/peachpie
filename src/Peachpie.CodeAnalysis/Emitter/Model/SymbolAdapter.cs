@@ -62,10 +62,11 @@ namespace Pchp.CodeAnalysis
             if ((DeclaredAccessibility == Accessibility.Private || DeclaredAccessibility == Accessibility.Protected) &&
                 Emit.PEModuleBuilder.MemberVisibility(this) == Cci.TypeMemberVisibility.Public)
             {
-                attrs = attrs.Concat(new[]
-                {
-                    (Cci.ICustomAttribute)((Emit.PEModuleBuilder)context.Module).Compilation.GetPhpMemberVisibilityAttribute(this, DeclaredAccessibility)
-                });
+                attrs = attrs.Concat(
+                [
+                    (Cci.ICustomAttribute)((Emit.PEModuleBuilder)context.Module).Compilation.GetPhpMemberVisibilityAttribute(this, DeclaredAccessibility),
+                ]
+                );
             }
 
             return attrs;

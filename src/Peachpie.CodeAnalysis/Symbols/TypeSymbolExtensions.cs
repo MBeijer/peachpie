@@ -527,7 +527,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public static bool IsPossibleArrayGenericInterface(this TypeSymbol _type)
         {
-            NamedTypeSymbol t = _type as NamedTypeSymbol;
+            var t = _type as NamedTypeSymbol;
             if ((object)t == null)
             {
                 return false;
@@ -535,7 +535,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             t = (NamedTypeSymbol)t.OriginalDefinition;
 
-            SpecialType st = t.SpecialType;
+            var st = t.SpecialType;
 
             if (st == SpecialType.System_Collections_Generic_IList_T ||
                 st == SpecialType.System_Collections_Generic_ICollection_T ||
@@ -549,11 +549,11 @@ namespace Pchp.CodeAnalysis.Symbols
             return false;
         }
 
-        private static readonly string[] s_expressionsNamespaceName = { "Expressions", "Linq", "System", "" };
+        private static readonly string[] s_expressionsNamespaceName = ["Expressions", "Linq", "System", ""];
 
         private static bool CheckFullName(Symbol symbol, string[] names)
         {
-            for (int i = 0; i < names.Length; i++)
+            for (var i = 0; i < names.Length; i++)
             {
                 if ((object)symbol == null || symbol.Name != names[i]) return false;
                 symbol = symbol.ContainingSymbol;
@@ -679,11 +679,11 @@ namespace Pchp.CodeAnalysis.Symbols
             // or int*****************...* we implement manual tail recursion rather than 
             // doing the natural recursion.
 
-            TypeSymbol current = type;
+            var current = type;
 
             while (true)
             {
-                bool isNestedNamedType = false;
+                var isNestedNamedType = false;
 
                 // Visit containing types from outer-most to inner-most.
                 switch (current.TypeKind)
@@ -1118,7 +1118,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             if (checkedTypes == null)
             {
-                checkedTypes = new HashSet<TypeSymbol>();
+                checkedTypes = [];
             }
 
             return checkedTypes.Add(type);
@@ -1169,7 +1169,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         internal static int ComputeHashCode(this NamedTypeSymbol type)
         {
-            int code = type.OriginalDefinition.GetHashCode();
+            var code = type.OriginalDefinition.GetHashCode();
             code = Hash.Combine(type.ContainingType, code);
 
             // Unconstructed type may contain alpha-renamed type parameters while
@@ -1345,8 +1345,8 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             var container = @namespace.ContainingNamespace;
-            int separator = namespaceName.LastIndexOf('.', length - 1, length);
-            int offset = 0;
+            var separator = namespaceName.LastIndexOf('.', length - 1, length);
+            var offset = 0;
             if (separator >= 0)
             {
                 if (container.IsGlobalNamespace)
@@ -1359,7 +1359,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return false;
                 }
 
-                int n = separator + 1;
+                var n = separator + 1;
                 offset = n;
                 length -= n;
             }

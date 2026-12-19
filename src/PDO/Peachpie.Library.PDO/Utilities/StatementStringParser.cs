@@ -30,10 +30,10 @@ namespace Peachpie.Library.PDO.Utilities
             // to be overriden
         }
 
-        static bool TryGetVariableName(string text, int index, out int length)
+        private static bool TryGetVariableName(string text, int index, out int length)
         {
             // [0-9A-Za-z_]+
-            int i = index;
+            var i = index;
             while (i < text.Length)
             {
                 var ch = text[i];
@@ -61,9 +61,9 @@ namespace Peachpie.Library.PDO.Utilities
             }
 
             // current token
-            int tstart = 0;
+            var tstart = 0;
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 switch (text[i])
                 {

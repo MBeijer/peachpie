@@ -70,7 +70,7 @@ namespace Pchp.CodeAnalysis
             Contract.ThrowIfNull(array);
             Contract.ThrowIfNull(func);
 
-            for (int i = 0; i < array.Length; i++)
+            for (var i = 0; i < array.Length; i++)
             {
                 func(array[i]);
             }
@@ -84,7 +84,7 @@ namespace Pchp.CodeAnalysis
             Contract.ThrowIfNull(array);
             Contract.ThrowIfNull(func);
 
-            for (int i = 0; i < array.Length; i++)
+            for (var i = 0; i < array.Length; i++)
             {
                 func(i, array[i]);
             }
@@ -113,7 +113,7 @@ namespace Pchp.CodeAnalysis
             }
 
             var tmp = new T[arr2.Length];
-            int i = 0;
+            var i = 0;
             for (; i < arr1.Length; i++)
             {
                 tmp[i] = mixer(arr1[i], arr2[i]);
@@ -145,7 +145,7 @@ namespace Pchp.CodeAnalysis
                 arr1 = h;
             }
 
-            int i = 0;
+            var i = 0;
             for (; i < arr1.Length; i++)
             {
                 if (!arr1[i].Equals(arr2[i]))
@@ -170,7 +170,7 @@ namespace Pchp.CodeAnalysis
             Contract.ThrowIfNull(predicate);
             Debug.Assert(!array.IsDefault);
 
-            for (int i = 0; i < array.Length; i++)
+            for (var i = 0; i < array.Length; i++)
             {
                 if (predicate(array[i])) return i;
             }
@@ -229,8 +229,8 @@ namespace Pchp.CodeAnalysis
             _predicate = predicate ?? throw new ArgumentNullException(nameof(predicate));
         }
 
-        readonly Predicate<T> _predicate;
-        readonly IList<T> _list;
+        private readonly Predicate<T> _predicate;
+        private readonly IList<T>     _list;
 
         public T this[int index] { get => _list[index]; set => _list[index] = value; }
 

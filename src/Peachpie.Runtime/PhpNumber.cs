@@ -18,7 +18,7 @@ namespace Pchp.Core
     {
         #region nested enum: NumberType
 
-        enum NumberType
+        private enum NumberType
         {
             @long = 0,
             @double = 1,
@@ -31,14 +31,11 @@ namespace Pchp.Core
         /// <summary>
         /// Number type.
         /// </summary>
-        [FieldOffset(0)]
-        readonly NumberType _type;
+        [FieldOffset(0)] private readonly NumberType _type;
 
-        [FieldOffset(4)]
-        readonly long _long;
+        [FieldOffset(4)] private readonly long _long;
 
-        [FieldOffset(4)]
-        readonly double _double;
+        [FieldOffset(4)] private readonly double _double;
 
         #endregion
 
@@ -84,9 +81,9 @@ namespace Pchp.Core
 
         #region Debug
 
-        string GetDebuggerValue => ToString();
+        private string GetDebuggerValue => ToString();
 
-        string GetDebuggerType { get { return IsLong ? PhpVariable.TypeNameInteger : PhpVariable.TypeNameDouble; } }
+        private string GetDebuggerType { get { return IsLong ? PhpVariable.TypeNameInteger : PhpVariable.TypeNameDouble; } }
 
         #endregion
 
@@ -380,7 +377,7 @@ namespace Pchp.Core
         public static PhpNumber Add(long x, long y)
         {
             // LONG + LONG
-            long rl = unchecked(x + y);
+            var rl = unchecked(x + y);
 
             if ((x & Operators.LONG_SIGN_MASK) != (rl & Operators.LONG_SIGN_MASK) &&    // result has different sign than x
                 (x & Operators.LONG_SIGN_MASK) == (y & Operators.LONG_SIGN_MASK)        // x and y have the same sign                
@@ -482,7 +479,7 @@ namespace Pchp.Core
         /// <summary>
         /// Implements <c>+</c> operator for unconvertible values or arrays.
         /// </summary>
-        static PhpValue AddNonNumbers(ref PhpValue x, ref PhpValue y)
+        private static PhpValue AddNonNumbers(ref PhpValue x, ref PhpValue y)
         {
             var arr_x = x.AsArray();
             var arr_y = y.AsArray();
@@ -597,7 +594,7 @@ namespace Pchp.Core
         /// </summary>
         public static PhpNumber Sub(long lx, long ly)
         {
-            long rl = unchecked(lx - ly);
+            var rl = unchecked(lx - ly);
 
             if ((lx & Operators.LONG_SIGN_MASK) != (rl & Operators.LONG_SIGN_MASK) &&   // result has different sign than x
                 (lx & Operators.LONG_SIGN_MASK) != (ly & Operators.LONG_SIGN_MASK)      // x and y have the same sign                
@@ -871,9 +868,9 @@ namespace Pchp.Core
         /// </summary>
         public static PhpNumber Multiply(long lx, long ly)
         {
-            long lr = unchecked(lx * ly);
-            double dr = (double)lx * (double)ly;
-            double delta = (double)lr - dr;
+            var lr = unchecked(lx * ly);
+            var dr = (double)lx * (double)ly;
+            var delta = (double)lr - dr;
 
             // check for overflow
             if ((dr + delta) != dr)
@@ -1090,7 +1087,7 @@ namespace Pchp.Core
         //Pow_number_number = ct.PhpNumber.Method("Pow", ct.PhpNumber, ct.PhpNumber);
         public static PhpNumber Pow(PhpNumber x, PhpNumber y) => Pow(ref x, ref y);
 
-        static PhpNumber Pow(ref PhpNumber x, ref PhpNumber y)
+        private static PhpNumber Pow(ref PhpNumber x, ref PhpNumber y)
         {
             if (x.IsDouble) return Create(Pow(x.Double, y.ToDouble()));
             if (y.IsDouble) return Create(Pow(x.ToDouble(), y.Double));
@@ -1115,7 +1112,7 @@ namespace Pchp.Core
                 }
 
                 long l1 = 1;    // long result if possible
-                long l2 = lbase;
+                var l2 = lbase;
 
                 try
                 {

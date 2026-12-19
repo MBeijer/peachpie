@@ -313,7 +313,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     var originalctors = _originalDefinition.InstanceConstructors;
                     var result = new MethodSymbol[originalctors.Length];
 
-                    for (int i = 0; i < result.Length; i++)
+                    for (var i = 0; i < result.Length; i++)
                     {
                         result[i] = originalctors[i].AsMember(this);
                     }

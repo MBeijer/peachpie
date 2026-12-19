@@ -110,13 +110,13 @@ namespace Pchp.Core.Utilities
         private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
 
         [DllImport("kernel32.dll", SetLastError = true)]
-        static extern IntPtr GetStdHandle(int nStdHandle);
+        private static extern IntPtr GetStdHandle(int nStdHandle);
 
         public const int STD_INPUT_HANDLE = -10;
         public const int STD_OUTPUT_HANDLE = -11;
         public const int STD_ERROR_HANDLE = -12;
 
-        const uint ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
+        private const uint ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
 
         /// <summary>
         /// Gets value indicating whether console mode of given Std input/output/error handle
@@ -166,7 +166,7 @@ namespace Pchp.Core.Utilities
         private static extern bool GetVersionEx(ref OSVERSIONINFOEX osVersionInfo);
 
         [StructLayout(LayoutKind.Sequential)]
-        struct OSVERSIONINFOEX
+        private struct OSVERSIONINFOEX
         {
             public int dwOSVersionInfoSize;
             public int dwMajorVersion;
@@ -203,10 +203,10 @@ namespace Pchp.Core.Utilities
         }
 
         [DllImport("kernel32.dll", BestFitMapping = false, CharSet = CharSet.Auto, SetLastError = true)]
-        static extern bool GetFileAttributesEx(string name, int fileInfoLevel, ref WIN32_FILE_ATTRIBUTE_DATA lpFileInformation);
+        private static extern bool GetFileAttributesEx(string name, int fileInfoLevel, ref WIN32_FILE_ATTRIBUTE_DATA lpFileInformation);
 
         [Serializable]
-        struct WIN32_FILE_ATTRIBUTE_DATA
+        private struct WIN32_FILE_ATTRIBUTE_DATA
         {
             internal int fileAttributes;
 
@@ -221,11 +221,11 @@ namespace Pchp.Core.Utilities
             internal int fileSizeLow;
         }
 
-        struct FILE_TIME
+        private struct FILE_TIME
         {
-            uint ftTimeLow;
+            private uint ftTimeLow;
 
-            uint ftTimeHigh;
+            private uint ftTimeHigh;
 
             public FILE_TIME(long fileTime)
             {

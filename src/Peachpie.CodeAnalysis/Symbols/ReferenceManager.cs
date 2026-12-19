@@ -16,21 +16,21 @@ namespace Pchp.CodeAnalysis
     {
         internal class ReferenceManager : CommonReferenceManager // TODO: inherit the generic version with all the Binding & resolving stuff
         {
-            ImmutableArray<MetadataReference> _lazyExplicitReferences;
-            ImmutableArray<MetadataReference> _lazyImplicitReferences = ImmutableArray<MetadataReference>.Empty;
-            ImmutableDictionary<MetadataReference, IAssemblySymbolInternal> _referencesMap;
-            ImmutableDictionary<IAssemblySymbol, MetadataReference> _metadataMap;
-            AssemblySymbol _lazyCorLibrary, _lazyPhpCorLibrary;
+            private ImmutableArray<MetadataReference>                               _lazyExplicitReferences;
+            private ImmutableArray<MetadataReference>                               _lazyImplicitReferences = ImmutableArray<MetadataReference>.Empty;
+            private ImmutableDictionary<MetadataReference, IAssemblySymbolInternal> _referencesMap;
+            private ImmutableDictionary<IAssemblySymbol, MetadataReference>         _metadataMap;
+            private AssemblySymbol                                                  _lazyCorLibrary, _lazyPhpCorLibrary;
 
-            public Dictionary<AssemblyIdentity, PEAssemblySymbol> ObservedMetadata => _observedMetadata;
-            readonly Dictionary<AssemblyIdentity, PEAssemblySymbol> _observedMetadata;
+            public           Dictionary<AssemblyIdentity, PEAssemblySymbol> ObservedMetadata => _observedMetadata;
+            private readonly Dictionary<AssemblyIdentity, PEAssemblySymbol> _observedMetadata;
 
-            public string SimpleAssemblyName => _simpleAssemblyName;
-            readonly string _simpleAssemblyName;
+            public           string SimpleAssemblyName => _simpleAssemblyName;
+            private readonly string _simpleAssemblyName;
 
-            public AssemblyIdentityComparer IdentityComparer => _identityComparer;
-            readonly AssemblyIdentityComparer _identityComparer;
-            readonly string _sdkdir;
+            public           AssemblyIdentityComparer IdentityComparer => _identityComparer;
+            private readonly AssemblyIdentityComparer _identityComparer;
+            private readonly string                   _sdkdir;
 
             /// <summary>
             /// Diagnostics produced during reference resolution and binding.
@@ -89,12 +89,12 @@ namespace Pchp.CodeAnalysis
             /// <summary>
             /// Checks the assembly identities are similar - this is a quick workaround to use assemblies as resolved by build system (versions might not match).
             /// </summary>
-            static bool IsIdentitySimilar(AssemblyIdentity a, AssemblyIdentity b)
+            private static bool IsIdentitySimilar(AssemblyIdentity a, AssemblyIdentity b)
             {
                 return a.Name == b.Name && (!a.HasPublicKey || !b.HasPublicKey || a.PublicKey.Equals(b.PublicKey));
             }
 
-            AssemblySymbol CreateAssemblyFromIdentity(MetadataReferenceResolver resolver, AssemblyIdentity identity, string basePath, List<PEModuleSymbol> modules)
+            private AssemblySymbol CreateAssemblyFromIdentity(MetadataReferenceResolver resolver, AssemblyIdentity identity, string basePath, List<PEModuleSymbol> modules)
             {
                 if (!_observedMetadata.TryGetValue(identity, out var ass))
                 {
@@ -119,7 +119,7 @@ namespace Pchp.CodeAnalysis
                     //
                     if (resolver != null)
                     {
-                        string keytoken = string.Join("", identity.PublicKeyToken.Select(b => b.ToString("x2")));
+                        var keytoken = string.Join("", identity.PublicKeyToken.Select(b => b.ToString("x2")));
                         var pes = resolver.ResolveReference(identity.Name + ".dll", basePath, MetadataReferenceProperties.Assembly)
                             .Concat(resolver.ResolveReference($"{identity.Name}/v4.0_{identity.Version}__{keytoken}/{identity.Name}.dll", basePath, MetadataReferenceProperties.Assembly));
 
@@ -142,9 +142,9 @@ namespace Pchp.CodeAnalysis
                 return ass;
             }
 
-            void SetReferencesOfReferencedModules(MetadataReferenceResolver resolver, List<PEModuleSymbol> modules)
+            private void SetReferencesOfReferencedModules(MetadataReferenceResolver resolver, List<PEModuleSymbol> modules)
             {
-                for (int i = 0; i < modules.Count; i++)
+                for (var i = 0; i < modules.Count; i++)
                 {
                     if (modules[i].HasReferencesSet)
                     {
@@ -157,7 +157,7 @@ namespace Pchp.CodeAnalysis
                     var ass = modules[i].ContainingAssembly;
                     var basePath = PathUtilities.GetDirectoryName((ass as PEAssemblySymbol)?.FilePath);
 
-                    for (int j = 0; j < refs.Length; j++)
+                    for (var j = 0; j < refs.Length; j++)
                     {
                         var symbol = CreateAssemblyFromIdentity(resolver, refs[j], basePath, modules);
                         symbols[j] = symbol;

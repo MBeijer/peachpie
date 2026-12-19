@@ -83,7 +83,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override TypeSymbol GetGenericTypeParamSymbol(int position)
         {
-            PENamedTypeSymbol type = _typeContextOpt;
+            var type = _typeContextOpt;
 
             while ((object)type != null && (type.MetadataArity - type.Arity) > position)
             {
@@ -130,7 +130,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             try
             {
-                AssemblySymbol assembly = (AssemblySymbol)moduleSymbol.ReferencedAssemblySymbols[referencedAssemblyIndex];
+                var assembly = (AssemblySymbol)moduleSymbol.ReferencedAssemblySymbols[referencedAssemblyIndex];
                 return assembly.LookupTopLevelMetadataType(ref emittedName, digThroughForwardedTypes: true);
             }
             catch (Exception e) when (FatalError.Report(e)) // Trying to get more useful Watson dumps.
@@ -184,7 +184,7 @@ namespace Pchp.CodeAnalysis.Symbols
             // find the one which *exactly* matches the given identity.
             // No unification will be performed
             var assemblies = this.moduleSymbol.ReferencedAssemblies;
-            for (int i = 0; i < assemblies.Length; i++)
+            for (var i = 0; i < assemblies.Length; i++)
             {
                 if (identity.Equals(assemblies[i]))
                 {
@@ -298,10 +298,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
             Debug.Assert((object)result != null);
 
-            ConcurrentDictionary<TypeDefinitionHandle, TypeSymbol> cache = GetTypeHandleToTypeMap();
+            var cache = GetTypeHandleToTypeMap();
             Debug.Assert(cache != null);
 
-            TypeSymbol newresult = cache.GetOrAdd(typeDef, result);
+            var newresult = cache.GetOrAdd(typeDef, result);
             Debug.Assert(ReferenceEquals(newresult, result) || (newresult.Kind == SymbolKind.ErrorType));
 
             return newresult;
@@ -311,9 +311,9 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(typeSymbol is PENamedTypeSymbol || typeSymbol is ErrorTypeSymbol);
 
-            foreach (Symbol member in typeSymbol.GetMembers())//.GetMembersUnordered())
+            foreach (var member in typeSymbol.GetMembers())//.GetMembersUnordered())
             {
-                PEMethodSymbol method = member as PEMethodSymbol;
+                var method = member as PEMethodSymbol;
                 if ((object)method != null && method.Handle == targetMethodDef)
                 {
                     return method;
@@ -327,9 +327,9 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(typeSymbol is PENamedTypeSymbol || typeSymbol is ErrorTypeSymbol);
 
-            foreach (Symbol member in typeSymbol.GetMembers())//.GetMembersUnordered())
+            foreach (var member in typeSymbol.GetMembers())//.GetMembersUnordered())
             {
-                PEFieldSymbol field = member as PEFieldSymbol;
+                var field = member as PEFieldSymbol;
                 if ((object)field != null && field.Handle == fieldDef)
                 {
                     return field;
@@ -380,7 +380,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             if ((object)typeSymbol != null)
             {
-                PENamedTypeSymbol peTypeSymbol = typeSymbol as PENamedTypeSymbol;
+                var peTypeSymbol = typeSymbol as PENamedTypeSymbol;
                 if ((object)peTypeSymbol != null && ReferenceEquals(peTypeSymbol.ContainingPEModule, moduleSymbol))
                 {
                     typeDefsToSearch.Enqueue(peTypeSymbol.Handle);
@@ -394,7 +394,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override MethodDefinitionHandle GetMethodHandle(MethodSymbol method)
         {
-            PEMethodSymbol peMethod = method as PEMethodSymbol;
+            var peMethod = method as PEMethodSymbol;
             if ((object)peMethod != null && ReferenceEquals(peMethod.ContainingModule, moduleSymbol))
             {
                 return peMethod.Handle;

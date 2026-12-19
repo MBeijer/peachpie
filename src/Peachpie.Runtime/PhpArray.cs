@@ -49,7 +49,7 @@ namespace Pchp.Core
         /// <remarks>
         /// Must be decreased immediately after the pass.
         /// </remarks>
-        int _visited;
+        private int _visited;
 
         #region Constructors
 
@@ -82,7 +82,7 @@ namespace Pchp.Core
         public PhpArray(PhpValue[] values)
             : base(values.Length)
         {
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 table.Add(values[i]);
             }
@@ -95,7 +95,7 @@ namespace Pchp.Core
         public PhpArray(PhpValue?[] values)
             : base(values.Length)
         {
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 table.Add(values[i].GetValueOrDefault(PhpValue.Null));
             }
@@ -107,7 +107,7 @@ namespace Pchp.Core
         public PhpArray(string[] values)
             : base(values.Length)
         {
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 table.Add(values[i]);
             }
@@ -222,7 +222,7 @@ namespace Pchp.Core
         {
             var result = new PhpArray(values.Length);
 
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 result.Add(values[i]);
             }
@@ -239,7 +239,7 @@ namespace Pchp.Core
         {
             var result = new PhpArray(values.Length);
 
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 result.AddToEnd(values[i]);
             }
@@ -259,11 +259,11 @@ namespace Pchp.Core
         /// <remarks>If the length of <paramref name="keysValues"/> is odd then its last item is added without a key.</remarks>
         public static PhpArray Keyed(params object[] keysValues)
         {
-            PhpArray result = new PhpArray();
-            int length = keysValues.Length;
-            int remainder = length % 2;
+            var result = new PhpArray();
+            var length = keysValues.Length;
+            var remainder = length % 2;
 
-            for (int i = 0; i < length - remainder; i += 2)
+            for (var i = 0; i < length - remainder; i += 2)
                 result.Add(keysValues[i], keysValues[i + 1]);
 
             if (remainder > 0)
@@ -453,7 +453,7 @@ namespace Pchp.Core
                 case PhpTypeCode.PhpArray:
                     // compare elements:
                     bool incomparable;
-                    int result = CompareArrays(this, value.Array, comparer, out incomparable);
+                    var result = CompareArrays(this, value.Array, comparer, out incomparable);
                     if (incomparable)
                     {
                         PhpException.Throw(PhpError.Warning, ErrResources.incomparable_arrays_compared);
@@ -491,7 +491,7 @@ namespace Pchp.Core
             PhpArray sorted_x, sorted_y;
 
             // if numbers of elements differs:
-            int result = x.Count - y.Count;
+            var result = x.Count - y.Count;
             if (result != 0) return result;
 
             // marks arrays as visited (will be always restored to false value before return):
@@ -581,7 +581,7 @@ namespace Pchp.Core
         /// </remarks>
         public bool StrictCompareEq(PhpArray array)
         {
-            bool incomparable = false;
+            var incomparable = false;
 
             var result = array != null && StrictCompareArrays(this, array, out incomparable);
             if (incomparable)
@@ -600,7 +600,7 @@ namespace Pchp.Core
 		/// <param name="incomparable">Whether arrays are incomparable 
         /// (no difference is found before both arrays enters an infinite recursion). 
         /// Returns <B>true</B> then.</param>
-        static bool StrictCompareArrays(PhpArray x, PhpArray y, out bool incomparable)
+        private static bool StrictCompareArrays(PhpArray x, PhpArray y, out bool incomparable)
         {
             Debug.Assert(x != null && y != null);
 
@@ -621,7 +621,7 @@ namespace Pchp.Core
             x._visited++;
             y._visited++;
 
-            bool result = true;
+            var result = true;
 
             try
             {
@@ -842,7 +842,7 @@ namespace Pchp.Core
 
         public void SetItemAlias(PhpValue index, PhpAlias alias)
         {
-            if (index.TryToIntStringKey(out IntStringKey key))
+            if (index.TryToIntStringKey(out var key))
             {
                 SetItemAlias(key, alias);
             }

@@ -111,7 +111,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var srcparams = SourceParameters;
             var implicitVarArgs = VarargsParam;
 
-            for (int i = 0; i <= srcparams.Length; i++) // how many to be copied from {srcparams}
+            for (var i = 0; i <= srcparams.Length; i++) // how many to be copied from {srcparams}
             {
                 var isfake = /*srcparams[i - 1].IsFake*/ implicitVarArgs != null && i > 0 && srcparams[i - 1].Ordinal >= implicitVarArgs.Ordinal; // parameter was replaced with [params]
                 var hasdefault = false; // i < srcparams.Length && srcparams[i].HasUnmappedDefaultValue();  // ConstantValue couldn't be resolved for optional parameter
@@ -423,7 +423,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Main method wrapper in case it does not return PhpValue.
         /// </summary>
-        void SynthesizeMainMethodWrapper(PEModuleBuilder module, DiagnosticBag diagnostics)
+        private void SynthesizeMainMethodWrapper(PEModuleBuilder module, DiagnosticBag diagnostics)
         {
             if (this.ReturnType != DeclaringCompilation.CoreTypes.PhpValue)
             {
@@ -485,7 +485,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return base.SynthesizeStubs(module, diagnostic);
         }
 
-        void SynthesizeEmptyBody(PEModuleBuilder module, DiagnosticBag diagnostic)
+        private void SynthesizeEmptyBody(PEModuleBuilder module, DiagnosticBag diagnostic)
         {
             Debug.Assert(this.ControlFlowGraph == null);
             Debug.Assert(this.IsAbstract == false);

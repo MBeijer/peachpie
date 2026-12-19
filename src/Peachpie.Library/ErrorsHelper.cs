@@ -35,7 +35,7 @@ namespace Pchp.Library
 
             var lines = trace.GetLines();
             var arr = new PhpArray();
-            for (int i = 1 + skip; i < lines.Length - 1 && arr.Count < limit; i++)
+            for (var i = 1 + skip; i < lines.Length - 1 && arr.Count < limit; i++)
             {
                 arr.Add((PhpValue)lines[i].ToUserFrame());
             }
@@ -77,7 +77,7 @@ namespace Pchp.Library
                 {
                     result.AppendLine();
                     result.AppendLine("Stack trace:");
-                    for (int i = 1; i < lines.Length; i++)
+                    for (var i = 1; i < lines.Length; i++)
                     {
                         lines[i].GetStackTraceLine(i - 1, result);
                         result.AppendLine();

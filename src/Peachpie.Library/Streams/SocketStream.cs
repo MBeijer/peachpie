@@ -154,7 +154,7 @@ namespace Pchp.Library.Streams
                 }
 
                 // raw socket:
-                int rv = Socket.Send(buffer, offset, count, SocketFlags.None);
+                var rv = Socket.Send(buffer, offset, count, SocketFlags.None);
                 eof = rv == 0;
                 return rv;
             }

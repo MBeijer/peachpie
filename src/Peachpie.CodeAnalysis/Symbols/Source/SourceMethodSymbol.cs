@@ -22,12 +22,12 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal partial class SourceMethodSymbol : SourceRoutineSymbol
     {
-        readonly SourceTypeSymbol _type;
-        readonly MethodDecl/*!*/_syntax;
+        private readonly SourceTypeSymbol _type;
+        private readonly MethodDecl/*!*/  _syntax;
 
-        Microsoft.CodeAnalysis.Text.TextSpan NameSpan => _syntax.Name.Span.ToTextSpan();
+        private Microsoft.CodeAnalysis.Text.TextSpan NameSpan => _syntax.Name.Span.ToTextSpan();
 
-        MethodSymbol _lazyOverridenMethod;
+        private MethodSymbol _lazyOverridenMethod;
 
         public SourceMethodSymbol(SourceTypeSymbol/*!*/type, MethodDecl/*!*/syntax)
         {

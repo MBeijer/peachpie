@@ -55,7 +55,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return result;
         }
 
-        static FieldSymbol GetStaticField(INamedTypeSymbol t, string name)
+        private static FieldSymbol GetStaticField(INamedTypeSymbol t, string name)
         {
             FieldSymbol field = null;
 
@@ -76,7 +76,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return field;
         }
 
-        static FieldSymbol GetClassConstant(INamedTypeSymbol t, string name)
+        private static FieldSymbol GetClassConstant(INamedTypeSymbol t, string name)
         {
             FieldSymbol field = null;
 

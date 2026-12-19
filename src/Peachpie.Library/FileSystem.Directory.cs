@@ -128,9 +128,9 @@ namespace Pchp.Library
     {
         public readonly IEnumerator<string> Enumerator;
 
-        readonly PhpDirectory.PhpDirectoryContext _dirctx;
+        private readonly PhpDirectory.PhpDirectoryContext _dirctx;
 
-        const string DirectoryListingName = "stream";
+        private const string DirectoryListingName = "stream";
 
         //private static int DirectoryListingType = PhpResource.RegisterType(DirectoryListingName);
         // Note: PHP uses the stream mechanism listings (opendir etc.)
@@ -209,7 +209,7 @@ namespace Pchp.Library
         {
             if (directory != null)
             {
-                string newPath = FileSystemUtils.AbsolutePath(ctx, directory);
+                var newPath = FileSystemUtils.AbsolutePath(ctx, directory);
                 if (System.IO.Directory.Exists(newPath))
                 {
                     // Note: open_basedir not applied here, URL will not pass through
@@ -427,7 +427,7 @@ namespace Pchp.Library
         /// <param name="dir_handle">The handle passed to a PHP function.</param>
         /// <returns>The enumerator over the files in the DirectoryListing.</returns>
         /// <exception cref="PhpException">When the supplied argument is not a valid <see cref="DirectoryListing"/> resource.</exception>
-        static IEnumerator<string>? ValidListing(PhpResource? dir_handle)
+        private static IEnumerator<string>? ValidListing(PhpResource? dir_handle)
         {
             if (dir_handle is DirectoryListing listing)
             {

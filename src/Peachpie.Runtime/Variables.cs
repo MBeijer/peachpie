@@ -435,7 +435,7 @@ namespace Pchp.Core
             if (!char.IsLetter(name[0]) && name[0] != '_') return false;
 
             // next chars:
-            for (int i = 1; i < name.Length; i++)
+            for (var i = 1; i < name.Length; i++)
             {
                 if (!char.IsLetterOrDigit(name[i]) && name[i] != '_') return false;
             }

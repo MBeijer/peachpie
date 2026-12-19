@@ -528,7 +528,7 @@ namespace Peachpie.Library.Network
 
         #region Helpers
 
-        static bool TryProcessMethodFromStream(PhpValue value, ProcessMethod @default, ref ProcessMethod processing, bool readable = false)
+        private static bool TryProcessMethodFromStream(PhpValue value, ProcessMethod @default, ref ProcessMethod processing, bool readable = false)
         {
             if (Operators.IsSet(value))
             {
@@ -550,7 +550,7 @@ namespace Peachpie.Library.Network
             return true;
         }
 
-        static PhpStream TryProcessMethodFromStream(PhpValue value, bool readable = false)
+        private static PhpStream TryProcessMethodFromStream(PhpValue value, bool readable = false)
         {
             if (Operators.IsSet(value))
             {
@@ -568,7 +568,7 @@ namespace Peachpie.Library.Network
             return null;
         }
 
-        static bool TryProcessMethodFromCallable(PhpValue value, ProcessMethod @default, ref ProcessMethod processing, RuntimeTypeHandle callerCtx)
+        private static bool TryProcessMethodFromCallable(PhpValue value, ProcessMethod @default, ref ProcessMethod processing, RuntimeTypeHandle callerCtx)
         {
             if (Operators.IsSet(value))
             {
@@ -658,20 +658,20 @@ namespace Peachpie.Library.Network
                 case CURLOPT_BINARYTRANSFER: break;   // no effect
                 case CURLOPT_TCP_NODELAY: ch.SetOption(new CurlOption_DisableTcpNagle { OptionValue = value.ToBoolean() }); break;
                 case CURLOPT_PRIVATE: ch.SetOption(new CurlOption_Private { OptionValue = value.GetValue().DeepCopy() }); break;
-                case CURLOPT_TIMEOUT: { if (value.IsLong(out long l)) ch.Timeout = (int)l * 1000; break; }
-                case CURLOPT_TIMEOUT_MS: { if (value.IsLong(out long l)) ch.Timeout = (int)l; break; }
+                case CURLOPT_TIMEOUT: { if (value.IsLong(out var l)) ch.Timeout = (int)l * 1000; break; }
+                case CURLOPT_TIMEOUT_MS: { if (value.IsLong(out var l)) ch.Timeout = (int)l; break; }
                 case CURLOPT_CONNECTTIMEOUT: break;      // TODO: is there an alternative in .NET ?
                 case CURLOPT_CONNECTTIMEOUT_MS: break;   // TODO: is there an alternative in .NET ?
                 case CURLOPT_BUFFERSIZE:
                     {
-                        if (value.IsLong(out long l) && l < int.MaxValue && l >= 0)
+                        if (value.IsLong(out var l) && l < int.MaxValue && l >= 0)
                         {
                             ch.BufferSize = (int)l;
                             return true;
                         }
                         return false;
                     }
-                case CURLOPT_EXPECT_100_TIMEOUT_MS: { if (value.IsLong(out long l)) ch.ContinueTimeout = (int)l; break; }
+                case CURLOPT_EXPECT_100_TIMEOUT_MS: { if (value.IsLong(out var l)) ch.ContinueTimeout = (int)l; break; }
                 case CURLOPT_HTTP_VERSION:
                     {
                         Version protocol;
@@ -712,7 +712,7 @@ namespace Peachpie.Library.Network
                     ch.ProxyPort = (int)value.ToLong();
                     break;
                 case CURLOPT_PROXYUSERPWD:
-                    string[] auth = value.ToString().Split(':');
+                    var auth = value.ToString().Split(':');
                     if (auth.Length != 2)
                     {
                         PhpException.InvalidArgument(nameof(CURLOPT_PROXYUSERPWD));
@@ -770,7 +770,7 @@ namespace Peachpie.Library.Network
         /// <summary>
         /// Lookups the constant name (CURLOPT_*) with given value.
         /// </summary>
-        static string TryGetOptionName(long optionValue)
+        private static string TryGetOptionName(long optionValue)
         {
             var field = typeof(CURLConstants)
                 .GetFields()
@@ -786,44 +786,44 @@ namespace Peachpie.Library.Network
             return field != null ? field.Name : optionValue.ToString();
         }
 
-        static (string username, string password) SplitUserPwd(string value)
+        private static (string username, string password) SplitUserPwd(string value)
         {
-            int colPos = value.IndexOf(':');
+            var colPos = value.IndexOf(':');
             if (colPos == -1)
             {
                 return (value, string.Empty);
             }
             else
             {
-                return (value.Substring(0, colPos), value.Substring(colPos + 1));
+                return (value[..colPos], value[(colPos + 1)..]);
             }
         }
 
-        static (string scheme, string username, string password, string host, int port) ParseProxy(string proxy)
+        private static (string scheme, string username, string password, string host, int port) ParseProxy(string proxy)
         {
-            string proxy_string = Regex.Replace(proxy, @"\s+", "");
+            var proxy_string = Regex.Replace(proxy, @"\s+", "");
 
-            string scheme = "http";
-            string username = "";
-            string password = "";
-            string host = "";
-            int port = 1080;
+            var scheme = "http";
+            var username = "";
+            var password = "";
+            var host = "";
+            var port = 1080;
 
             if (proxy_string.IndexOf("://") != -1)
             {
-                string[] pair = Regex.Split(proxy_string, "://");
+                var pair = Regex.Split(proxy_string, "://");
                 scheme = pair[0];
                 proxy_string = pair[1];
             }
 
-            string host_string = proxy_string;
+            var host_string = proxy_string;
 
             if (proxy_string.IndexOf("@") != -1)
             {
-                string[] pair = Regex.Split(proxy_string, "@");
+                var pair = Regex.Split(proxy_string, "@");
                 host_string = pair[1];
 
-                string[] auth = Regex.Split(pair[0], ":");
+                var auth = Regex.Split(pair[0], ":");
                 username = auth[0];
                 if (auth.Length == 2)
                 {
@@ -831,7 +831,7 @@ namespace Peachpie.Library.Network
                 }
             }
 
-            string[] address = Regex.Split(host_string, ":");
+            var address = Regex.Split(host_string, ":");
 
             host = address[0];
 
@@ -859,7 +859,7 @@ namespace Peachpie.Library.Network
         /// <summary>
         /// Sets cURL option.
         /// </summary>
-        static bool SetOption<TOption, TValue>(CURLResource resource, TValue value)
+        private static bool SetOption<TOption, TValue>(CURLResource resource, TValue value)
             where TOption : CurlOption<HttpWebRequest, TValue>, new()
             where TValue : class
         {
@@ -879,7 +879,7 @@ namespace Peachpie.Library.Network
         }
 
         /// <summary>Empty string is converted to <c>null</c>.</summary>
-        static string EmptyToNull(this string str) => string.IsNullOrEmpty(str) ? null : str;
+        private static string EmptyToNull(this string str) => string.IsNullOrEmpty(str) ? null : str;
 
         /// <summary>
         /// Writes message to the verbose output, if verboseis enabled.
@@ -1016,7 +1016,7 @@ namespace Peachpie.Library.Network
                     if (colpos >= 0)
                     {
                         header_name = header.Remove(colpos);
-                        header_value = header.Substring(colpos + 1).Trim();
+                        header_value = header[(colpos + 1)..].Trim();
                     }
                     else
                     {
@@ -1197,7 +1197,7 @@ namespace Peachpie.Library.Network
 
             var list = this.OptionValue;
 
-            for (int i = 0; i < list.Count; i++)
+            for (var i = 0; i < list.Count; i++)
             {
                 using (var stream = PhpStream.Open(ctx, list[i], StreamOpenMode.ReadText))
                 {
@@ -1227,7 +1227,7 @@ namespace Peachpie.Library.Network
             var httpOnly = line.StartsWith(httpOnlyString, StringComparison.OrdinalIgnoreCase);
             if (httpOnly)
             {
-                line = line.Substring(httpOnlyString.Length);
+                line = line[httpOnlyString.Length..];
             }
 
             // we only look for non-comment, non-blank, valid cookies per lines
@@ -1237,7 +1237,7 @@ namespace Peachpie.Library.Network
             }
 
             // get tokens in an array and trim them
-            string[] tokens = line.Split('\t').Select(token => token.Trim()).ToArray();
+            var tokens = line.Split('\t').Select(token => token.Trim()).ToArray();
 
             // gather current cookie information in a new cookie object
             cookie = new Cookie();

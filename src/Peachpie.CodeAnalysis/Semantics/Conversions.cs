@@ -49,24 +49,24 @@ namespace Pchp.CodeAnalysis.Semantics
 
     sealed class Conversions
     {
-        readonly PhpCompilation _compilation;
+        private readonly PhpCompilation _compilation;
 
         public Conversions(PhpCompilation compilation)
         {
             _compilation = compilation ?? throw ExceptionUtilities.ArgumentNull();
         }
 
-        static CommonConversion IdentityConversion => new CommonConversion(true, true, false, false, true, false, null);
-        static CommonConversion ReferenceConversion => new CommonConversion(true, false, false, true, true, false, null);
-        static CommonConversion ExplicitReferenceConversion => new CommonConversion(true, false, false, true, false, false, null);
-        static CommonConversion NoConversion => new CommonConversion(false, false, false, false, false, false, null);
-        static CommonConversion ImplicitNumeric => new CommonConversion(true, false, true, false, true, false, null);
-        static CommonConversion ExplicitNumeric => new CommonConversion(true, false, true, false, false, false, null);
+        private static CommonConversion IdentityConversion          => new CommonConversion(true, true, false, false, true, false, null);
+        private static CommonConversion ReferenceConversion         => new CommonConversion(true, false, false, true, true, false, null);
+        private static CommonConversion ExplicitReferenceConversion => new CommonConversion(true, false, false, true, false, false, null);
+        private static CommonConversion NoConversion                => new CommonConversion(false, false, false, false, false, false, null);
+        private static CommonConversion ImplicitNumeric             => new CommonConversion(true, false, true, false, true, false, null);
+        private static CommonConversion ExplicitNumeric             => new CommonConversion(true, false, true, false, false, false, null);
 
         /// <summary>
         /// Calculates "cost" of conversion.
         /// </summary>
-        static int ConvCost(CommonConversion conv, TypeSymbol from, TypeSymbol to)
+        private static int ConvCost(CommonConversion conv, TypeSymbol from, TypeSymbol to)
         {
             if (conv.Exists)
             {
@@ -133,7 +133,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        static (bool floating, bool signed, int size) ClassifyNumericType(TypeSymbol type)
+        private static (bool floating, bool signed, int size) ClassifyNumericType(TypeSymbol type)
         {
             switch (type.SpecialType)
             {
@@ -198,10 +198,10 @@ namespace Pchp.CodeAnalysis.Semantics
             Debug.Assert(opnames != null && opnames.Length != 0);
 
             MethodSymbol candidate = null;
-            int candidatecost = int.MaxValue;   // candidate cost
-            int candidatecost_minor = 0;        // second cost
+            var candidatecost = int.MaxValue;   // candidate cost
+            var candidatecost_minor = 0;        // second cost
 
-            for (int ext = -1; ext < extensions.Length; ext++)
+            for (var ext = -1; ext < extensions.Length; ext++)
             {
                 // TODO: go through interfaces
 
@@ -209,10 +209,10 @@ namespace Pchp.CodeAnalysis.Semantics
                 {
                     if (container.SpecialType == SpecialType.System_ValueType) continue; //
 
-                    for (int i = 0; i < opnames.Length; i++)
+                    for (var i = 0; i < opnames.Length; i++)
                     {
                         var members = container.GetMembers(opnames[i]);
-                        for (int m = 0; m < members.Length; m++)
+                        for (var m = 0; m < members.Length; m++)
                         {
                             if (members[m] is MethodSymbol method)
                             {
@@ -222,8 +222,8 @@ namespace Pchp.CodeAnalysis.Semantics
 
                                 // TODO: replace with overload resolution
 
-                                int cost = 0;
-                                int cost_minor = 0;
+                                var cost = 0;
+                                var cost_minor = 0;
 
                                 if (target != null && method.ReturnType != target)
                                 {
@@ -252,13 +252,13 @@ namespace Pchp.CodeAnalysis.Semantics
                                 }
 
                                 var ps = method.Parameters;
-                                int pconsumed = 0;
+                                var pconsumed = 0;
 
                                 // TSource receiver,
                                 if (method.IsStatic)
                                 {
                                     if (ps.Length <= pconsumed) continue;
-                                    bool isbyref = ps[pconsumed].RefKind != RefKind.None;
+                                    var isbyref = ps[pconsumed].RefKind != RefKind.None;
                                     if (isbyref && hasref == false) continue;
                                     // if (container != receiver && ps[pconsumed].HasThisAttribute == false) continue; // [ThisAttribute] // proper extension method
                                     var pstype = ps[pconsumed].Type;
@@ -340,73 +340,73 @@ namespace Pchp.CodeAnalysis.Semantics
         }
 
         // resolve implicit conversion
-        string[] ImplicitConversionOpNames(TypeSymbol target)
+        private string[] ImplicitConversionOpNames(TypeSymbol target)
         {
             switch (target.SpecialType)
             {
-                case SpecialType.System_Char: return new[] { "AsChar", "ToChar" };
-                case SpecialType.System_Boolean: return new[] { WellKnownMemberNames.ImplicitConversionName, "AsBoolean", "ToBoolean" };
+                case SpecialType.System_Char:    return ["AsChar", "ToChar"];
+                case SpecialType.System_Boolean: return [WellKnownMemberNames.ImplicitConversionName, "AsBoolean", "ToBoolean"];
                 case SpecialType.System_Byte:
                 case SpecialType.System_SByte:
-                case SpecialType.System_Int32: return new[] { WellKnownMemberNames.ImplicitConversionName, "AsInt", "ToInt", "ToLong" };
-                case SpecialType.System_Int64: return new[] { WellKnownMemberNames.ImplicitConversionName, "ToLong" };
+                case SpecialType.System_Int32: return [WellKnownMemberNames.ImplicitConversionName, "AsInt", "ToInt", "ToLong"];
+                case SpecialType.System_Int64: return [WellKnownMemberNames.ImplicitConversionName, "ToLong"];
                 case SpecialType.System_Single:
-                case SpecialType.System_Double: return new[] { WellKnownMemberNames.ImplicitConversionName, "AsDouble", "ToDouble" };
-                case SpecialType.System_Decimal: return new[] { WellKnownMemberNames.ImplicitConversionName, "ToDecimal" };
-                case SpecialType.System_String: return new[] { WellKnownMemberNames.ImplicitConversionName, "AsString", WellKnownMemberNames.ObjectToString };
-                case SpecialType.System_Object: return new[] { "AsObject" }; // implicit conversion to object is not possible
+                case SpecialType.System_Double: return [WellKnownMemberNames.ImplicitConversionName, "AsDouble", "ToDouble"];
+                case SpecialType.System_Decimal: return [WellKnownMemberNames.ImplicitConversionName, "ToDecimal"];
+                case SpecialType.System_String:  return [WellKnownMemberNames.ImplicitConversionName, "AsString", WellKnownMemberNames.ObjectToString];
+                case SpecialType.System_Object:  return ["AsObject"]; // implicit conversion to object is not possible
                 default:
 
                     // AsPhpArray
 
                     // ToNumber
-                    if (target == _compilation.CoreTypes.PhpNumber.Symbol) return new[] { WellKnownMemberNames.ImplicitConversionName, "ToNumber" };
+                    if (target == _compilation.CoreTypes.PhpNumber.Symbol) return [WellKnownMemberNames.ImplicitConversionName, "ToNumber"];
 
                     // ToPhpString
-                    if (target == _compilation.CoreTypes.PhpString.Symbol) return new[] { WellKnownMemberNames.ImplicitConversionName, "ToPhpString", "ToString" };
+                    if (target == _compilation.CoreTypes.PhpString.Symbol) return [WellKnownMemberNames.ImplicitConversionName, "ToPhpString", "ToString"];
 
                     // ReadOnlySpan<char> == string.AsSpan()
-                    if (target.IsReadOnlySpan(_compilation.GetSpecialType(SpecialType.System_Char))) return new[] { WellKnownMemberNames.ImplicitConversionName, "ToString" };
+                    if (target.IsReadOnlySpan(_compilation.GetSpecialType(SpecialType.System_Char))) return [WellKnownMemberNames.ImplicitConversionName, "ToString"];
 
                     // ReadOnlySpan<PhpValue>
-                    if (target.IsReadOnlySpan(_compilation.CoreTypes.PhpValue.Symbol)) return new[] { WellKnownMemberNames.ImplicitConversionName, "AsSpan", "GetSpan" };
+                    if (target.IsReadOnlySpan(_compilation.CoreTypes.PhpValue.Symbol)) return [WellKnownMemberNames.ImplicitConversionName, "AsSpan", "GetSpan"];
 
                     // AsResource
                     // AsObject
                     // AsPhpValue
-                    if (target == _compilation.CoreTypes.PhpValue.Symbol) return new[] { WellKnownMemberNames.ImplicitConversionName };
+                    if (target == _compilation.CoreTypes.PhpValue.Symbol) return [WellKnownMemberNames.ImplicitConversionName];
 
                     // AsPhpAlias
-                    if (target == _compilation.CoreTypes.PhpAlias.Symbol) return new[] { WellKnownMemberNames.ImplicitConversionName, "AsPhpAlias" };
+                    if (target == _compilation.CoreTypes.PhpAlias.Symbol) return [WellKnownMemberNames.ImplicitConversionName, "AsPhpAlias"];
 
                     // enum
                     if (target.IsEnumType()) return ImplicitConversionOpNames(target.GetEnumUnderlyingType());
 
                     //
-                    return new[] { WellKnownMemberNames.ImplicitConversionName };
+                    return [WellKnownMemberNames.ImplicitConversionName];
             }
         }
 
-        string[] ExplicitConversionOpNames(TypeSymbol target)
+        private string[] ExplicitConversionOpNames(TypeSymbol target)
         {
             switch (target.SpecialType)
             {
-                case SpecialType.System_Boolean: return new[] { WellKnownMemberNames.ExplicitConversionName, "ToBoolean" };
-                case SpecialType.System_Int32: return new[] { WellKnownMemberNames.ExplicitConversionName, "ToInt", "ToLong" };
-                case SpecialType.System_Int64: return new[] { WellKnownMemberNames.ExplicitConversionName, "ToLong" };
-                case SpecialType.System_Double: return new[] { WellKnownMemberNames.ExplicitConversionName, "ToDouble" };
-                case SpecialType.System_String: return new[] { WellKnownMemberNames.ExplicitConversionName, WellKnownMemberNames.ObjectToString };
-                case SpecialType.System_Object: return new[] { "ToObject" };    // implicit conversion to object is not possible
+                case SpecialType.System_Boolean: return [WellKnownMemberNames.ExplicitConversionName, "ToBoolean"];
+                case SpecialType.System_Int32:   return [WellKnownMemberNames.ExplicitConversionName, "ToInt", "ToLong"];
+                case SpecialType.System_Int64:   return [WellKnownMemberNames.ExplicitConversionName, "ToLong"];
+                case SpecialType.System_Double:  return [WellKnownMemberNames.ExplicitConversionName, "ToDouble"];
+                case SpecialType.System_String:  return [WellKnownMemberNames.ExplicitConversionName, WellKnownMemberNames.ObjectToString];
+                case SpecialType.System_Object:  return ["ToObject"];    // implicit conversion to object is not possible
                 default:
 
                     // AsPhpArray
-                    if (target == _compilation.CoreTypes.PhpArray.Symbol) return new[] { WellKnownMemberNames.ExplicitConversionName, "ToArray" };
+                    if (target == _compilation.CoreTypes.PhpArray.Symbol) return [WellKnownMemberNames.ExplicitConversionName, "ToArray"];
 
                     // ToNumber
-                    if (target == _compilation.CoreTypes.PhpNumber.Symbol) return new[] { WellKnownMemberNames.ExplicitConversionName, "ToNumber" };
+                    if (target == _compilation.CoreTypes.PhpNumber.Symbol) return [WellKnownMemberNames.ExplicitConversionName, "ToNumber"];
 
                     // ToPhpString
-                    if (target == _compilation.CoreTypes.PhpString.Symbol) return new[] { WellKnownMemberNames.ExplicitConversionName, "ToPhpString", "ToString" };
+                    if (target == _compilation.CoreTypes.PhpString.Symbol) return [WellKnownMemberNames.ExplicitConversionName, "ToPhpString", "ToString"];
 
                     // ToPhpValue
                     // ToPhpAlias
@@ -414,10 +414,10 @@ namespace Pchp.CodeAnalysis.Semantics
                     // ToBytes
                     if (target.IsSZArray() && ((ArrayTypeSymbol)target).ElementType.SpecialType == SpecialType.System_Byte)
                     {
-                        return new[] { WellKnownMemberNames.ExplicitConversionName, "ToBytes" };
+                        return [WellKnownMemberNames.ExplicitConversionName, "ToBytes"];
                     }
 
-                    return new[] { WellKnownMemberNames.ExplicitConversionName };
+                    return [WellKnownMemberNames.ExplicitConversionName];
             }
         }
 
@@ -449,7 +449,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return false;
         }
 
-        MethodSymbol TryWellKnownImplicitConversion(TypeSymbol from, TypeSymbol to)
+        private MethodSymbol TryWellKnownImplicitConversion(TypeSymbol from, TypeSymbol to)
         {
             // Object -> PhpValue
             if (to == _compilation.CoreTypes.PhpValue)
@@ -534,7 +534,7 @@ namespace Pchp.CodeAnalysis.Semantics
             // strict:
             if ((kinds & ConversionKind.Strict) == ConversionKind.Strict)
             {
-                var op = ResolveOperator(from, false, ImplicitConversionOpNames(to), new[] { _compilation.CoreTypes.StrictConvert.Symbol }, target: to);
+                var op = ResolveOperator(from, false, ImplicitConversionOpNames(to), [_compilation.CoreTypes.StrictConvert.Symbol], target: to);
                 if (op != null)
                 {
                     return new CommonConversion(true, false, false, false, true, false, op);
@@ -556,7 +556,7 @@ namespace Pchp.CodeAnalysis.Semantics
                     return StringToReadOnlySpanChar();
                 }
 
-                var op = TryWellKnownImplicitConversion(from, to) ?? ResolveOperator(from, false, ImplicitConversionOpNames(to), new[] { to, _compilation.CoreTypes.Convert.Symbol }, target: to);
+                var op = TryWellKnownImplicitConversion(from, to) ?? ResolveOperator(from, false, ImplicitConversionOpNames(to), [to, _compilation.CoreTypes.Convert.Symbol], target: to);
                 if (op != null)
                 {
                     return new CommonConversion(true, false, false, false, true, false, op);
@@ -566,7 +566,7 @@ namespace Pchp.CodeAnalysis.Semantics
             // explicit:
             if ((kinds & ConversionKind.Explicit) == ConversionKind.Explicit)
             {
-                var op = ResolveOperator(from, false, ExplicitConversionOpNames(to), new[] { to, _compilation.CoreTypes.Convert.Symbol }, target: to);
+                var op = ResolveOperator(from, false, ExplicitConversionOpNames(to), [to, _compilation.CoreTypes.Convert.Symbol], target: to);
                 if (op != null)
                 {
                     return new CommonConversion(true, false, false, false, false, false, op);

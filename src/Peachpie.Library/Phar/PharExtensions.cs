@@ -62,7 +62,7 @@ namespace Pchp.Library.Phar
             }
         }
 
-        sealed class PharContext
+        private sealed class PharContext
         {
             /// <summary>
             /// Mapped Phar archives.
@@ -76,7 +76,7 @@ namespace Pchp.Library.Phar
         /// Dictionary of cached compiled phars.
         /// Indexed by PharFile.
         /// </summary>
-        readonly static ConcurrentDictionary<string, CachedPhar> s_cachedPhars = new ConcurrentDictionary<string, CachedPhar>(CurrentPlatform.PathComparer);
+        private readonly static ConcurrentDictionary<string, CachedPhar> s_cachedPhars = new ConcurrentDictionary<string, CachedPhar>(CurrentPlatform.PathComparer);
 
         /// <summary>
         /// Resolves the phar's file name of given script representing phar stub.
@@ -132,7 +132,7 @@ namespace Pchp.Library.Phar
             return phar;
         }
 
-        static CachedPhar TryGetCachedPhar(Type stubScriptType)
+        private static CachedPhar TryGetCachedPhar(Type stubScriptType)
         {
             if (stubScriptType != null)
             {
@@ -213,7 +213,7 @@ namespace Pchp.Library.Phar
         /// <summary>
         /// Enumerates all compiled scripts that represent a PHAR entry.
         /// </summary>
-        static IEnumerable<Type> EnumeratePharScripts(Assembly assembly, string pharFileName)
+        private static IEnumerable<Type> EnumeratePharScripts(Assembly assembly, string pharFileName)
         {
             return assembly
                 .GetTypes()

@@ -49,10 +49,10 @@ namespace Pchp.CodeAnalysis.Symbols
         internal TypeMap(NamedTypeSymbol containingType, ImmutableArray<TypeParameterSymbol> typeParameters, ImmutableArray<TypeWithModifiers> typeArguments)
             : base(ForType(containingType))
         {
-            for (int i = 0; i < typeParameters.Length; i++)
+            for (var i = 0; i < typeParameters.Length; i++)
             {
-                TypeParameterSymbol tp = typeParameters[i];
-                TypeWithModifiers ta = typeArguments[i];
+                var tp = typeParameters[i];
+                var ta = typeArguments[i];
                 if (!ta.Is(tp))
                 {
                     Mapping.Add(tp, ta);
@@ -93,12 +93,12 @@ namespace Pchp.CodeAnalysis.Symbols
             // Debug.Assert(!oldTypeParameters.Any(tp => tp is SubstitutedTypeParameterSymbol));
 
             // warning: we expose result to the SubstitutedTypeParameterSymbol constructor, below, even before it's all filled in.
-            TypeMap result = new TypeMap(this.Mapping);
+            var result = new TypeMap(this.Mapping);
             ArrayBuilder<TypeParameterSymbol> newTypeParametersBuilder = ArrayBuilder<TypeParameterSymbol>.GetInstance();
 
             // The case where it is "synthesized" is when we're creating type parameters for a synthesized (generic)
             // class or method for a lambda appearing in a generic method.
-            bool synthesized = !ReferenceEquals(oldTypeParameters[0].ContainingSymbol.OriginalDefinition, newOwner.OriginalDefinition);
+            var synthesized = !ReferenceEquals(oldTypeParameters[0].ContainingSymbol.OriginalDefinition, newOwner.OriginalDefinition);
 
             foreach (var tp in oldTypeParameters)
             {
@@ -131,10 +131,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
             Debug.Assert(from.Length == to.Length);
 
-            for (int i = 0; i < from.Length; i++)
+            for (var i = 0; i < from.Length; i++)
             {
-                TypeParameterSymbol tp = from[i];
-                TypeWithModifiers ta = to[i];
+                var tp = from[i];
+                var ta = to[i];
                 if (!ta.Is(tp))
                 {
                     mapping.Add(tp, ta);

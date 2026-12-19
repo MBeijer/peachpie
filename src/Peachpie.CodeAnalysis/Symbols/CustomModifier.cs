@@ -88,7 +88,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return true;
                 }
 
-                OptionalCustomModifier other = obj as OptionalCustomModifier;
+                var other = obj as OptionalCustomModifier;
 
                 return other != null && other.modifier.Equals(this.modifier);
             }
@@ -120,7 +120,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return true;
                 }
 
-                RequiredCustomModifier other = obj as RequiredCustomModifier;
+                var other = obj as RequiredCustomModifier;
 
                 return other != null && other.modifier.Equals(this.modifier);
             }

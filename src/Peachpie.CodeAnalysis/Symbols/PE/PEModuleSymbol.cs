@@ -19,19 +19,19 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Owning AssemblySymbol. This can be a PEAssemblySymbol or a SourceAssemblySymbol.
         /// </summary>
-        readonly PEAssemblySymbol _assembly;
+        private readonly PEAssemblySymbol _assembly;
 
         private readonly int _ordinal;
 
         /// <summary>
         /// A Module object providing metadata.
         /// </summary>
-        readonly PEModule _module;
+        private readonly PEModule _module;
 
         /// <summary>
         /// Global namespace.
         /// </summary>
-        readonly PENamespaceSymbol _namespace;
+        private readonly PENamespaceSymbol _namespace;
 
         /// <summary>
         /// Cache the symbol for well-known type System.Type because we use it frequently
@@ -142,7 +142,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 ArrayBuilder<AttributeData> moduleAssemblyAttributesBuilder = null;
 
-                string corlibName = ContainingAssembly.CorLibrary.Name;
+                var corlibName = ContainingAssembly.CorLibrary.Name;
                 EntityHandle assemblyMSCorLib = Module.GetAssemblyRef(corlibName);
                 if (!assemblyMSCorLib.IsNil)
                 {
@@ -369,7 +369,7 @@ namespace Pchp.CodeAnalysis.Symbols
         internal sealed override NamedTypeSymbol LookupTopLevelMetadataType(ref MetadataTypeName emittedName)
         {
             NamedTypeSymbol result;
-            NamespaceSymbol scope = this.GlobalNamespace;//.LookupNestedNamespace(emittedName.NamespaceSegments);
+            var scope = this.GlobalNamespace;//.LookupNestedNamespace(emittedName.NamespaceSegments);
 
             if ((object)scope == null)
             {
@@ -405,7 +405,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             MetadataTypeName emittedName = MetadataTypeName.FromFullName(type.GetMetadataName(), useCLSCompliantNameArityEncoding: true);
             // First, check this module
-            NamedTypeSymbol currentModuleResult = this.LookupTopLevelMetadataType(ref emittedName);
+            var currentModuleResult = this.LookupTopLevelMetadataType(ref emittedName);
 
             if (IsAcceptableSystemTypeSymbol(currentModuleResult))
             {
@@ -416,9 +416,9 @@ namespace Pchp.CodeAnalysis.Symbols
 
             // If we didn't find it in this module, check the referenced assemblies
             NamedTypeSymbol referencedAssemblyResult = null;
-            foreach (AssemblySymbol assembly in this.ReferencedAssemblySymbols)
+            foreach (var assembly in this.ReferencedAssemblySymbols)
             {
-                NamedTypeSymbol currResult = assembly.LookupTopLevelMetadataType(ref emittedName, digThroughForwardedTypes: true);
+                var currResult = assembly.LookupTopLevelMetadataType(ref emittedName, digThroughForwardedTypes: true);
                 if (IsAcceptableSystemTypeSymbol(currResult))
                 {
                     if ((object)referencedAssemblyResult == null)

@@ -29,9 +29,9 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
         #region Graph.Block
 
-        void VisitCFGBlockStatements(BoundBlock x)
+        private void VisitCFGBlockStatements(BoundBlock x)
         {
-            for (int i = 0; i < x.Statements.Count; i++)
+            for (var i = 0; i < x.Statements.Count; i++)
             {
                 Accept(x.Statements[i]);
             }
@@ -151,7 +151,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
             //
             var arr = x.CaseBlocks;
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
                 arr[i].Accept(this);
 
             return default;
@@ -165,14 +165,14 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         {
             if (x.TypeArguments.IsDefaultOrEmpty == false)
             {
-                for (int i = 0; i < x.TypeArguments.Length; i++)
+                for (var i = 0; i < x.TypeArguments.Length; i++)
                 {
                     x.TypeArguments[i].Accept(this);
                 }
             }
 
             var args = x.ArgumentsInSourceOrder;
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 VisitArgument(args[i]);
             }
@@ -217,7 +217,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             Debug.Assert(x != null);
             Debug.Assert(x.TypeRefs.Length > 1);
 
-            for (int i = 0; i < x.TypeRefs.Length; i++)
+            for (var i = 0; i < x.TypeRefs.Length; i++)
             {
                 x.TypeRefs[i].Accept(this);
             }
@@ -540,7 +540,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         {
             Debug.Assert(x.NextEdge == null);
 
-            for (int i = 0; i < x.Statements.Count; i++)
+            for (var i = 0; i < x.Statements.Count; i++)
             {
                 Accept(x.Statements[i]);
             }

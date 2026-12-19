@@ -141,7 +141,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     }
                 }
 
-                bool foundMatchInThisAssembly = (i < count);
+                var foundMatchInThisAssembly = (i < count);
 
                 Debug.Assert(!foundMatchInThisAssembly || (object)result.ContainingAssembly == (object)this);
 
@@ -150,7 +150,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     // We didn't find the type
                     Debug.Assert(result is ErrorTypeSymbol);
 
-                    NamedTypeSymbol forwarded = TryLookupForwardedMetadataTypeWithCycleDetection(ref emittedName, visitedAssemblies);
+                    var forwarded = TryLookupForwardedMetadataTypeWithCycleDetection(ref emittedName, visitedAssemblies);
                     if ((object)forwarded != null)
                     {
                         result = forwarded;

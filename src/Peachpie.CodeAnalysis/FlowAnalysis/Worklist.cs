@@ -30,7 +30,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Action performed on bound operations.
         /// </summary>
-        readonly List<AnalyzeBlockDelegate> _analyzers = new List<AnalyzeBlockDelegate>();
+        private readonly List<AnalyzeBlockDelegate> _analyzers = new List<AnalyzeBlockDelegate>();
 
         //public event EventHandler MethodDone;
 
@@ -43,20 +43,20 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// List of blocks to be processed.
         /// </summary>
-        readonly DistinctQueue<T> _queue = new DistinctQueue<T>(new BoundBlock.OrdinalComparer());
+        private readonly DistinctQueue<T> _queue = new DistinctQueue<T>(new BoundBlock.OrdinalComparer());
 
-        readonly CallGraph _callGraph = new CallGraph();
+        private readonly CallGraph _callGraph = new CallGraph();
 
         /// <summary>
         /// Set of blocks that need to be processed, but the methods they call haven't been processed yet.
         /// </summary>
-        readonly ConcurrentDictionary<T, object> _dirtyCallBlocks = new ConcurrentDictionary<T, object>();
+        private readonly ConcurrentDictionary<T, object> _dirtyCallBlocks = new ConcurrentDictionary<T, object>();
 
         /// <summary>
         /// In the case of updating an existing analysis, a map of the currently analysed routines to their previous return types.
         /// Null in the case of a fresh analysis.
         /// </summary>
-        Dictionary<SourceRoutineSymbol, TypeRefMask> _currentRoutinesLastReturnTypes;
+        private Dictionary<SourceRoutineSymbol, TypeRefMask> _currentRoutinesLastReturnTypes;
 
         ///// <summary>
         ///// Adds an analysis driver into the list of analyzers to be performed on bound operations.
@@ -144,12 +144,12 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             }
         }
 
-        void Process(T block)
+        private void Process(T block)
         {
             try
             {
                 var list = _analyzers;
-                for (int i = 0; i < list.Count; i++)
+                for (var i = 0; i < list.Count; i++)
                 {
                     list[i](block);
                 }
@@ -191,7 +191,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     }
                     else
                     {
-                        for (int i = 0; i < n; i++)
+                        for (var i = 0; i < n; i++)
                         {
                             Process(todoBlocks[i]);
                         }
@@ -271,7 +271,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Fills the given array with dequeued blocks from <see cref="_queue"/>./
         /// </summary>
-        int Dequeue(T[] todoBlocks)
+        private int Dequeue(T[] todoBlocks)
         {
             // Helper data structures to enable adding only one block per routine to a batch
             var todoContexts = new HashSet<TypeRefContext>();
@@ -279,7 +279,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
             // Insert the blocks with the highest priority to the batch while having at most one block
             // from each routine, delaying the rest
-            int n = 0;
+            var n = 0;
             while (n < todoBlocks.Length && _queue.TryDequeue(out var block)) // TODO: TryDequeue() with a predicate so we won't have to maintain {delayedBlocks}
             {
                 var typeCtx = block.FlowState.FlowContext.TypeRefContext;

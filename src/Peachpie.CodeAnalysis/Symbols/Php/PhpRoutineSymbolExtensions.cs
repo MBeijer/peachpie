@@ -23,7 +23,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Gets value indicating the routine does not override any other routine.
         /// (static methods, private methods or sealed virtual methods not overriding anything)
         /// </summary>
-        static bool IsNotOverriding(SourceRoutineSymbol routine)
+        private static bool IsNotOverriding(SourceRoutineSymbol routine)
         {
             return
                 routine.IsStatic ||
@@ -209,7 +209,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             List<PhpParam> result = null;
 
-            int index = 0;
+            var index = 0;
 
             var ps = routine.Parameters;
             foreach (ParameterSymbol p in ps)
@@ -244,7 +244,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var mask = new PhpSignatureMask();
             var ps = routine.Parameters;
 
-            int index = 0;
+            var index = 0;
 
             foreach (ParameterSymbol p in ps)
             {

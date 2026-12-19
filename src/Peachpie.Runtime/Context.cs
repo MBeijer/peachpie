@@ -76,7 +76,7 @@ namespace Pchp.Core
         /// Base service provider, can be <c>null</c>.
         /// Used to provide services to this instance of context.
         /// </summary>
-        readonly IServiceProvider _services;
+        private readonly IServiceProvider _services;
 
         /// <summary>
         /// Resolves service.
@@ -87,22 +87,23 @@ namespace Pchp.Core
 
         #region Symbols
 
-        static class DllLoaderImpl
+        private static class DllLoaderImpl
         {
-            static readonly HashSet<Type> s_processedConstantsContainers = new HashSet<Type>();
+            private static readonly HashSet<Type> s_processedConstantsContainers = new HashSet<Type>();
 
             /// <summary>
             /// Set of reflected script assemblies.
             /// </summary>
             public static IReadOnlyCollection<Assembly> ProcessedAssemblies => s_processedAssembliesImmutable ??= s_processedAssemblies.ToArray();
-            static Assembly[] s_processedAssembliesImmutable;
 
-            static readonly HashSet<Assembly> s_processedAssemblies = new HashSet<Assembly>();
+            private static Assembly[] s_processedAssembliesImmutable;
+
+            private static readonly HashSet<Assembly> s_processedAssemblies = new HashSet<Assembly>();
 
             /// <summary>
             /// Processes referenced assembly which is annotated as [PhpExtension]
             /// </summary>
-            static void AddPhpPackageReference(Type scriptOrModule)
+            private static void AddPhpPackageReference(Type scriptOrModule)
             {
                 if (scriptOrModule == null)
                 {
@@ -128,7 +129,7 @@ namespace Pchp.Core
             /// - to avoid processing same assembly twice
             /// - as a recursion prevention
             /// </summary>
-            static bool TryAddAssembly(Assembly/*!*/assembly)
+            private static bool TryAddAssembly(Assembly/*!*/assembly)
             {
                 if (s_processedAssemblies.Add(assembly))
                 {
@@ -272,7 +273,7 @@ namespace Pchp.Core
             /// <summary>
             /// Defines Core constants depending on host OS and runtime.
             /// </summary>
-            static void DefineCoreConstants()
+            private static void DefineCoreConstants()
             {
                 if (CurrentPlatform.IsWindows)
                 {
@@ -295,7 +296,7 @@ namespace Pchp.Core
                 }
             }
 
-            static void DefineCoreConstant(string name, PhpValue value)
+            private static void DefineCoreConstant(string name, PhpValue value)
             {
                 ConstsMap.DefineAppConstant(name, value, false, PhpExtensionAttribute.KnownExtensionNames.Core);
             }
@@ -329,22 +330,22 @@ namespace Pchp.Core
         /// <summary>
         /// Map of global functions.
         /// </summary>
-        readonly RoutinesTable _functions;
+        private readonly RoutinesTable _functions;
 
         /// <summary>
         /// Map of global types.
         /// </summary>
-        readonly TypesTable _types;
+        private readonly TypesTable _types;
 
         /// <summary>
         /// Map of global constants.
         /// </summary>
-        ConstsMap _constants;
+        private ConstsMap _constants;
 
         /// <summary>
         /// Set of scripts that have been included in current context.
         /// </summary>
-        ScriptsMap _scripts;
+        private ScriptsMap _scripts;
 
         /// <summary>
         /// Load PHP scripts and referenced symbols from PHP assembly.
@@ -463,7 +464,7 @@ namespace Pchp.Core
 
             if (name.Length != 0 && name[0] == PhpClassName.NamespaceSeparator)
             {
-                name = name.Substring(1);
+                name = name[1..];
             }
 
             // reserved type names: parent, self, static
@@ -575,7 +576,7 @@ namespace Pchp.Core
             }
         }
 
-        PhpValue HandleMissingScript(string cd, string path, bool throwOnError)
+        private PhpValue HandleMissingScript(string cd, string path, bool throwOnError)
         {
             // TODO: HandleIncludeWithScheme("file", cd, path); // let the StreamWrapper handle it
 
@@ -602,7 +603,7 @@ namespace Pchp.Core
             }
         }
 
-        ScriptInfo HandleIncludeWithScheme(ReadOnlySpan<char> scheme, string cd, ReadOnlySpan<char> path)
+        private ScriptInfo HandleIncludeWithScheme(ReadOnlySpan<char> scheme, string cd, ReadOnlySpan<char> path)
         {
             // SCHEME://PATH
             var wrapper = GetGlobalStreamWrapper(scheme.ToString());
@@ -621,7 +622,7 @@ namespace Pchp.Core
         /// </summary>
         /// <param name="path">Path to the file. Will be resolved using available stream wrappers.</param>
         /// <returns><c>true</c> if file was read and outputted, otherwise <c>false</c>.</returns>
-        bool TryIncludeFileContent(string path)
+        private bool TryIncludeFileContent(string path)
         {
             var fnc = this.GetDeclaredFunction("readfile");
             if (fnc != null)
@@ -640,7 +641,7 @@ namespace Pchp.Core
 
         #region Shutdown
 
-        List<Action<Context>> _lazyShutdownCallbacks;
+        private List<Action<Context>> _lazyShutdownCallbacks;
 
         /// <summary>
         /// Enqueues a callback to be invoked at the end of request.
@@ -665,14 +666,14 @@ namespace Pchp.Core
         /// <summary>
         /// Invokes callbacks in <see cref="_lazyShutdownCallbacks"/> and disposes the list.
         /// </summary>
-        void ProcessShutdownCallbacks()
+        private void ProcessShutdownCallbacks()
         {
             var callbacks = _lazyShutdownCallbacks;
             if (callbacks != null)
             {
                 try
                 {
-                    for (int i = 0; i < callbacks.Count; i++)
+                    for (var i = 0; i < callbacks.Count; i++)
                     {
                         callbacks[i](this);
                     }
@@ -690,7 +691,7 @@ namespace Pchp.Core
         /// <summary>
         /// Closes current web session if opened.
         /// </summary>
-        void ShutdownSessionHandler()
+        private void ShutdownSessionHandler()
         {
             var webctx = HttpPhpContext;
             if (webctx != null && webctx.SessionState == PhpSessionState.Started)
@@ -738,7 +739,7 @@ namespace Pchp.Core
 
         #region Resources // objects that need dispose
 
-        HashSet<IDisposable> _lazyDisposables;
+        private HashSet<IDisposable> _lazyDisposables;
 
         public virtual void RegisterDisposable(IDisposable obj)
         {
@@ -758,7 +759,7 @@ namespace Pchp.Core
             }
         }
 
-        void ProcessDisposables()
+        private void ProcessDisposables()
         {
             var set = _lazyDisposables;
             if (set != null && set.Count != 0)
@@ -779,7 +780,7 @@ namespace Pchp.Core
         /// <summary>
         /// A list of temporary files which was created during the request and should be deleted at its end.
         /// </summary>
-        HashSet<string> _temporaryFiles;
+        private HashSet<string> _temporaryFiles;
 
         /// <summary>
         /// Silently deletes all temporary files.

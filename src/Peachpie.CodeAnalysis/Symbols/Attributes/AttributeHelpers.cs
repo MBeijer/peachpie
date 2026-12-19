@@ -11,17 +11,17 @@ namespace Peachpie.CodeAnalysis.Symbols
 {
     static class AttributeHelpers
     {
-        private static readonly byte[] s_signature_HasThis_Void = new byte[] { (byte)SignatureAttributes.Instance, 0, (byte)SignatureTypeCode.Void };
+        private static readonly byte[] s_signature_HasThis_Void = [(byte)SignatureAttributes.Instance, 0, (byte)SignatureTypeCode.Void];
 
-        public static readonly AttributeDescription PhpTraitAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, CoreTypes.PhpTraitAttributeName, new[] { s_signature_HasThis_Void });
+        public static readonly AttributeDescription PhpTraitAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, CoreTypes.PhpTraitAttributeName, [s_signature_HasThis_Void]);
 
-        public static readonly AttributeDescription PhpRwAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, "PhpRwAttribute", new[] { s_signature_HasThis_Void });
+        public static readonly AttributeDescription PhpRwAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, "PhpRwAttribute", [s_signature_HasThis_Void]);
 
-        public static readonly AttributeDescription PhpHiddenAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, "PhpHiddenAttribute", new[] { s_signature_HasThis_Void });
+        public static readonly AttributeDescription PhpHiddenAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, "PhpHiddenAttribute", [s_signature_HasThis_Void]);
 
-        public static readonly AttributeDescription PhpFieldsOnlyCtorAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, CoreTypes.PhpFieldsOnlyCtorAttributeName, new[] { s_signature_HasThis_Void });
+        public static readonly AttributeDescription PhpFieldsOnlyCtorAttribute = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, CoreTypes.PhpFieldsOnlyCtorAttributeName, [s_signature_HasThis_Void]);
 
-        public static readonly AttributeDescription CastToFalse = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, "CastToFalse", new[] { s_signature_HasThis_Void });
+        public static readonly AttributeDescription CastToFalse = new AttributeDescription(CoreTypes.PeachpieRuntimeNamespace, "CastToFalse", [s_signature_HasThis_Void]);
 
         public static bool HasPhpTraitAttribute(EntityHandle token, PEModuleSymbol containingModule)
         {
@@ -43,7 +43,7 @@ namespace Peachpie.CodeAnalysis.Symbols
             return containingModule != null && PEModule.FindTargetAttribute(containingModule.Module.MetadataReader, token, PhpFieldsOnlyCtorAttribute).HasValue;
         }
 
-        static bool ReadCustomAttributeValue(CustomAttributeHandle handle, PEModule module, out int value)
+        private static bool ReadCustomAttributeValue(CustomAttributeHandle handle, PEModule module, out int value)
         {
             // PEModule.cs
 
@@ -152,7 +152,7 @@ namespace Peachpie.CodeAnalysis.Symbols
         {
             // NOTE: This code must be kept in sync with the behaviour of ReflectionUtils.DecodeFlowAnalysisAttributes in the runtime
 
-            FlowAnalysisAnnotations annotations = FlowAnalysisAnnotations.None;
+            var annotations = FlowAnalysisAnnotations.None;
 
             if (handle.IsNil)
             {

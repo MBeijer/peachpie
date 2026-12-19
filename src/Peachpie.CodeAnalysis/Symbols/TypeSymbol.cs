@@ -315,7 +315,7 @@ namespace Pchp.CodeAnalysis.Symbols
             throw new NotImplementedException();
         }
 
-        T GetSingleMember<T>(string name, Func<T, bool> predicate = null) where T : class
+        private T GetSingleMember<T>(string name, Func<T, bool> predicate = null) where T : class
         {
             var candidates = this.GetMembers(name).OfType<T>();
             if (predicate != null)
@@ -369,7 +369,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     continue;
                 }
 
-                int count = set.Count;
+                var count = set.Count;
 
                 foreach (var c in t.GetMembersByPhpName(name))
                 {

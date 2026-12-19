@@ -17,20 +17,20 @@ namespace Pchp.CodeAnalysis.Semantics.Model
     {
         #region Fields
 
-        readonly PhpCompilation _compilation;
-        readonly ISymbolProvider _next;
+        private readonly PhpCompilation  _compilation;
+        private readonly ISymbolProvider _next;
 
-        ImmutableArray<NamedTypeSymbol> _lazyExtensionContainers;
+        private ImmutableArray<NamedTypeSymbol> _lazyExtensionContainers;
 
         /// <summary>
         /// Types that are visible from extension libraries.
         /// </summary>
-        Dictionary<QualifiedName, NamedTypeSymbol> _lazyExportedTypes;
+        private Dictionary<QualifiedName, NamedTypeSymbol> _lazyExportedTypes;
 
         /// <summary>
         /// Functions that are visible from extension libraries.
         /// </summary>
-        MultiDictionary<QualifiedName, MethodSymbol> _lazyExportedFunctions;
+        private MultiDictionary<QualifiedName, MethodSymbol> _lazyExportedFunctions;
 
         #endregion
 
@@ -40,7 +40,7 @@ namespace Pchp.CodeAnalysis.Semantics.Model
             _next = new SourceSymbolProvider(compilation.SourceSymbolCollection);
         }
 
-        static IEnumerable<PEAssemblySymbol> GetExtensionLibraries(PhpCompilation compilation)
+        private static IEnumerable<PEAssemblySymbol> GetExtensionLibraries(PhpCompilation compilation)
             => compilation
             .GetBoundReferenceManager()
             .ExplicitReferencesSymbols
@@ -58,7 +58,7 @@ namespace Pchp.CodeAnalysis.Semantics.Model
             }
         }
 
-        static IEnumerable<NamedTypeSymbol> ResolveExtensionContainers(PhpCompilation compilation)
+        private static IEnumerable<NamedTypeSymbol> ResolveExtensionContainers(PhpCompilation compilation)
         {
             var libraries = GetExtensionLibraries(compilation).SelectMany(r => r.ExtensionContainers);
             var synthesized = compilation.SourceSymbolCollection.DefinedConstantsContainer;
@@ -102,7 +102,7 @@ namespace Pchp.CodeAnalysis.Semantics.Model
             {
                 if (_lazyExtensionContainers.IsDefault)
                 {
-                    _lazyExtensionContainers = ResolveExtensionContainers(_compilation).ToImmutableArray();
+                    _lazyExtensionContainers = [.. ResolveExtensionContainers(_compilation)];
                 }
 
                 return _lazyExtensionContainers;
@@ -171,7 +171,7 @@ namespace Pchp.CodeAnalysis.Semantics.Model
                                 }
                                 else
                                 {
-                                    tsymbol = new AmbiguousErrorTypeSymbol(ImmutableArray.Create(existing, t));
+                                    tsymbol = new AmbiguousErrorTypeSymbol([existing, t]);
                                 }
                             }
 
@@ -190,18 +190,21 @@ namespace Pchp.CodeAnalysis.Semantics.Model
         /// <summary>
         /// Gets script classes from referenced assemblies.
         /// </summary>
-        IEnumerable<IPhpScriptTypeSymbol> GetScriptsFromReferencedAssemblies()
+        private IEnumerable<IPhpScriptTypeSymbol> GetScriptsFromReferencedAssemblies()
         {
             return _referencedScripts
-                ?? (_referencedScripts = GetExtensionLibraries(_compilation)
-                    .SelectMany(ass => ass.PrimaryModule.GlobalNamespace.GetTypeMembers())
-                    .OfType<IPhpScriptTypeSymbol>()
-                    .Where(t => t.RelativeFilePath != null)
-                    .Where(t => !t.IsPharEntry())// ignore Phar entries
-                    .ToArray());
+                ?? (_referencedScripts =
+                [
+                    .. GetExtensionLibraries(_compilation)
+                       .SelectMany(ass => ass.PrimaryModule.GlobalNamespace.GetTypeMembers())
+                       .OfType<IPhpScriptTypeSymbol>()
+                       .Where(t => t.RelativeFilePath != null)
+                       .Where(t => !t.IsPharEntry()), // ignore Phar entries
+
+                ]);
         }
 
-        IPhpScriptTypeSymbol[] _referencedScripts; // TODO: dictionary
+        private IPhpScriptTypeSymbol[] _referencedScripts; // TODO: dictionary
 
         /// <summary>
         /// Gets scripts used within the compilation.
@@ -289,7 +292,7 @@ namespace Pchp.CodeAnalysis.Semantics.Model
             if (lastdot > 0)
             {
                 // a nested class name, 1 level only
-                nestedname = clrName.Remove(lastdot) + "+" + clrName.Substring(lastdot + 1);
+                nestedname = clrName.Remove(lastdot) + "+" + clrName[(lastdot + 1)..];
             }
 
             foreach (AssemblySymbol ass in _compilation.ProbingAssemblies)

@@ -94,7 +94,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
     internal sealed class UnsupportedMetadataTypeSymbol : ErrorTypeSymbol
     {
-        readonly BadImageFormatException _mrEx;
+        private readonly BadImageFormatException _mrEx;
 
         internal UnsupportedMetadataTypeSymbol(BadImageFormatException mrEx = null)
         {

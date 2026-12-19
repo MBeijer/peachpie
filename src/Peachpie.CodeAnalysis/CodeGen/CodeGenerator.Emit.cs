@@ -163,7 +163,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// Available only within source routines.
         /// In case no $this is available, nothing is emitted and function returns <c>null</c> reference.
         /// </summary>
-        TypeSymbol EmitPhpThis()
+        private TypeSymbol EmitPhpThis()
         {
             if (GeneratorStateMachineMethod != null)
             {
@@ -903,7 +903,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                 EmitSymbolToken(elementType, null);
 
                 // { argI, ..., argN }
-                for (int i = 0; i < values.Length; i++)
+                for (var i = 0; i < values.Length; i++)
                 {
                     _il.EmitOpCode(ILOpCode.Dup);   // <array>
                     _il.EmitIntConstant(i);         // [i]
@@ -1011,7 +1011,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                 _il.EmitLocalStore(tmparr);
 
                 // { p1, .., pN }
-                for (int i = 0; i < ps.Length; i++)
+                for (var i = 0; i < ps.Length; i++)
                 {
                     _il.EmitLocalLoad(tmparr);      // <array>
                     _il.EmitIntConstant(i);         // [i]
@@ -1144,7 +1144,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                 .Expect(list_phpvalue);
 
             // 2. evaluate arguments and unpack them to the List<PhpValue> (on <STACK>)
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 _il.EmitOpCode(ILOpCode.Dup);   // .dup <STACK>
 
@@ -1360,7 +1360,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// </summary>
         internal TypeSymbol LoadTargetInstance(BoundExpression thisExpr, MethodSymbol method)
         {
-            NamedTypeSymbol targetType = method.HasThis ? method.ContainingType : CoreTypes.Void;
+            var targetType = method.HasThis ? method.ContainingType : CoreTypes.Void;
 
             if (thisExpr != null)
             {
@@ -1461,7 +1461,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// </summary>
         /// <param name="astype">Type to be used to represent "self" - PhpTypeInfo, string, RuntimeTypeHandle.</param>
         /// <returns></returns>
-        TypeSymbol EmitLoadCurrentClassContext(TypeSymbol astype)
+        private TypeSymbol EmitLoadCurrentClassContext(TypeSymbol astype)
         {
             if (astype == CoreTypes.PhpTypeInfo)
             {
@@ -1509,7 +1509,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             return astype;
         }
 
-        TypeSymbol LoadMethodSpecialArgument(ParameterSymbol p, BoundTypeRef staticType, ITypeSymbol selfType)
+        private TypeSymbol LoadMethodSpecialArgument(ParameterSymbol p, BoundTypeRef staticType, ITypeSymbol selfType)
         {
             // Context
             if (SpecialParameterSymbol.IsContextParameter(p))
@@ -1650,7 +1650,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
             // arguments
             var parameters = method.Parameters;
-            int arg_index = 0;      // next argument to be emitted from <arguments>
+            var arg_index = 0;      // next argument to be emitted from <arguments>
             var param_index = 0;    // loaded parameters
             var writebacks = new List<WriteBackInfo>();
 
@@ -1751,12 +1751,12 @@ namespace Pchp.CodeAnalysis.CodeGen
 
             // arguments
             var parameters = method.Parameters;
-            int arg_index = 0;      // next argument to be emitted from <arguments>
+            var arg_index = 0;      // next argument to be emitted from <arguments>
             var param_index = 0;    // loaded parameters
             var writebacks = new List<WriteBackInfo>();
 
-            int arg_params_index = (arguments.Length != 0 && arguments[arguments.Length - 1].IsUnpacking) ? arguments.Length - 1 : -1; // index of params argument, otherwise -1
-            int arg_params_consumed = 0; // count of items consumed from arg_params if any
+            var arg_params_index = (arguments.Length != 0 && arguments[arguments.Length - 1].IsUnpacking) ? arguments.Length - 1 : -1; // index of params argument, otherwise -1
+            var arg_params_consumed = 0; // count of items consumed from arg_params if any
 
             Debug.Assert(arg_params_index < 0 || (arguments[arg_params_index].Value is BoundVariableRef v && v.Variable.Type.IsSZArray()), $"Argument for params is expected to be a variable of type array, at {method.ContainingType.PhpName()}::{method.Name}().");
 
@@ -1882,7 +1882,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                          * Array.Copy( params, arguments[arg_params_index] )
                          */
 
-                        int arr_size1 = arguments.Length - arg_index - 1; // remaining arguments without arg_params
+                        var arr_size1 = arguments.Length - arg_index - 1; // remaining arguments without arg_params
                         var arg_params = arguments[arg_params_index].Value as BoundVariableRef;
                         Debug.Assert(arg_params != null, $"Argument for params is expected to be a variable reference expression, at {method.ContainingType.PhpName()}::{method.Name}().");
 
@@ -1902,7 +1902,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                         _il.EmitLocalStore(params_loc);
 
                         // { arg_i, ..., arg_(n-1) }
-                        for (int i = 0; i < arr_size1; i++)
+                        for (var i = 0; i < arr_size1; i++)
                         {
                             _il.EmitLocalLoad(params_loc);  // <params>
                             _il.EmitIntConstant(i);         // [i]
@@ -2029,7 +2029,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             var arguments = new List<BoundArgument>(givenps.Length);
             BoundTypeRef staticTypeRef = null;
 
-            for (int i = 0; i < givenps.Length; i++)
+            for (var i = 0; i < givenps.Length; i++)
             {
                 var p = givenps[i];
                 if (arguments.Count == 0 && p.IsImplicitlyDeclared && !p.IsParams)
@@ -2056,7 +2056,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             }
 
             //
-            ILOpCode opcode = callvirt ? ILOpCode.Callvirt : ILOpCode.Call;
+            var opcode = callvirt ? ILOpCode.Callvirt : ILOpCode.Call;
 
             // emit call of target
             return EmitCall(opcode, target, thisExpr, arguments.AsImmutableOrEmpty(), staticTypeRef);
@@ -2475,14 +2475,14 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Temporary data used to call routines that expect ref or out parameters when given variable can't be passed by ref.
         /// </summary>
-        class WriteBackInfo
+        private class WriteBackInfo
         {
-            class WriteBackInfo_ArgsArray : WriteBackInfo
+            private class WriteBackInfo_ArgsArray : WriteBackInfo
             {
                 public IPlace arrplace;
                 public int argindex;
 
-                TypeSymbol arr_element => ((ArrayTypeSymbol)arrplace.Type).ElementType;
+                private TypeSymbol arr_element => ((ArrayTypeSymbol)arrplace.Type).ElementType;
 
                 protected override void EmitLoadTarget(CodeGenerator cg, TypeSymbol type)
                 {
@@ -2572,7 +2572,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                 return writeback;
             }
 
-            void EmitLoadArgument(CodeGenerator cg, ParameterSymbol targetp)
+            private void EmitLoadArgument(CodeGenerator cg, ParameterSymbol targetp)
             {
                 Debug.Assert(TmpLocal != null);
                 Debug.Assert(targetp.Type == (Symbol)TmpLocal.Type);
@@ -2619,7 +2619,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             {
                 if (writebacks != null)
                 {
-                    for (int i = 0; i < writebacks.Count; i++)
+                    for (var i = 0; i < writebacks.Count; i++)
                     {
                         writebacks[i].WriteBackAndFree(cg);
                     }
@@ -2637,7 +2637,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Determine whether the argument load complies with CLR semantic rather than PHP semantic.
         /// </summary>
-        static bool DetermineClrSemantic(ParameterSymbol targetp)
+        private static bool DetermineClrSemantic(ParameterSymbol targetp)
         {
             var t = targetp.ContainingType;
             if (t.IsPhpSourceFile() || t.IsPhpUserType()) // || t.GetPhpExtensionAttribute() != null)
@@ -2661,7 +2661,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Determine the argument load complies with PHP strict semantic.
         /// </summary>
-        static bool DetermineStrictSemantic(ParameterSymbol targetp)
+        private static bool DetermineStrictSemantic(ParameterSymbol targetp)
         {
             // TODO: strict mode on file/class level // cg.ContainingFile // [PhpStrictMode( On/Off/Clr/... )]
 
@@ -2680,7 +2680,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             return false;
         }
 
-        static ConversionKind DetermineConversionKind(ParameterSymbol targetp)
+        private static ConversionKind DetermineConversionKind(ParameterSymbol targetp)
         {
             if (DetermineStrictSemantic(targetp))
             {
@@ -2695,7 +2695,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Loads argument from bound expression.
         /// </summary>
-        void EmitLoadArgument(ParameterSymbol targetp, BoundExpression expr, List<WriteBackInfo> writebacks)
+        private void EmitLoadArgument(ParameterSymbol targetp, BoundExpression expr, List<WriteBackInfo> writebacks)
         {
             if (targetp.RefKind == RefKind.None)
             {
@@ -2740,7 +2740,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Loads argument from arguments array.
         /// </summary>
-        void EmitLoadArgument(ParameterSymbol targetp, IPlace arrplace, int argindex, List<WriteBackInfo> writebacks)
+        private void EmitLoadArgument(ParameterSymbol targetp, IPlace arrplace, int argindex, List<WriteBackInfo> writebacks)
         {
             // assert arrplace is of type PhpValue[]
             Debug.Assert(arrplace != null);
@@ -2925,7 +2925,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             if (value is BoundConcatEx concat && expandConcat)
             {
                 var args = concat.ArgumentsInSourceOrder;
-                for (int i = 0; i < args.Length; i++)
+                for (var i = 0; i < args.Length; i++)
                 {
                     if (i < args.Length - 1)
                     {
@@ -2952,7 +2952,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// Emits <c>PhpString.Blob.Append</c> expecting <c>PhpString.Blob</c> and <paramref name="ytype"/> on top of evaluation stack.
         /// </summary>
         /// <param name="ytype">Type of argument loaded on stack.</param>
-        void Emit_PhpStringBlob_Append(TypeSymbol ytype)
+        private void Emit_PhpStringBlob_Append(TypeSymbol ytype)
         {
             if (ytype == CoreTypes.PhpAlias)
             {
@@ -3024,7 +3024,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                     // this is only possible if the arguments won't have side effects:
                     var issafe = true;
                     var concat_args = concat.ArgumentsInSourceOrder;
-                    for (int i = 1; i < concat_args.Length; i++)
+                    for (var i = 1; i < concat_args.Length; i++)
                     {
                         issafe &=
                             // TODO: add more expressions that are safe to echo
@@ -3037,7 +3037,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
                     if (issafe)
                     {
-                        for (int i = 0; i < concat_args.Length; i++)
+                        for (var i = 0; i < concat_args.Length; i++)
                         {
                             EmitEcho(concat_args[i].Value);
                         }
@@ -3153,7 +3153,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             EmitCall(ILOpCode.Call, method);
         }
 
-        void EmitEchoOfNullable(TypeSymbol stack)
+        private void EmitEchoOfNullable(TypeSymbol stack)
         {
             if (stack.IsNullableType(out var t) == false)
             {
@@ -3333,7 +3333,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// Set of types which declaration was already emitted at the beginning of script.
         /// </summary>
-        HashSet<SourceTypeSymbol> _staticallyDeclaredTypes;
+        private HashSet<SourceTypeSymbol> _staticallyDeclaredTypes;
 
         /// <summary>
         /// Emits declaration of types that can be declared at the beginning of script.
@@ -3350,7 +3350,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
                 if (!t.IsConditional && EmitDeclareType(t, parsePhase: true))
                 {
-                    _staticallyDeclaredTypes ??= new HashSet<SourceTypeSymbol>();
+                    _staticallyDeclaredTypes ??= [];
                     _staticallyDeclaredTypes.Add(t);
                 }
             }
@@ -3396,7 +3396,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
             // optional label after the "DeclareType" operation
             object lblSkip = null;
-            bool alwaysDeclared = true;
+            var alwaysDeclared = true;
 
             // autoload base types or throw an error
             var versions = t.HasVersions ? t.AllReachableVersions() : default;
@@ -3596,7 +3596,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// Emit declaration of one of given versions (of the same source type) based on actually declared types that versions depend on.
         /// </summary>
         /// <param name="versions">Array of multiple versions of a source type declaration.</param>
-        void EmitVersionedTypeDeclaration(ImmutableArray<SourceTypeSymbol> versions)
+        private void EmitVersionedTypeDeclaration(ImmutableArray<SourceTypeSymbol> versions)
         {
             Debug.Assert(versions.Length > 1);
 
@@ -3617,7 +3617,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
                     if (!dependent.TryGetValue(fullname, out var set))
                     {
-                        dependent[fullname] = set = new HashSet<NamedTypeSymbol>();
+                        dependent[fullname] = set = [];
                     }
 
                     set.Add(d);
@@ -3660,7 +3660,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             // find out version to declare:
             var lblFail = new NamedLabel("declare_fail");
             var lblDone = new NamedLabel("declare_done");
-            EmitDeclareTypeByDependencies(versions, dependent_handles.ToArray(), 0, dependent, lblDone, lblFail);
+            EmitDeclareTypeByDependencies(versions, [.. dependent_handles], 0, dependent, lblDone, lblFail);
 
             // Template: throw new Exception("Cannot declare {T}");
             // TODO: compile type dynamically (eval of type declaration with actual base types)
@@ -3682,7 +3682,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <param name="dependencies">Map of type names and possible real types.</param>
         /// <param name="lblDone">Label where to jump upon decision is done.</param>
         /// <param name="lblFail">Label where to jump when dependy does not match.</param>
-        void EmitDeclareTypeByDependencies(
+        private void EmitDeclareTypeByDependencies(
             ImmutableArray<SourceTypeSymbol> versions,
             KeyValuePair<QualifiedName, LocalDefinition>[] dependency_handle, int index,
             Dictionary<QualifiedName, HashSet<NamedTypeSymbol>> dependencies,
@@ -4132,7 +4132,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             else if (valuetype.IsNullableType(out var tType))
             {
                 // CALL Helpers.EmptyNullable_T< tType >
-                var method = CoreMethods.Helpers.EmptyNullable_T.Symbol.Construct(ImmutableArray.Create(tType));
+                var method = CoreMethods.Helpers.EmptyNullable_T.Symbol.Construct([tType]);
                 return EmitCall(ILOpCode.Call, method).Expect(valuetype);
             }
             else

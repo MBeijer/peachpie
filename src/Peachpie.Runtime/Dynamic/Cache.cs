@@ -14,19 +14,19 @@ namespace Pchp.Core.Dynamic
     {
         public static class Types
         {
-            public static Type[] Empty => Array.Empty<Type>();
-            public static Type[] Int = new Type[] { typeof(int) };
-            public static Type[] Long = new Type[] { typeof(long) };
-            public static Type[] UInt64 = new Type[] { typeof(ulong) };
-            public static Type[] Double = new Type[] { typeof(double) };
-            public static Type[] String = new Type[] { typeof(string) };
-            public static Type[] Bool = new Type[] { typeof(bool) };
-            public static Type[] Object = new Type[] { typeof(object) };
-            public static Type[] PhpString = new Type[] { typeof(Core.PhpString) };
-            public static Type PhpValue = typeof(Core.PhpValue);
-            public static Type[] PhpAlias = new Type[] { typeof(Core.PhpAlias) };
-            public static Type[] PhpNumber = new Type[] { typeof(Core.PhpNumber) };
-            public static Type[] PhpArray = new Type[] { typeof(Core.PhpArray) };
+            public static Type[] Empty => [];
+            public static Type[] Int       = [typeof(int)];
+            public static Type[] Long      = [typeof(long)];
+            public static Type[] UInt64    = [typeof(ulong)];
+            public static Type[] Double    = [typeof(double)];
+            public static Type[] String    = [typeof(string)];
+            public static Type[] Bool      = [typeof(bool)];
+            public static Type[] Object    = [typeof(object)];
+            public static Type[] PhpString = [typeof(Core.PhpString)];
+            public static Type   PhpValue  = typeof(Core.PhpValue);
+            public static Type[] PhpAlias  = [typeof(Core.PhpAlias)];
+            public static Type[] PhpNumber = [typeof(Core.PhpNumber)];
+            public static Type[] PhpArray  = [typeof(Core.PhpArray)];
 
             public static Type IndirectLocal = typeof(Core.IndirectLocal);
             public static Type IPhpCallable = typeof(Core.IPhpCallable);
@@ -215,7 +215,7 @@ namespace Pchp.Core.Dynamic
                 _ => Expression.Constant(value),
             };
 
-            static ConstantExpression s_true, s_false, s_null, s_int32_0, s_int32_1;
+            private static ConstantExpression s_true, s_false, s_null, s_int32_0, s_int32_1;
         }
 
         /// <summary>
@@ -252,16 +252,16 @@ namespace Pchp.Core.Dynamic
                 ;
         }
 
-        static MethodInfo GetOpImplicit(this Type type, Type resultType) =>
+        private static MethodInfo GetOpImplicit(this Type type, Type resultType) =>
             GetOpMethod(type, "op_Implicit", resultType);
 
-        static MethodInfo GetOpExplicit(this Type type, Type resultType) =>
+        private static MethodInfo GetOpExplicit(this Type type, Type resultType) =>
             GetOpMethod(type, "op_Explicit", resultType);
 
-        static MethodInfo GetOpMethod(Type type, string opname, Type resultType)
+        private static MethodInfo GetOpMethod(Type type, string opname, Type resultType)
         {
             var methods = type.GetMethods(BindingFlags.Static | BindingFlags.Public);
-            for (int i = 0; i < methods.Length; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 if (methods[i].Name == opname && methods[i].ReturnType == resultType && methods[i].GetParameters()[0].ParameterType == type)
                 {
@@ -272,10 +272,10 @@ namespace Pchp.Core.Dynamic
             throw new InvalidOperationException($"{resultType.Name} {type.Name}.{opname} was not resolved.");
         }
 
-        static bool ParamsMatch(ParameterInfo[] ps, Type[] ptypes)
+        private static bool ParamsMatch(ParameterInfo[] ps, Type[] ptypes)
         {
             if (ps.Length != ptypes.Length) return false;
-            for (int i = 0; i < ps.Length; i++) if (ps[i].ParameterType != ptypes[i]) return false;
+            for (var i = 0; i < ps.Length; i++) if (ps[i].ParameterType != ptypes[i]) return false;
             return true;
         }
 

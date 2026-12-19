@@ -51,7 +51,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var typeParameters = ArrayBuilder<TypeParameterSymbol>.GetInstance(parameterCount + (returnsVoid ? 0 : 1));
             if (parameterCount != 0)
             {
-                for (int i = 0; i < parameterCount; i++)
+                for (var i = 0; i < parameterCount; i++)
                 {
                     typeParameters.Add(new AnonymousTypeParameterSymbol(this, i, "T" + (i + 1)));
                 }
@@ -148,13 +148,13 @@ namespace Pchp.CodeAnalysis.Symbols
         public override ImmutableArray<Symbol> GetMembers()
         {
             Symbol constructor = this.Constructor;
-            return (object)constructor == null ? ImmutableArray<Symbol>.Empty : ImmutableArray.Create(constructor);
+            return (object)constructor == null ? ImmutableArray<Symbol>.Empty : [constructor];
         }
 
         public override ImmutableArray<Symbol> GetMembers(string name)
         {
             var ctor = Constructor;
-            return ((object)ctor != null && name == ctor.Name) ? ImmutableArray.Create<Symbol>(ctor) : ImmutableArray<Symbol>.Empty;
+            return ((object)ctor != null && name == ctor.Name) ? [ctor] : ImmutableArray<Symbol>.Empty;
         }
 
         public override ImmutableArray<Symbol> GetMembersByPhpName(string name)

@@ -28,7 +28,7 @@ namespace Pchp.Core
     /// </summary>
     public static class Comparison
     {
-        static Exception InvalidTypeCodeException(string op, string left, string right)
+        private static Exception InvalidTypeCodeException(string op, string left, string right)
             => new InvalidOperationException($"{op}({left}, {right})");
 
         public static bool Clt(long lx, double dy) => (double)lx < dy;
@@ -199,7 +199,7 @@ namespace Pchp.Core
             throw InvalidTypeCodeException("compare", PhpVariable.TypeNameString, PhpVariable.GetDebugType(y));
         }
 
-        static int CompareStringToObject(string sx, object y)
+        private static int CompareStringToObject(string sx, object y)
         {
             Debug.Assert(y != null);
 
@@ -284,13 +284,13 @@ namespace Pchp.Core
 		/// <param name="incomparable">
         /// Whether objects are incomparable while no difference is found before both objects enter an infinite recursion, returns zero.
         /// </param>
-		static int CompareObjects(object x, object y, PhpComparer comparer, out bool incomparable)
+        private static int CompareObjects(object x, object y, PhpComparer comparer, out bool incomparable)
         {
             HashSet<object> visited = null;
             return CompareObjects(x, y, comparer, out incomparable, ref visited);
         }
 
-        static int CompareObjects(object x, object y, PhpComparer comparer, out bool incomparable, ref HashSet<object> visited)
+        private static int CompareObjects(object x, object y, PhpComparer comparer, out bool incomparable, ref HashSet<object> visited)
         {
             Debug.Assert(x != null && y != null);
 

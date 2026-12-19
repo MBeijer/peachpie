@@ -118,9 +118,9 @@ namespace Pchp.Library
 
         #region Helpers
 
-        sealed class CharClass
+        private sealed class CharClass
         {
-            readonly StringBuilder/*!*/ _chars = new StringBuilder();
+            private readonly StringBuilder/*!*/ _chars = new StringBuilder();
 
             public void Add(char c)
             {
@@ -148,16 +148,16 @@ namespace Pchp.Library
             }
         }
 
-        sealed class GlobMatcher : IDisposable
+        private sealed class GlobMatcher : IDisposable
         {
-            readonly Context/*!*/_ctx;
-            readonly string/*!*/ _pattern;
-            readonly GlobOptions _flags;
-            readonly bool _dirOnly;
-            List<string>/*!*/ _result;
-            bool _stripTwo;
-            bool _relative;
-            FnMatchOptions _fnMatchFlags;
+            private readonly Context/*!*/      _ctx;
+            private readonly string/*!*/       _pattern;
+            private readonly GlobOptions       _flags;
+            private readonly bool              _dirOnly;
+            private          List<string>/*!*/ _result;
+            private          bool              _stripTwo;
+            private          bool              _relative;
+            private          FnMatchOptions    _fnMatchFlags;
 
             private bool NoEscapes => (_flags & GlobOptions.NoEscape) != 0;
 
@@ -184,14 +184,14 @@ namespace Pchp.Library
                 _result = null;
             }
 
-            bool IsDisposed => _result == null;
+            private bool IsDisposed => _result == null;
 
             private static string/*!*/ Unescape(string/*!*/ path, int start)
             {
                 var unescaped = ObjectPools.GetStringBuilder();
                 var inEscape = false;
 
-                for (int i = start; i < path.Length; i++)
+                for (var i = start; i < path.Length; i++)
                 {
                     var c = path[i];
                     if (inEscape)
@@ -224,14 +224,14 @@ namespace Pchp.Library
                 }
                 else if (_stripTwo)
                 {
-                    path = path.Substring(2);
+                    path = path[2..];
                 }
 
                 var resultPath = path;
 
                 if (_relative)//we have to remove CWD before adding to results list
                 {
-                    resultPath = path.Substring(_ctx.WorkingDirectory.Length + 1);
+                    resultPath = path[(_ctx.WorkingDirectory.Length + 1)..];
                 }
 
                 if (System.IO.Directory.Exists(path))
@@ -260,8 +260,8 @@ namespace Pchp.Library
                     return _result;
                 }
 
-                int pos = 0;
-                string baseDirectory = ".";
+                var pos = 0;
+                var baseDirectory = ".";
                 if (Path.IsPathRooted(_pattern))
                 {
                     pos = FindNextSeparator(0, false, out var containsWildcard);
@@ -272,7 +272,7 @@ namespace Pchp.Library
                     }
                     if (pos > 0 || _pattern[0] == '/')
                     {
-                        baseDirectory = _pattern.Substring(0, pos);
+                        baseDirectory = _pattern[..pos];
                     }
                 }
                 else
@@ -302,8 +302,8 @@ namespace Pchp.Library
                     return;
                 }
 
-                int patternEnd = FindNextSeparator(position, true, out var containsWildcard);
-                bool isLastPathSegment = (patternEnd == _pattern.Length);
+                var patternEnd = FindNextSeparator(position, true, out var containsWildcard);
+                var isLastPathSegment = (patternEnd == _pattern.Length);
                 var dirSegment = _pattern.AsSpan(position, patternEnd - position);
 
                 if (!isLastPathSegment)
@@ -361,7 +361,7 @@ namespace Pchp.Library
 
             }
 
-            static bool IsMetaCharacter(char c) => c == '*' || c == '?' || c == '[';
+            private static bool IsMetaCharacter(char c) => c == '*' || c == '?' || c == '[';
 
             private int FindNextSeparator(int position, bool allowWildcard, out bool containsWildcard)
             {
@@ -370,7 +370,7 @@ namespace Pchp.Library
 
                 containsWildcard = false;
 
-                for (int i = position; i < pattern.Length; i++)
+                for (var i = position; i < pattern.Length; i++)
                 {
                     var c = pattern[i];
 
@@ -409,9 +409,9 @@ namespace Pchp.Library
             }
         }
 
-        sealed class GlobUngrouper
+        private sealed class GlobUngrouper
         {
-            abstract class GlobNode
+            private abstract class GlobNode
             {
                 public readonly GlobNode/*!*/ _parent;
                 protected GlobNode(GlobNode parentNode)
@@ -425,9 +425,9 @@ namespace Pchp.Library
                 abstract public ValueList<string>/*!*/ Flatten();
             }
 
-            class TextNode : GlobNode
+            private class TextNode : GlobNode
             {
-                readonly StringBuilder/*!*/ _builder;
+                private readonly StringBuilder/*!*/ _builder;
 
                 public TextNode(GlobNode/*!*/ parentNode)
                     : base(parentNode)
@@ -461,18 +461,18 @@ namespace Pchp.Library
 
                 public override ValueList<string>/*!*/ Flatten()
                 {
-                    return new ValueList<string>(1) { _builder.ToString() };
+                    return [with(1), _builder.ToString()];
                 }
             }
 
-            class ChoiceNode : GlobNode
+            private class ChoiceNode : GlobNode
             {
                 private readonly List<SequenceNode>/*!*/ _nodes;
 
                 public ChoiceNode(GlobNode/*!*/ parentNode)
                     : base(parentNode)
                 {
-                    _nodes = new List<SequenceNode>();
+                    _nodes = [];
                 }
 
                 public override GlobNode/*!*/ AddChar(char c)
@@ -514,14 +514,14 @@ namespace Pchp.Library
                 }
             }
 
-            class SequenceNode : GlobNode
+            private class SequenceNode : GlobNode
             {
-                readonly List<GlobNode>/*!*/_nodes;
+                private readonly List<GlobNode>/*!*/_nodes;
 
                 public SequenceNode(GlobNode parentNode)
                     : base(parentNode)
                 {
-                    _nodes = new List<GlobNode>();
+                    _nodes = [];
                 }
 
                 public override GlobNode/*!*/ AddChar(char c)
@@ -581,9 +581,9 @@ namespace Pchp.Library
                 }
             }
 
-            readonly SequenceNode/*!*/ _rootNode;
-            GlobNode/*!*/ _currentNode;
-            int _level;
+            private readonly SequenceNode/*!*/ _rootNode;
+            private          GlobNode/*!*/     _currentNode;
+            private          int               _level;
 
             public GlobUngrouper(int patternLength)
             {
@@ -630,7 +630,7 @@ namespace Pchp.Library
             }
         }
 
-        static void AppendExplicitRegexChar(StringBuilder/*!*/ builder, char c)
+        private static void AppendExplicitRegexChar(StringBuilder/*!*/ builder, char c)
         {
             builder.Append('[');
             if (c == '^' || c == '\\')
@@ -641,15 +641,15 @@ namespace Pchp.Library
             builder.Append(']');
         }
 
-        static string/*!*/ PatternToRegex(ReadOnlySpan<char>/*!*/pattern, bool pathName, bool noEscape)
+        private static string/*!*/ PatternToRegex(ReadOnlySpan<char>/*!*/pattern, bool pathName, bool noEscape)
         {
             var result = ObjectPools.GetStringBuilder();
             result.Append("\\G");
 
-            bool inEscape = false;
+            var inEscape = false;
             CharClass charClass = null;
 
-            for (int i = 0; i < pattern.Length; i++)
+            for (var i = 0; i < pattern.Length; i++)
             {
                 var c = pattern[i];
 
@@ -724,12 +724,12 @@ namespace Pchp.Library
             }
         }
 
-        static ValueList<string> UngroupGlobs(string/*!*/ pattern, bool noEscape, bool brace)
+        private static ValueList<string> UngroupGlobs(string/*!*/ pattern, bool noEscape, bool brace)
         {
             var ungrouper = new GlobUngrouper(pattern.Length);
             var inEscape = false;
 
-            for (int i = 0; i < pattern.Length; i++)
+            for (var i = 0; i < pattern.Length; i++)
             {
                 var c = pattern[i];
 
@@ -800,11 +800,11 @@ namespace Pchp.Library
 
             var groups = UngroupGlobs(pattern, noEscape, brace);
 
-            foreach (string group in groups)
+            foreach (var group in groups)
             {
                 using var matcher = new GlobMatcher(ctx, group, flags);
 
-                foreach (string filename in matcher.DoGlob())
+                foreach (var filename in matcher.DoGlob())
                 {
                     //yield return CurrentPlatform.NormalizeSlashes(filename); // NOTE: PHP leave slashes as they were specified in pattern
                     yield return filename;

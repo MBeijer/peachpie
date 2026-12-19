@@ -26,9 +26,9 @@ namespace Peachpie.AspNetCore.Web
     /// </summary>
     internal sealed class PhpHandlerMiddleware
     {
-        sealed class PhpOptions : IPhpOptions
+        private sealed class PhpOptions : IPhpOptions
         {
-            readonly IPhpConfigurationService _globalconfiguration;
+            private readonly IPhpConfigurationService _globalconfiguration;
 
             public PhpOptions(IPhpConfigurationService globalconfiguration = null)
             {
@@ -63,10 +63,10 @@ namespace Peachpie.AspNetCore.Web
             IEnumerator IEnumerable.GetEnumerator() => _globalconfiguration.GetEnumerator();
         }
 
-        readonly RequestDelegate _next;
-        readonly string _rootPath;
-        readonly PhpOptions _options;
-        readonly PathString _prefix;
+        private readonly RequestDelegate _next;
+        private readonly string          _rootPath;
+        private readonly PhpOptions      _options;
+        private readonly PathString      _prefix;
 
         public PhpHandlerMiddleware(RequestDelegate next, IWebHostEnvironment hostingEnv, IServiceProvider services, PhpHandlerConfiguration configuration)
         {
@@ -129,7 +129,7 @@ namespace Peachpie.AspNetCore.Web
             // TODO: pass hostingEnv.ContentRootFileProvider to the Context for file system functions
         }
 
-        static void ConfigureOptions(PhpOptions options, PhpRequestOptions oldoptions)
+        private static void ConfigureOptions(PhpOptions options, PhpRequestOptions oldoptions)
         {
             if (oldoptions == null)
             {
@@ -160,7 +160,7 @@ namespace Peachpie.AspNetCore.Web
             }
         }
 
-        static void ConfigureOptions(PhpOptions options, IServiceProvider services)
+        private static void ConfigureOptions(PhpOptions options, IServiceProvider services)
         {
             foreach (var configservice in services.GetServices<IConfigureOptions<IPhpOptions>>())
             {
@@ -186,7 +186,7 @@ namespace Peachpie.AspNetCore.Web
             }
         }
 
-        static void ConfigureLogger(IPhpOptions options, ILoggerFactory factory)
+        private static void ConfigureLogger(IPhpOptions options, ILoggerFactory factory)
         {
             if (factory != null)
             {
@@ -218,9 +218,9 @@ namespace Peachpie.AspNetCore.Web
         }
 
         /// <summary>flag we have already registered ILogger into PhpException.OnError</summary>
-        static bool s_loggerregistered;
+        private static bool s_loggerregistered;
 
-        static bool TryLoadDependencyContext(out DependencyContext context)
+        private static bool TryLoadDependencyContext(out DependencyContext context)
         {
             context = null;
 
@@ -238,7 +238,7 @@ namespace Peachpie.AspNetCore.Web
             return context != null;
         }
 
-        static bool TryGetEntryAssembly(out Assembly assembly)
+        private static bool TryGetEntryAssembly(out Assembly assembly)
         {
             assembly = null;
 
@@ -256,7 +256,7 @@ namespace Peachpie.AspNetCore.Web
         /// <summary>
         /// Loads and reflects assemblies containing compiled PHP scripts.
         /// </summary>
-        static void LoadScriptAssemblies(PhpOptions options)
+        private static void LoadScriptAssemblies(PhpOptions options)
         {
             if (options.ScriptAssemblyCollection.Count != 0)
             {
@@ -289,7 +289,7 @@ namespace Peachpie.AspNetCore.Web
 
                     // process assembly if it has a dependency to runtime
                     var dependencies = lib.Dependencies;
-                    for (int i = 0; i < dependencies.Count; i++)
+                    for (var i = 0; i < dependencies.Count; i++)
                     {
                         if (runtimelibs.Contains(dependencies[i].Name))
                         {
@@ -317,7 +317,7 @@ namespace Peachpie.AspNetCore.Web
         /// <summary>
         /// Normalize slashes and ensures the path ends with slash.
         /// </summary>
-        static string NormalizeRootPath(string path)
+        private static string NormalizeRootPath(string path)
         {
             return string.IsNullOrEmpty(path)
                 ? string.Empty
@@ -327,7 +327,7 @@ namespace Peachpie.AspNetCore.Web
         /// <summary>
         /// Handles new context.
         /// </summary>
-        void OnContextCreated(RequestContextCore ctx)
+        private void OnContextCreated(RequestContextCore ctx)
         {
             _options.InvokeRequestStart(ctx);
             ctx.TrySetTimeLimit(GetRequestTimeout(ctx));
@@ -336,7 +336,7 @@ namespace Peachpie.AspNetCore.Web
         /// <summary>
         /// Gets the global request time limit.
         /// </summary>
-        static TimeSpan GetRequestTimeout(Context phpctx)
+        private static TimeSpan GetRequestTimeout(Context phpctx)
         {
             var seconds = phpctx.Configuration.Core.ExecutionTimeout;
 
@@ -360,7 +360,7 @@ namespace Peachpie.AspNetCore.Web
             return _next(context);
         }
 
-        async Task InvokeScriptAsync(HttpContext context, Context.ScriptInfo script, string path_info)
+        private async Task InvokeScriptAsync(HttpContext context, Context.ScriptInfo script, string path_info)
         {
             Debug.Assert(script.IsValid);
 

@@ -17,11 +17,11 @@ namespace Pchp.CodeAnalysis.Emit
     /// </summary>
     internal class SynthesizedManager
     {
-        readonly PEModuleBuilder _module;
+        private readonly PEModuleBuilder _module;
 
         public PhpCompilation DeclaringCompilation => _module.Compilation;
 
-        readonly ConcurrentDictionary<Cci.ITypeDefinition, List<Symbol>> _membersByType = new ConcurrentDictionary<Cci.ITypeDefinition, List<Symbol>>();
+        private readonly ConcurrentDictionary<Cci.ITypeDefinition, List<Symbol>> _membersByType = new ConcurrentDictionary<Cci.ITypeDefinition, List<Symbol>>();
 
         public SynthesizedManager(PEModuleBuilder module)
         {
@@ -32,12 +32,12 @@ namespace Pchp.CodeAnalysis.Emit
 
         #region Synthesized Members
 
-        List<Symbol> EnsureList(Cci.ITypeDefinition type)
+        private List<Symbol> EnsureList(Cci.ITypeDefinition type)
         {
             return _membersByType.GetOrAdd(type, (_) => new List<Symbol>());
         }
 
-        void AddMember(Cci.ITypeDefinition type, Symbol member)
+        private void AddMember(Cci.ITypeDefinition type, Symbol member)
         {
             var members = EnsureList(type);
             lock (members)

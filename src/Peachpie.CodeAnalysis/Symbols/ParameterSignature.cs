@@ -35,7 +35,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var types = ArrayBuilder<TypeSymbol>.GetInstance();
             ArrayBuilder<RefKind> refs = null;
 
-            for (int parm = 0; parm < parameters.Length; ++parm)
+            for (var parm = 0; parm < parameters.Length; ++parm)
             {
                 var parameter = parameters[parm];
                 types.Add(parameter.Type);
@@ -55,7 +55,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            ImmutableArray<RefKind> refKinds = refs != null ? refs.ToImmutableAndFree() : default(ImmutableArray<RefKind>);
+            var refKinds = refs != null ? refs.ToImmutableAndFree() : default(ImmutableArray<RefKind>);
             return new ParameterSignature(types.ToImmutableAndFree(), refKinds);
         }
 

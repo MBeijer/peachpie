@@ -51,7 +51,7 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                DOMNamedNodeMap map = new DOMNamedNodeMap();
+                var map = new DOMNamedNodeMap();
 
                 foreach (XmlAttribute attr in XmlNotation.Attributes)
                 {

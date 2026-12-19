@@ -59,9 +59,9 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if ((object)overriddenByDefinitionMember != null)
             {
-                NamedTypeSymbol overriddenByDefinitionContaining = overriddenByDefinitionMember.ContainingType;
-                NamedTypeSymbol overriddenByDefinitionContainingTypeDefinition = overriddenByDefinitionContaining.OriginalDefinition;
-                for (NamedTypeSymbol baseType = substitutedOverridingMember.ContainingType.BaseType;
+                var overriddenByDefinitionContaining = overriddenByDefinitionMember.ContainingType;
+                var overriddenByDefinitionContainingTypeDefinition = overriddenByDefinitionContaining.OriginalDefinition;
+                for (var baseType = substitutedOverridingMember.ContainingType.BaseType;
                     (object)baseType != null;
                     baseType = baseType.BaseType)
                 {

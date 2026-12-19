@@ -52,7 +52,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// Result of the command execute command.
         /// </summary>
         [PhpHidden]
-        MySqlResultResource ResultResource { get; set; }
+        private MySqlResultResource ResultResource { get; set; }
 
         /// <summary>
         /// Lazily bound params.
@@ -231,7 +231,7 @@ namespace Peachpie.Library.MySql.MySqli
             else
             {
                 parameters = new IDataParameter[_bound_params.Length];
-                for (int i = 0; i < parameters.Length; i++)
+                for (var i = 0; i < parameters.Length; i++)
                 {
                     var variable = _bound_params[i];
 

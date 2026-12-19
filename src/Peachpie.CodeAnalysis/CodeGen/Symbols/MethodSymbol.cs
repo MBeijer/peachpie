@@ -12,7 +12,7 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal abstract partial class MethodSymbol
     {
-        static TypeSymbol EmitCreateRoutine(CodeGenerator cg, MethodSymbol method)
+        private static TypeSymbol EmitCreateRoutine(CodeGenerator cg, MethodSymbol method)
         {
             var il = cg.Builder;
 
@@ -43,7 +43,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
                 else
                 {
-                    overloads = ImmutableArray.Create(method);
+                    overloads = [method];
                 }
 
                 // CreateUserRoutine("method", new[] { (MethodInfo)MethodBase.GetMethodFromHandle(ldtoken method), ... })

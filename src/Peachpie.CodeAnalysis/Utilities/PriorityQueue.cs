@@ -89,13 +89,13 @@ namespace Peachpie.CodeAnalysis.Utilities
                 //      (a) the index of parent's left child if it has one, or
                 //      (b) a value >= _count if parent is a leaf node
                 //
-                int parent = 0;
-                int leftChild = HeapLeftChild(parent);
+                var parent = 0;
+                var leftChild = HeapLeftChild(parent);
 
                 while (leftChild < _count)
                 {
-                    int rightChild = HeapRightFromLeft(leftChild);
-                    int bestChild =
+                    var rightChild = HeapRightFromLeft(leftChild);
+                    var bestChild =
                         (rightChild < _count && _comparer.Compare(_heap[rightChild], _heap[leftChild]) < 0) ?
                         rightChild : leftChild;
 
@@ -107,7 +107,7 @@ namespace Peachpie.CodeAnalysis.Utilities
                     leftChild = HeapLeftChild(parent);
                 }
 
-                int gapIndex = parent;
+                var gapIndex = parent;
 
                 // Rebalance the heap and fill the gap by moving the last (i.e., bottom-rightmost) node.
                 // (Unless it was eliminated by moving the gap there.)
@@ -127,11 +127,11 @@ namespace Peachpie.CodeAnalysis.Utilities
             //
             //  1.  index is a gap where we might insert the new node.
             //
-            int index = startGapIndex;
+            var index = startGapIndex;
 
             while (index > 0)
             {
-                int parentIndex = HeapParent(index);
+                var parentIndex = HeapParent(index);
                 if (_comparer.Compare(value, _heap[parentIndex]) < 0)
                 {
                     // value is a better match than the parent node so exchange

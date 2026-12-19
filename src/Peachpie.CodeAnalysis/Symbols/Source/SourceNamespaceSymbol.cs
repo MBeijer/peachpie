@@ -11,8 +11,8 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal partial class SourceNamespaceSymbol : NamespaceSymbol
     {
-        readonly SourceModuleSymbol _sourceModule;
-        readonly string _name;
+        private readonly SourceModuleSymbol _sourceModule;
+        private readonly string             _name;
 
         public SourceNamespaceSymbol(SourceModuleSymbol module, NamespaceDecl ns)
         {
@@ -80,7 +80,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
     internal class SourceGlobalNamespaceSymbol : NamespaceSymbol
     {
-        readonly SourceModuleSymbol _sourceModule;
+        private readonly SourceModuleSymbol _sourceModule;
 
         public SourceGlobalNamespaceSymbol(SourceModuleSymbol module)
         {
@@ -156,7 +156,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
                 else
                 {
-                    return ImmutableArray.Create(x);
+                    return [x];
                 }
             }
 

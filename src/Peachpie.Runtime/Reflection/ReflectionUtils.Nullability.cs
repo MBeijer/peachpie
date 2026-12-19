@@ -62,7 +62,7 @@ namespace Pchp.Core.Reflection
 
                 // C# basic 8.0 Nullability check
                 bool isNotNullable;
-                if (TryGetNullableAttributeValue(p.CustomAttributes, out byte nullableVal))
+                if (TryGetNullableAttributeValue(p.CustomAttributes, out var nullableVal))
                 {
                     // [Nullable(1)] disallows null
                     isNotNullable = (nullableVal == (byte)NullableKind.NotAnnotated);
@@ -90,7 +90,7 @@ namespace Pchp.Core.Reflection
 
         private static byte GetNullableContext(MemberInfo member)
         {
-            if (TryGetNullableContextAttributeValue(member.CustomAttributes, out byte memberContext))
+            if (TryGetNullableContextAttributeValue(member.CustomAttributes, out var memberContext))
             {
                 // [NullableContext] directly on the member
                 return memberContext;
@@ -99,7 +99,7 @@ namespace Pchp.Core.Reflection
             {
                 for (var type = member.DeclaringType; type != null; type = type.DeclaringType)
                 {
-                    if (TryGetNullableContextAttributeValue(type.CustomAttributes, out byte typeContext))
+                    if (TryGetNullableContextAttributeValue(type.CustomAttributes, out var typeContext))
                     {
                         // [NullableContext] in the hierarchy of containing types
                         return typeContext;
@@ -176,7 +176,7 @@ namespace Pchp.Core.Reflection
                         result |= FlowAnalysisAnnotations.MaybeNull;
                         break;
                     case "System.Diagnostics.CodeAnalysis.MaybeNullWhenAttribute":
-                        if (TryGetBoolArgument(attr, out bool maybeNullWhen))
+                        if (TryGetBoolArgument(attr, out var maybeNullWhen))
                         {
                             result |= maybeNullWhen ? FlowAnalysisAnnotations.MaybeNullWhenTrue : FlowAnalysisAnnotations.MaybeNullWhenFalse;
                         }

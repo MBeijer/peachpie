@@ -78,13 +78,15 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// Gets the control flow start block. Cannot be <c>null</c>.
         /// </summary>
         public BoundBlock/*!*/Start { get { return _start; } }
-        readonly BoundBlock/*!*/_start;
+
+        private readonly BoundBlock/*!*/_start;
         
         /// <summary>
         /// Gets the control flow exit block. Cannot be <c>null</c>.
         /// </summary>
         public BoundBlock/*!*/Exit { get { return _exit; } }
-        readonly BoundBlock/*!*/_exit;
+
+        private readonly BoundBlock/*!*/_exit;
 
         ///// <summary>
         ///// Exception block. Can be <c>null</c>.
@@ -98,24 +100,27 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// Array of labels within routine. Can be <c>null</c>.
         /// </summary>
         public ImmutableArray<LabelBlockState> Labels { get { return _labels; } }
-        readonly ImmutableArray<LabelBlockState> _labels;
+
+        private readonly ImmutableArray<LabelBlockState> _labels;
 
         /// <summary>
         /// Array of yield statements within routine. Can be <c>null</c>.
         /// </summary>
         public ImmutableArray<BoundYieldStatement> Yields { get => _yields; }
-        readonly ImmutableArray<BoundYieldStatement> _yields;
+
+        private readonly ImmutableArray<BoundYieldStatement> _yields;
 
         /// <summary>
         /// List of blocks that are unreachable syntactically (statements after JumpStmt etc.).
         /// </summary>
         public ImmutableArray<BoundBlock>/*!*/UnreachableBlocks { get { return _unreachable; } }
-        readonly ImmutableArray<BoundBlock>/*!*/_unreachable;
+
+        private readonly ImmutableArray<BoundBlock>/*!*/_unreachable;
 
         /// <summary>
         /// Last "tag" color used. Used internally for graph algorithms.
         /// </summary>
-        int _lastcolor = 0;
+        private int _lastcolor = 0;
         
         #endregion
 

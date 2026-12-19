@@ -46,7 +46,7 @@ namespace Peachpie.Library.MsSql
 
 		internal static PhpSqlDbProcedure ValidProcedure(PhpResource handle)
 		{
-			PhpSqlDbProcedure result = handle as PhpSqlDbProcedure;
+			var result = handle as PhpSqlDbProcedure;
 			if (result != null && result.IsValid) return result;
 
 			PhpException.Throw(PhpError.Warning, Resources.invalid_stored_procedure_resource);

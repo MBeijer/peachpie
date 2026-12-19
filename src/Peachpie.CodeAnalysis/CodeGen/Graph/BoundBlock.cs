@@ -135,7 +135,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// For debugger purposes; emits dummy variable that shows value of indirect locals.
         /// Using these dummy locals, user can see variables in Watch or Locals window even all the variables are stored indirectly in <see cref="CodeGenerator.LocalsPlaceOpt"/>.
         /// </summary>
-        static void EmitIndirectLocalsDebugWatch(CodeGenerator cg)
+        private static void EmitIndirectLocalsDebugWatch(CodeGenerator cg)
         {
             Debug.Assert(cg.LocalsPlaceOpt != null);
 

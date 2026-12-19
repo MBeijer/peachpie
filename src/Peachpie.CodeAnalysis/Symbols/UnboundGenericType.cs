@@ -19,8 +19,8 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             var original = type.OriginalDefinition;
-            int n = original.Arity;
-            NamedTypeSymbol originalContainingType = original.ContainingType;
+            var n = original.Arity;
+            var originalContainingType = original.ContainingType;
 
             var constructedFrom = ((object)originalContainingType == null) ?
                 original :
@@ -43,9 +43,9 @@ namespace Pchp.CodeAnalysis.Symbols
         public static ImmutableArray<TypeWithModifiers> CreateTypeArguments(ImmutableArray<TypeParameterSymbol> typeParameters, int n, DiagnosticInfo errorInfo)
         {
             var result = ArrayBuilder<TypeWithModifiers>.GetInstance();
-            for (int i = 0; i < n; i++)
+            for (var i = 0; i < n; i++)
             {
-                string name = (i < typeParameters.Length) ? typeParameters[i].Name : string.Empty;
+                var name = (i < typeParameters.Length) ? typeParameters[i].Name : string.Empty;
                 result.Add(new TypeWithModifiers(new UnboundArgumentErrorTypeSymbol(name, errorInfo)));
             }
             return result.ToImmutableAndFree();
@@ -96,7 +96,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 return true;
             }
 
-            UnboundArgumentErrorTypeSymbol other = t2 as UnboundArgumentErrorTypeSymbol;
+            var other = t2 as UnboundArgumentErrorTypeSymbol;
             return (object)other != null && string.Equals(other._name, _name, StringComparison.Ordinal) && object.Equals(other._errorInfo, _errorInfo);
         }
 

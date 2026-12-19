@@ -53,8 +53,8 @@ namespace Pchp.CodeAnalysis.Symbols
             New = InstanceCall,
         }
 
-        readonly MethodSymbol _single;
-        readonly List<MethodSymbol> _methods;
+        private readonly MethodSymbol       _single;
+        private readonly List<MethodSymbol> _methods;
 
         public OverloadsList(MethodSymbol method)
         {
@@ -92,9 +92,9 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 return IsAccessible(_single, scope)
                     ? RequiresRuntimeBinding(_single, scope)
-                        ? new AmbiguousMethodSymbol(ImmutableArray.Create(_single), false)
+                        ? new AmbiguousMethodSymbol([_single], false)
                         : _single
-                    : new InaccessibleMethodSymbol(ImmutableArray.Create(_single));
+                    : new InaccessibleMethodSymbol([_single]);
             }
 
             if (_methods == null || _methods.Count == 0)
@@ -111,7 +111,7 @@ namespace Pchp.CodeAnalysis.Symbols
             RemoveInaccessible(result, scope);
 
             // remove functions with no specified named parameters:
-            for (int i = result.Count - 1; i >= 0; i--)
+            for (var i = result.Count - 1; i >= 0; i--)
             {
                 foreach (var arg in args)
                 {
@@ -182,7 +182,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 var expectedparams = m.GetExpectedArguments(typeCtx);
 
-                for (int i = 0; i < expectedparams.Count; i++)
+                for (var i = 0; i < expectedparams.Count; i++)
                 {
                     var p = expectedparams[i];
 
@@ -224,7 +224,7 @@ namespace Pchp.CodeAnalysis.Symbols
         // Called after PHP visibility filtering. PHP allows a parent to call
         // a protected method declared by a child. CLR family access only works
         // in the other direction, so let the PHP binder handle those calls.
-        static bool RequiresRuntimeBinding(MethodSymbol method, VisibilityScope scope)
+        private static bool RequiresRuntimeBinding(MethodSymbol method, VisibilityScope scope)
         {
             if (method.DeclaredAccessibility == Accessibility.Public) return false;
             if (scope.ScopeIsDynamic) return true;
@@ -236,9 +236,9 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Removes methods that are inaccessible for sure.
         /// </summary>
-        static void RemoveInaccessible(List<MethodSymbol> methods, VisibilityScope scope)
+        private static void RemoveInaccessible(List<MethodSymbol> methods, VisibilityScope scope)
         {
-            for (int i = methods.Count - 1; i >= 0; i--)
+            for (var i = methods.Count - 1; i >= 0; i--)
             {
                 if (!IsAccessible(methods[i], scope))
                 {
@@ -247,7 +247,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static bool IsAccessible(MethodSymbol m, VisibilityScope scope)
+        private static bool IsAccessible(MethodSymbol m, VisibilityScope scope)
         {
             return (
                 m.DeclaredAccessibility != Accessibility.ProtectedAndInternal && // C# 7.2 "private protected"

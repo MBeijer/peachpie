@@ -223,7 +223,7 @@ namespace Peachpie.Library.XmlDom
         {
             get
             {
-                string uri = XmlNode.NamespaceURI;
+                var uri = XmlNode.NamespaceURI;
                 return (uri.Length == 0 ? null : uri);
             }
         }
@@ -442,7 +442,7 @@ namespace Peachpie.Library.XmlDom
             }
             else is_fragment = false;
 
-            XmlNode result = CheckedChildOperation(newnode, refnode, delegate (DOMNode _newNode, DOMNode _refNode)
+            var result = CheckedChildOperation(newnode, refnode, delegate (DOMNode _newNode, DOMNode _refNode)
             {
                 return XmlNode.InsertBefore(_newNode.XmlNode, (_refNode == null ? null : _refNode.XmlNode));
             });
@@ -461,7 +461,7 @@ namespace Peachpie.Library.XmlDom
         [return: CastToFalse]
         public virtual DOMNode replaceChild(DOMNode newnode, DOMNode oldnode)
         {
-            XmlNode result = CheckedChildOperation(newnode, oldnode, delegate (DOMNode _newNode, DOMNode _oldNode)
+            var result = CheckedChildOperation(newnode, oldnode, delegate (DOMNode _newNode, DOMNode _oldNode)
             {
                 return XmlNode.ReplaceChild(_newNode.XmlNode, _oldNode.XmlNode);
             });
@@ -491,7 +491,7 @@ namespace Peachpie.Library.XmlDom
             }
             else is_fragment = false;
 
-            XmlNode result = CheckedChildOperation(newnode, null, delegate (DOMNode _newNode, DOMNode _)
+            var result = CheckedChildOperation(newnode, null, delegate (DOMNode _newNode, DOMNode _)
             {
                 return XmlNode.AppendChild(_newNode.XmlNode);
             });
@@ -541,7 +541,7 @@ namespace Peachpie.Library.XmlDom
         /// <returns><B>True</B> if this node has attributes, <B>false</B> otherwise.</returns>
         public virtual bool hasAttributes()
         {
-            XmlAttributeCollection attrs = XmlNode.Attributes;
+            var attrs = XmlNode.Attributes;
             return (attrs != null && attrs.Count > 0);
         }
 

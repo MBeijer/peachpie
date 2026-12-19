@@ -21,7 +21,7 @@ namespace Pchp.Core.Utilities
         /// <returns>Unix timestamp.</returns>
         public static long UtcToUnixTimeStamp(DateTime dt)
         {
-            double seconds = UtcToUnixTimeStampFloat(dt);
+            var seconds = UtcToUnixTimeStampFloat(dt);
 
             if (seconds < long.MinValue)
                 return long.MinValue;

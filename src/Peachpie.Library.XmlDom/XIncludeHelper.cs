@@ -20,21 +20,21 @@ namespace Peachpie.Library.XmlDom
         #region Tags, atributes, namespaces
 
         // Namespaces
-        const string nsOfXIncludeNew = "http://www.w3.org/2001/XInclude";
-        const string nsOfXIncludeOld = "http://www.w3.org/2003/XInclude";
-        const string nsOfXml = "http://www.w3.org/XML/1998/namespace";
+        private const string nsOfXIncludeNew = "http://www.w3.org/2001/XInclude";
+        private const string nsOfXIncludeOld = "http://www.w3.org/2003/XInclude";
+        private const string nsOfXml         = "http://www.w3.org/XML/1998/namespace";
 
         // Elements in namespace http://www.w3.org/2001/XInclude
-        const string etInclude = "include"; // prefix + :include
-        const string etFallback = "fallback";
+        private const string etInclude  = "include"; // prefix + :include
+        private const string etFallback = "fallback";
 
         // Atributes
-        const string atHref = "href";
-        const string atParse = "parse";
-        const string atXPointer = "xpointer";
-        const string atBase = "base";
-        const string atLang = "lang";
-        const string atEncoding = "encoding";
+        private const string atHref     = "href";
+        private const string atParse    = "parse";
+        private const string atXPointer = "xpointer";
+        private const string atBase     = "base";
+        private const string atLang     = "lang";
+        private const string atEncoding = "encoding";
 
         #endregion
 
@@ -42,20 +42,20 @@ namespace Peachpie.Library.XmlDom
         /// When IncludeXml detects tag include, pushes current document to documents stack and resolves next documents,
         /// after that, pulls previous document in other to includes probing document.
         /// </summary>
-        Stack<XmlDocument> _documents;
+        private Stack<XmlDocument> _documents;
 
         /// <summary>
         /// Keeps route of calling documents and controls loop.
         /// </summary>
-        Dictionary<string, string> _references;
+        private Dictionary<string, string> _references;
 
         /// <summary>
         /// Counts include replaces.
         /// <c>-1</c> for failure.
         /// </summary>
-        int _replaceCount = 0; // 
+        private int _replaceCount = 0; // 
 
-        readonly Context _ctx;
+        private readonly Context _ctx;
 
         public XIncludeHelper(Context ctx)
         {
@@ -98,10 +98,10 @@ namespace Peachpie.Library.XmlDom
         /// <param name="includeNode">Node, which references to document, which Uri is absoluteUri</param>
         /// <param name="MasterDocument">Document, where Xinclude start</param>
         /// <param name="xpointer">xpointer value, or null</param>
-        void IncludeXml(string absoluteUri, XmlElement includeNode, XmlDocument MasterDocument, string xpointer)
+        private void IncludeXml(string absoluteUri, XmlElement includeNode, XmlDocument MasterDocument, string xpointer)
         {
             XmlDocument document;
-            bool checkingError = false;
+            var checkingError = false;
 
             if (MasterDocument == null)
             {
@@ -129,7 +129,7 @@ namespace Peachpie.Library.XmlDom
                 nsm.AddNamespace(nsPrefix, nsOfXIncludeNew);
 
                 // Finds all include elements, which does not have ancestor element fallback.
-                XmlElement[] includeNodes = document.SelectNodes($"//{nsPrefix}:{etInclude}[ not( ancestor::{nsPrefix}:{etFallback} ) ]", nsm).OfType<XmlElement>().ToArray<XmlElement>();
+                var includeNodes = document.SelectNodes($"//{nsPrefix}:{etInclude}[ not( ancestor::{nsPrefix}:{etFallback} ) ]", nsm).OfType<XmlElement>().ToArray<XmlElement>();
                 checkingError = TreatIncludes(includeNodes, document, absoluteUri, nsPrefix, nsm);
             }
             if (MasterDocument == null && !checkingError)
@@ -165,7 +165,7 @@ namespace Peachpie.Library.XmlDom
         //    }
         //}
 
-        void Fixlang(XmlDocument parent, XmlDocument child)
+        private void Fixlang(XmlDocument parent, XmlDocument child)
         {
             if (parent.DocumentElement.Attributes.GetNamedItem(atLang) != null && child.DocumentElement.Attributes.GetNamedItem(atLang) != null)
                 if (child.DocumentElement.Attributes.GetNamedItem(atLang).Value != parent.Attributes.GetNamedItem(atLang).Value)
@@ -173,14 +173,14 @@ namespace Peachpie.Library.XmlDom
                     if (parent.DocumentElement.GetNamespaceOfPrefix("xml") != nsOfXml)
                         parent.DocumentElement.SetAttribute("xmlns:xml", nsOfXml);
 
-                    XmlAttribute lang = child.CreateAttribute("xml", atLang, nsOfXml);
+                    var lang = child.CreateAttribute("xml", atLang, nsOfXml);
                     lang.Value = child.DocumentElement.Attributes.GetNamedItem(atLang).Value;
 
                     child.DocumentElement.Attributes.Append(lang);
                 }
         }
 
-        void IncludeText(string absoluteUri, XmlElement includeNode)
+        private void IncludeText(string absoluteUri, XmlElement includeNode)
         {
             string includingText;
 
@@ -206,7 +206,7 @@ namespace Peachpie.Library.XmlDom
         /// <param name="nsPrefix">Prefix of include namespace</param>
         /// <param name="nsm">Namespace Manager of document</param>
         /// <returns></returns>
-        bool TreatIncludes(XmlElement[] includeNodes, XmlDocument document, string absoluteUri, string nsPrefix, XmlNamespaceManager nsm)
+        private bool TreatIncludes(XmlElement[] includeNodes, XmlDocument document, string absoluteUri, string nsPrefix, XmlNamespaceManager nsm)
         {
             foreach (var includeElement in includeNodes)
             {
@@ -234,10 +234,10 @@ namespace Peachpie.Library.XmlDom
                 }
 
                 // Resolving absolute and relative uri...
-                string uri = UriResolver(valueOfHref, Path.GetDirectoryName(absoluteUri));
+                var uri = UriResolver(valueOfHref, Path.GetDirectoryName(absoluteUri));
 
                 // Resolving type of parsing.
-                string typeOfParse = includeElement.GetAttribute(atParse);
+                var typeOfParse = includeElement.GetAttribute(atParse);
                 try
                 {
                     if (string.Equals(typeOfParse, "text", StringComparison.OrdinalIgnoreCase))
@@ -264,7 +264,7 @@ namespace Peachpie.Library.XmlDom
                 {
                     PhpLibXml.IssueXmlError(_ctx, PhpLibXml.LIBXML_ERR_WARNING, 0, 0, 0, $"DOMDocument::xinclude(): I/O warning : failed to load external entity &quot;{absoluteUri}&quot; in {_ctx.MainScriptFile.Path}", absoluteUri);
                     _documents.Pop();
-                    XmlElement[] fallbacks = includeElement.GetElementsByTagName(nsPrefix + ":" + etFallback).OfType<XmlElement>().ToArray<XmlElement>();
+                    var fallbacks = includeElement.GetElementsByTagName(nsPrefix + ":" + etFallback).OfType<XmlElement>().ToArray<XmlElement>();
 
                     if (fallbacks.Length > 1) // fatal error
                     {
@@ -274,7 +274,7 @@ namespace Peachpie.Library.XmlDom
 
                     if (fallbacks.Length == 1)
                     {
-                        XmlElement[] includes = fallbacks[0].SelectNodes($".//{nsPrefix}:{etInclude}[ not( descendant::{nsPrefix}:{etFallback} ) ]", nsm).OfType<XmlElement>().ToArray();
+                        var includes = fallbacks[0].SelectNodes($".//{nsPrefix}:{etInclude}[ not( descendant::{nsPrefix}:{etFallback} ) ]", nsm).OfType<XmlElement>().ToArray();
 
                         while (fallbacks[0].ChildNodes.Count != 0)
                         {

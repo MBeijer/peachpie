@@ -28,7 +28,7 @@ namespace Peachpie.Library.XmlDom
 
             public override int GetHashCode()
             {
-                int code = LocalName.GetHashCode();
+                var code = LocalName.GetHashCode();
                 if (NamespaceUri != null) code ^= NamespaceUri.GetHashCode();
                 return code;
             }

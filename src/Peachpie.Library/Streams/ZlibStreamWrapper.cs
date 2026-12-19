@@ -27,14 +27,14 @@ namespace Pchp.Library.Streams
 
         public override PhpStream Open(Context ctx, ref string path, string mode, StreamOpenOptions options, StreamContext context)
         {
-            int level = -1;
+            var level = -1;
             var deflateMode = DeflateFilterMode.Normal;
 
             #region Parse mode options
             // PHP just looks whether there are mode flags in the mode string (skip the first character)
             // last flag is the valid one
 
-            for (int i = 1; i < mode.Length; i++)
+            for (var i = 1; i < mode.Length; i++)
             {
                 if (Char.IsDigit(mode[i]))
                 {
@@ -56,11 +56,11 @@ namespace Pchp.Library.Streams
 
             if (path.StartsWith("compress.zlib://"))
             {
-                path = path.Substring(16);
+                path = path[16..];
             }
             else if (path.StartsWith("zlib:"))
             {
-                path = path.Substring(5);
+                path = path[5..];
             }
 
             #endregion

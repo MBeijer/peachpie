@@ -55,11 +55,11 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public const string SelfName = "<self>";
 
-        readonly MethodSymbol _symbol;
-        readonly int _index;
-        readonly string _name;
-        object _type;
-        readonly ImmutableArray<AttributeData> _attributes = ImmutableArray<AttributeData>.Empty;
+        private readonly MethodSymbol                  _symbol;
+        private readonly int                           _index;
+        private readonly string                        _name;
+        private          object                        _type;
+        private readonly ImmutableArray<AttributeData> _attributes = ImmutableArray<AttributeData>.Empty;
 
         public SpecialParameterSymbol(MethodSymbol symbol, object type, string name, int index, bool notNull = false)
         {
@@ -74,9 +74,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
             if (notNull)
             {
-                _attributes = ImmutableArray.Create(
+                _attributes =
+                [
                     this.DeclaringCompilation.CreateNullableAttribute(NullableContextUtils.NotAnnotatedAttributeValue)
-                );
+                ];
             }
         }
 

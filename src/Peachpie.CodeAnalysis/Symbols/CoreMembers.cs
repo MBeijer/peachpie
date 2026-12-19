@@ -19,7 +19,7 @@ namespace Pchp.CodeAnalysis.Symbols
     [DebuggerDisplay("{DebuggerDisplay,nq}"), DebuggerNonUserCode]
     abstract class CoreMember<T> where T : Symbol
     {
-        string DebuggerDisplay => $"{GetType().Name} '{DeclaringClass.FullName}.{MemberName}'";
+        private string DebuggerDisplay => $"{GetType().Name} '{DeclaringClass.FullName}.{MemberName}'";
 
         /// <summary>
         /// Declaring class. Cannot be <c>null</c>.
@@ -31,7 +31,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public string MemberName { get; }
 
-        T _lazySymbol = null;
+        private T _lazySymbol = null;
 
         protected CoreMember(CoreType declaringClass, string memberName)
         {
@@ -71,7 +71,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Parametyer types.
         /// </summary>
-        readonly CoreType[] _ptypes;
+        private readonly CoreType[] _ptypes;
 
         public CoreMethod(CoreType declaringClass, string methodName, params CoreType[] ptypes)
             : base(declaringClass, methodName)
@@ -85,7 +85,7 @@ namespace Pchp.CodeAnalysis.Symbols
         protected override MethodSymbol ResolveSymbol(NamedTypeSymbol/*!*/declaringType)
         {
             var members = declaringType.GetMembers(MemberName);
-            for (int i = 0; i < members.Length; i++)
+            for (var i = 0; i < members.Length; i++)
             {
                 if (members[i] is MethodSymbol m && MatchesSignature(m))
                 {
@@ -102,7 +102,7 @@ namespace Pchp.CodeAnalysis.Symbols
             if (ps.Length != _ptypes.Length)
                 return false;
 
-            for (int i = 0; i < ps.Length; i++)
+            for (var i = 0; i < ps.Length; i++)
                 if (_ptypes[i] != ps[i].Type)
                     return false;
 
@@ -112,7 +112,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
     class CoreGenericMethod : CoreMethod
     {
-        readonly int _arity;
+        private readonly int _arity;
 
         public CoreGenericMethod(CoreType declaringClass, string methodName, int arity)
             : base(declaringClass, methodName, null)
@@ -205,7 +205,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     sealed class CoreCast : CoreMethod
     {
-        readonly CoreType _castTo;
+        private readonly CoreType _castTo;
 
         public CoreCast(CoreType castFrom, CoreType castTo, bool explicit_cast)
             : base(castFrom, explicit_cast ? WellKnownMemberNames.ExplicitConversionName : WellKnownMemberNames.ImplicitConversionName, castFrom)
@@ -213,10 +213,10 @@ namespace Pchp.CodeAnalysis.Symbols
             _castTo = castTo ?? throw new ArgumentNullException(nameof(castTo));
         }
 
-        static MethodSymbol ResolveMethod(NamedTypeSymbol declaringType, TypeSymbol castfrom, TypeSymbol castTo, string memberName)
+        private static MethodSymbol ResolveMethod(NamedTypeSymbol declaringType, TypeSymbol castfrom, TypeSymbol castTo, string memberName)
         {
             var methods = declaringType.GetMembers(memberName);
-            for (int i = 0; i < methods.Length; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 if (methods[i] is MethodSymbol m &&
                     m.HasSpecialName &&
@@ -292,7 +292,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public struct OperatorsHolder
         {
-            CoreTypes CoreTypes { get; }
+            private CoreTypes CoreTypes { get; }
 
             public OperatorsHolder(CoreTypes ct)
             {
@@ -859,7 +859,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public struct PhpStringBlobHolder
         {
-            CoreTypes CoreTypes { get; }
+            private CoreTypes CoreTypes { get; }
 
             public PhpStringBlobHolder(CoreTypes ct)
             {
@@ -892,12 +892,12 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            MethodSymbol _Add_ByteArray;
+            private MethodSymbol _Add_ByteArray;
         }
 
         public struct IPhpCallableHolder
         {
-            CoreTypes CoreTypes { get; }
+            private CoreTypes CoreTypes { get; }
 
             public IPhpCallableHolder(CoreTypes ct)
             {
@@ -934,7 +934,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
             }
 
-            MethodSymbol
+            private MethodSymbol
                 _Invoke_Context,
                 _Invoke_Context_PhpValue,
                 _Invoke_Context_PhpValueArray;
@@ -1158,7 +1158,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public struct ReflectionHolder
         {
-            readonly CoreTypes _ct;
+            private readonly CoreTypes _ct;
 
             public ReflectionHolder(CoreTypes ct)
             {
@@ -1183,7 +1183,8 @@ namespace Pchp.CodeAnalysis.Symbols
                     return _lazyCreateUserRoutine;
                 }
             }
-            MethodSymbol _lazyCreateUserRoutine;
+
+            private MethodSymbol _lazyCreateUserRoutine;
 
             public MethodSymbol CreateUserRoutine_String_MethodInfoArray
             {
@@ -1200,7 +1201,8 @@ namespace Pchp.CodeAnalysis.Symbols
                     return _lazyCreateUserRoutine_String_MethodInfoArray;
                 }
             }
-            MethodSymbol _lazyCreateUserRoutine_String_MethodInfoArray;
+
+            private MethodSymbol _lazyCreateUserRoutine_String_MethodInfoArray;
         }
     }
 }

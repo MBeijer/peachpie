@@ -17,7 +17,7 @@ namespace Pchp.CodeAnalysis.Semantics
     {
         #region Fields & Properties
 
-        readonly Dictionary<VariableName, LocalVariableReference>/*!*/_dict = new Dictionary<VariableName, LocalVariableReference>();
+        private readonly Dictionary<VariableName, LocalVariableReference>/*!*/_dict = new Dictionary<VariableName, LocalVariableReference>();
 
         /// <summary>
         /// Enumeration of direct local variables.
@@ -33,7 +33,8 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Containing routine. Cannot be <c>null</c>.
         /// </summary>
         public SourceRoutineSymbol Routine => _routine;
-        readonly SourceRoutineSymbol _routine;
+
+        private readonly SourceRoutineSymbol _routine;
 
         #endregion
 
@@ -54,7 +55,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         #endregion
 
-        void PopulateParameters()
+        private void PopulateParameters()
         {
             // parameters
             foreach (var p in _routine.SourceParameters)
@@ -69,12 +70,12 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        static LocalVariableReference CreateAutoGlobal(LocalsTable table, VariableName name, TextSpan span)
+        private static LocalVariableReference CreateAutoGlobal(LocalsTable table, VariableName name, TextSpan span)
         {
             return new SuperglobalVariableReference(name, table.Routine);
         }
 
-        static LocalVariableReference CreateLocal(LocalsTable table, VariableName name, VariableKind kind, TextSpan span)
+        private static LocalVariableReference CreateLocal(LocalsTable table, VariableName name, VariableKind kind, TextSpan span)
         {
             Debug.Assert(!name.IsAutoGlobal);
             return new LocalVariableReference(kind, table.Routine, new SourceLocalSymbol(table.Routine, name.Value, span), new BoundVariableName(name));
@@ -84,7 +85,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         public bool TryGetVariable(VariableName varname, out LocalVariableReference variable) => _dict.TryGetValue(varname, out variable);
 
-        IVariableReference BindVariable(VariableName varname, TextSpan span, Func<LocalsTable, VariableName, TextSpan, LocalVariableReference> factory)
+        private IVariableReference BindVariable(VariableName varname, TextSpan span, Func<LocalsTable, VariableName, TextSpan, LocalVariableReference> factory)
         {
             if (!_dict.TryGetValue(varname, out var value))
             {

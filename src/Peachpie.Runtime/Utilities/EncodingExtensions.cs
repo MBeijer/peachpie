@@ -10,7 +10,7 @@ namespace Pchp.Core.Utilities
 {
     public static class EncodingExtensions
     {
-        const int MaxBytesAtOnce = 1 * 1024 * 1024; // 1M
+        private const int MaxBytesAtOnce = 1 * 1024 * 1024; // 1M
 
         /// <summary>
         /// Encodes byte array using <paramref name="encoding"/> into given <paramref name="builder"/>.
@@ -46,13 +46,13 @@ namespace Pchp.Core.Utilities
             //
 
             var decoder = encoding.GetDecoder(); // we need to encode in chunks, preserve state between chunks
-            int charsCount = 0;
+            var charsCount = 0;
 
             while (bytes.Length > 0)
             {
-                var segment = bytes.Slice(0, Math.Min(MaxBytesAtOnce, bytes.Length));
+                var segment = bytes[..Math.Min(MaxBytesAtOnce, bytes.Length)];
 
-                bytes = bytes.Slice(segment.Length);
+                bytes = bytes[segment.Length..];
 
                 var maxCharCount = decoder.GetCharCount(segment, flush: bytes.IsEmpty);
                 var span = ArrayPool<char>.Shared.Rent(maxCharCount);

@@ -26,8 +26,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// </summary>
         public struct TypeRefEnumerable
         {
-            readonly TypeRefContext _ctx;
-            readonly ulong _tmask;
+            private readonly TypeRefContext _ctx;
+            private readonly ulong          _tmask;
 
             public TypeRefEnumerable(TypeRefContext ctx, ulong tmask)
             {
@@ -83,9 +83,9 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     {
 
                         var mask = _tmask;
-                        int count = 0;
+                        var count = 0;
 
-                        for (int i = 0; mask != 0; i++, mask = (mask & ~(ulong)1) >> 1)
+                        for (var i = 0; mask != 0; i++, mask = (mask & ~(ulong)1) >> 1)
                         {
                             if ((mask & 1) != 0) count++;
                         }
@@ -191,10 +191,10 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// </summary>
         public struct TypeRefEnumerator
         {
-            readonly TypeRefContext _ctx;
+            private readonly TypeRefContext _ctx;
 
-            ulong _tmask;   // mask which bits are trimmed and moved by {_index} so we can quickly check there are no remaininig types
-            int _index;     // internal index to {_ctx._typeRefs}
+            private ulong _tmask;   // mask which bits are trimmed and moved by {_index} so we can quickly check there are no remaininig types
+            private int   _index;     // internal index to {_ctx._typeRefs}
 
             public TypeRefEnumerator(TypeRefContext ctx, ulong tmask)
             {
@@ -222,7 +222,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             /// </summary>
             public bool MoveNext()
             {
-                bool isvalid = false;
+                var isvalid = false;
 
                 do
                 {
@@ -335,7 +335,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             Contract.ThrowIfNull(typeRef);
             Debug.Assert(_typeRefs.IndexOf(typeRef) == -1);
 
-            int index = _typeRefs.Count;
+            var index = _typeRefs.Count;
             this.UpdateMasks(typeRef, index);
 
             _typeRefs.Add(typeRef);
@@ -353,7 +353,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         {
             Debug.Assert(index >= 0 && index < TypeRefMask.IndicesCount);
 
-            ulong mask = (ulong)1 << index;
+            var mask = (ulong)1 << index;
 
             if (typeRef.IsObject) _isObjectMask |= mask;
             if (typeRef.IsArray) _isArrayMask |= mask;
@@ -416,7 +416,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
             var types = context.Types;
             var count = Math.Min(types.Count, TypeRefMask.IndicesCount);
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 if (mask.HasType(i))
                 {
@@ -699,7 +699,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
                 // go through all array types
                 var mask = elementType & ~(ulong)TypeRefMask.FlagsMask;
-                for (int i = 0; mask != 0; i++, mask = (mask & ~(ulong)1) >> 1)
+                for (var i = 0; mask != 0; i++, mask = (mask & ~(ulong)1) >> 1)
                     if ((mask & 1) != 0)    // _typeRefs[i].IsArray
                     {
                         result |= GetTypeMask(new BoundArrayTypeRef((ulong)1 << i), false);
@@ -893,7 +893,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Gets index of the given type within the context. Returns <c>-1</c> if such type is not present.
         /// </summary>
-        int GetTypeIndex(IBoundTypeRef/*!*/typeref) { return _typeRefs.IndexOf(typeref); }
+        private int GetTypeIndex(IBoundTypeRef/*!*/typeref) { return _typeRefs.IndexOf(typeref); }
 
         /// <summary>
         /// Gets value indicating whether given type mask represents a number.

@@ -6,5 +6,6 @@ ARG BUILD_CONFIGURATION=Release
 ARG VER=/p:Version=1.2.0-dev
 WORKDIR /src
 COPY . .
+ARG SourceRevisionId
 RUN test "$BUILD_CONFIGURATION" = Release && mkdir -p .nugs && \
     BUILD_ONLY=1 bash ci/packages.sh "${VER#/p:Version=}"

@@ -70,8 +70,7 @@ namespace Pchp.Library.Reflection
         /// Runtime property information.
         /// Cannot be <c>null</c>.
         /// </summary>
-        [PhpHidden]
-        PhpPropertyInfo _pinfo;
+        [PhpHidden] private PhpPropertyInfo _pinfo;
 
         #endregion
 

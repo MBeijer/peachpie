@@ -21,18 +21,18 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
         /// <summary>
         /// Matches <c>printf()</c> format specifier.
         /// </summary>
-        static readonly Lazy<Regex> s_printfSpecsRegex = new Lazy<Regex>(
+        private static readonly Lazy<Regex> s_printfSpecsRegex = new Lazy<Regex>(
             () => new Regex(@"%(?:(\d+)\$)?[+-]?(?:[ 0]|'.{1})?-?\d*(?:\.\d+)?[bcdeEufFgGosxX]", RegexOptions.Compiled | RegexOptions.CultureInvariant)
         );
 
-        void printfCheck(string name, ImmutableArray<BoundArgument> arguments)
+        private void printfCheck(string name, ImmutableArray<BoundArgument> arguments)
         {
             // Check that the number of arguments matches the format string
             if (arguments.Length != 0 &&
-                arguments[0].Value.ConstantValue.TryConvertToString(out string format))
+                arguments[0].Value.ConstantValue.TryConvertToString(out var format))
             {
-                int posSpecCount = 0;
-                int numSpecMax = 0;
+                var posSpecCount = 0;
+                var numSpecMax = 0;
                 foreach (Match match in s_printfSpecsRegex.Value.Matches(format))
                 {
                     var numSpecStr = match.Groups[1].Value;
@@ -44,12 +44,12 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                     else
                     {
                         // %2$d
-                        int numSpec = int.Parse(numSpecStr); // > 0, starts from 1
+                        var numSpec = int.Parse(numSpecStr); // > 0, starts from 1
                         numSpecMax = Math.Max(numSpec, numSpecMax);
                     }
                 }
 
-                int expectedArgCount = 1 + Math.Max(posSpecCount, numSpecMax);
+                var expectedArgCount = 1 + Math.Max(posSpecCount, numSpecMax);
 
                 if (arguments.Length != expectedArgCount)
                 {
@@ -62,7 +62,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        void pcrePatternCheck(string name, BoundExpression patternExpression)
+        private void pcrePatternCheck(string name, BoundExpression patternExpression)
         {
             if (patternExpression.ConstantValue.TryConvertToString(out var pattern))
             {
@@ -79,7 +79,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             }
         }
 
-        void CheckGlobalFunctionCall(BoundGlobalFunctionCall call)
+        private void CheckGlobalFunctionCall(BoundGlobalFunctionCall call)
         {
             // TODO: regular Roslyn analyzers as part of the referenced assembly
 

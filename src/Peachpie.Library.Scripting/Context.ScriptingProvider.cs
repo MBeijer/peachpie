@@ -11,11 +11,11 @@ namespace Peachpie.Library.Scripting
 {
     public sealed class ScriptingProvider : Context.IScriptingProvider
     {
-        readonly Dictionary<string, List<Script>> _scripts = new Dictionary<string, List<Script>>(StringComparer.Ordinal);
-        readonly ReaderWriterLockSlim _scriptsLock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
-        readonly PhpCompilationFactory _builder = new PhpCompilationFactory();
+        private readonly Dictionary<string, List<Script>> _scripts     = new Dictionary<string, List<Script>>(StringComparer.Ordinal);
+        private readonly ReaderWriterLockSlim             _scriptsLock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
+        private readonly PhpCompilationFactory            _builder     = new PhpCompilationFactory();
 
-        Script/*!*/TryGetOrCreateScript(string code, Context.ScriptOptions options, ScriptingContext context)
+        private Script/*!*/TryGetOrCreateScript(string code, Context.ScriptOptions options, ScriptingContext context)
         {
             var script = default(Script);
 
@@ -62,7 +62,7 @@ namespace Peachpie.Library.Scripting
             return script;
         }
 
-        Script CacheLookupNoLock(List<Script> candidates, Context.ScriptOptions options, string code, ScriptingContext context)
+        private Script CacheLookupNoLock(List<Script> candidates, Context.ScriptOptions options, string code, ScriptingContext context)
         {
             foreach (var c in candidates)
             {

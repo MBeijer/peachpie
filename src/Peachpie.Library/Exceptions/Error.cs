@@ -14,8 +14,7 @@ namespace Pchp.Library.Spl
     [PhpType(PhpTypeAttribute.InheritName), PhpExtension(PhpExtensionAttribute.KnownExtensionNames.Core)]
     public class Error : System.Exception, Throwable
     {
-        [PhpHidden]
-        readonly PhpStackTrace/*!*/_stacktrace = new PhpStackTrace();
+        [PhpHidden] private readonly PhpStackTrace/*!*/_stacktrace = new PhpStackTrace();
 
         [PhpHidden]
         private PhpArray _trace;
@@ -97,6 +96,7 @@ namespace Pchp.Library.Spl
         public override System.Exception GetBaseException() => base.GetBaseException();
 
         [PhpHidden]
+        [System.Obsolete("Formatter-based serialization is obsolete.", DiagnosticId = "SYSLIB0051")]
         public override void GetObjectData(SerializationInfo info, StreamingContext context) => base.GetObjectData(info, context);
 
         [PhpHidden]

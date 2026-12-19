@@ -80,7 +80,7 @@ namespace Pchp.Library
         {
             try
             {
-                string fullPath = FileSystemUtils.AbsolutePath(ctx, filename);
+                var fullPath = FileSystemUtils.AbsolutePath(ctx, filename);
                 var fileStream = File.Open(fullPath, FileMode.Open);
                 var archive = new System.IO.Compression.ZipArchive(fileStream, ZipArchiveMode.Read);
                 return PhpValue.FromClass(new ZipArchiveResource(archive));
@@ -253,7 +253,7 @@ namespace Pchp.Library
             try
             {
                 var buffer = new byte[length];
-                int read = zip_entry.DataStream.Read(buffer, 0, length);
+                var read = zip_entry.DataStream.Read(buffer, 0, length);
 
                 if (read != length)
                 {

@@ -25,18 +25,18 @@ namespace Pchp.CodeAnalysis
 {
     public sealed partial class PhpCompilation : Compilation
     {
-        readonly SourceSymbolCollection _tables;
-        MethodSymbol _lazyMainMethod;
-        readonly PhpCompilationOptions _options;
+        private readonly SourceSymbolCollection _tables;
+        private          MethodSymbol           _lazyMainMethod;
+        private readonly PhpCompilationOptions  _options;
 
         internal ImmutableArray<IObserver<object>> EventSources => _options.EventSources;
 
-        Task<IEnumerable<Diagnostic>> _lazyAnalysisTask;
+        private Task<IEnumerable<Diagnostic>> _lazyAnalysisTask;
 
         /// <summary>
         /// Manages anonymous types declared in this compilation. Unifies types that are structurally equivalent.
         /// </summary>
-        readonly AnonymousTypeManager _anonymousTypeManager;
+        private readonly AnonymousTypeManager _anonymousTypeManager;
 
         /// <summary>
         /// The <see cref="SourceAssemblySymbol"/> for this compilation. Do not access directly, use Assembly property
@@ -90,7 +90,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// The AssemblySymbol that represents the assembly being created.
         /// </summary>
-        internal new IAssemblySymbol Assembly => SourceAssembly;
+        public new IAssemblySymbol Assembly => SourceAssembly;
 
         public new PhpCompilationOptions Options => _options;
 
@@ -105,7 +105,7 @@ namespace Pchp.CodeAnalysis
         /// </summary>
         public IEnumerable<IPhpRoutineSymbol> GetUserDeclaredRoutinesInFile(PhpSyntaxTree syntaxTree)
         {
-            string relativePath = PhpFileUtilities.GetRelativePath(
+            var relativePath = PhpFileUtilities.GetRelativePath(
                 PhpFileUtilities.NormalizeSlashes(syntaxTree.Source.FilePath),
                 PhpFileUtilities.NormalizeSlashes(_options.BaseDirectory));
             var fileSymbol = _tables.GetFile(relativePath);
@@ -519,7 +519,7 @@ namespace Pchp.CodeAnalysis
                 this.GetEntryPoint(cancellationToken);
 
                 //
-                builder.AddRange(_lazyDeclarationDiagnostics?.AsEnumerable() ?? Enumerable.Empty<Diagnostic>());
+                builder.AddRange(_lazyDeclarationDiagnostics?.AsEnumerable() ?? []);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -577,7 +577,7 @@ namespace Pchp.CodeAnalysis
             var referenceManager = GetBoundReferenceManager();
             var referencedAssemblies = referenceManager.GetReferencedAssemblies().ToArray();
 
-            for (int i = 0; i < referencedAssemblies.Length; i++)
+            for (var i = 0; i < referencedAssemblies.Length; i++)
             {
                 //if (referenceManager.DeclarationsAccessibleWithoutAlias(i))
                 {
@@ -589,7 +589,7 @@ namespace Pchp.CodeAnalysis
         protected override void AppendDefaultVersionResource(Stream resourceStream)
         {
             var sourceAssembly = SourceAssembly;
-            string fileVersion = sourceAssembly.FileVersion ?? sourceAssembly.Identity.Version.ToString();
+            var fileVersion = sourceAssembly.FileVersion ?? sourceAssembly.Identity.Version.ToString();
 
             Win32ResourceConversions.AppendVersionToResourceStream(resourceStream,
                 !this.Options.OutputKind.IsApplication(),
@@ -683,7 +683,7 @@ namespace Pchp.CodeAnalysis
             return _lazyMainMethod;
         }
 
-        MethodSymbol FindEntryPoint(CancellationToken cancellationToken)
+        private MethodSymbol FindEntryPoint(CancellationToken cancellationToken)
         {
             var maintype = this.Options.MainTypeName;
             if (string.IsNullOrEmpty(maintype))
@@ -944,7 +944,7 @@ namespace Pchp.CodeAnalysis
         {
             // The diagnostics should include syntax and declaration errors. We insert these before calling Emitter.Emit, so that the emitter
             // does not attempt to emit if there are declaration errors (but we do insert all errors from method body binding...)
-            bool hasDeclarationErrors = false;  // !FilterAndAppendDiagnostics(diagnostics, GetDiagnostics(CompilationStage.Declare, true, cancellationToken));
+            var hasDeclarationErrors = false;  // !FilterAndAppendDiagnostics(diagnostics, GetDiagnostics(CompilationStage.Declare, true, cancellationToken));
 
             var moduleBeingBuilt = (PEModuleBuilder)moduleBuilder;
 
@@ -996,7 +996,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        IEnumerable<EmbeddedText> CollectAdditionalEmbeddedTexts()
+        private IEnumerable<EmbeddedText> CollectAdditionalEmbeddedTexts()
         {
             // TODO: if (EmbedPharContentIntoPdb):
 
@@ -1010,7 +1010,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        IEnumerable<ResourceDescription> CollectAdditionalManifestResources()
+        private IEnumerable<ResourceDescription> CollectAdditionalManifestResources()
         {
             yield break;
         }
@@ -1089,7 +1089,7 @@ namespace Pchp.CodeAnalysis
 
         internal string GetRuntimeMetadataVersion(EmitOptions emitOptions, DiagnosticBag diagnostics)
         {
-            string runtimeMDVersion = GetRuntimeMetadataVersion(emitOptions);
+            var runtimeMDVersion = GetRuntimeMetadataVersion(emitOptions);
             if (runtimeMDVersion != null)
             {
                 return runtimeMDVersion;
@@ -1139,7 +1139,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Gets resource of additional metadata for each of declared symbol.
         /// </summary>
-        ResourceDescription SourceMetadataResource()
+        private ResourceDescription SourceMetadataResource()
         {
             return new ResourceDescription(".source.metadata.resources", () =>
             {
@@ -1208,7 +1208,7 @@ namespace Pchp.CodeAnalysis
 
             if (Options.EmbedSourceMetadata)
             {
-                manifestResources = manifestResources.Concat(new[] { SourceMetadataResource() });
+                manifestResources = manifestResources.Concat([SourceMetadataResource()]);
             }
 
             PEModuleBuilder moduleBeingBuilt;
@@ -1266,10 +1266,10 @@ namespace Pchp.CodeAnalysis
         /// <returns>True when there is no error.</returns>
         private bool FilterAndAppendDiagnostics(DiagnosticBag accumulator, IEnumerable<Diagnostic> incoming)
         {
-            bool hasError = false;
+            var hasError = false;
             bool reportSuppressedDiagnostics = Options.ReportSuppressedDiagnostics;
 
-            foreach (Diagnostic d in incoming)
+            foreach (var d in incoming)
             {
                 var filtered = _options.FilterDiagnostic(d);
                 if (filtered == null ||

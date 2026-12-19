@@ -139,7 +139,9 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                return (_flags & FieldAttributes.NotSerialized) != 0;
+                // ECMA-335 II.23.1.5. Read the metadata bit without using formatter serialization.
+                const FieldAttributes NotSerialized = (FieldAttributes)0x0080;
+                return (_flags & NotSerialized) != 0;
             }
         }
 
@@ -230,7 +232,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 var moduleSymbol = _containingType.ContainingPEModule;
                 ImmutableArray<ModifierInfo<TypeSymbol>> customModifiers;
                 TypeSymbol type = (new MetadataDecoder(moduleSymbol, _containingType)).DecodeFieldSignature(_handle, out customModifiers);
-                ImmutableArray<CustomModifier> customModifiersArray = CSharpCustomModifier.Convert(customModifiers);
+                var customModifiersArray = CSharpCustomModifier.Convert(customModifiers);
                 //type = DynamicTypeDecoder.TransformType(type, customModifiersArray.Length, _handle, moduleSymbol);
                 _lazyIsVolatile = customModifiersArray.Any(m => !m.IsOptional && m.Modifier.SpecialType == SpecialType.System_Runtime_CompilerServices_IsVolatile);
 
@@ -256,7 +258,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             string elementTypeName;
             int bufferSize;
-            PEModuleSymbol containingPEModule = this.ContainingPEModule;
+            var containingPEModule = this.ContainingPEModule;
             if (containingPEModule.Module.HasFixedBufferAttribute(_handle, out elementTypeName, out bufferSize))
             {
                 var decoder = new MetadataDecoder(containingPEModule);
@@ -500,7 +502,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal override IEnumerable<AttributeData> GetCustomAttributesToEmit(CommonModuleCompilationState compilationState)
         {
-            foreach (AttributeData attribute in GetAttributes())
+            foreach (var attribute in GetAttributes())
             {
                 yield return attribute;
             }

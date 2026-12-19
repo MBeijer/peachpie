@@ -34,10 +34,11 @@ namespace Pchp.CodeAnalysis.Symbols
                 return _lazyRealThisField;
             }
         }
-        FieldSymbol _lazyRealThisField; // private readonly !TSelf <>this;
+
+        private FieldSymbol _lazyRealThisField; // private readonly !TSelf <>this;
 
         /// <summary>[PhpTrait] attribute. Initialized lazily.</summary>
-        BaseAttributeData _lazyPhpTraitAttribute;
+        private BaseAttributeData _lazyPhpTraitAttribute;
 
         public override NamedTypeSymbol BaseType
         {
@@ -55,7 +56,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override ImmutableArray<MethodSymbol> CreateInstanceConstructors()
         {
-            return ImmutableArray.Create<MethodSymbol>(new SynthesizedPhpTraitCtorSymbol(this));
+            return [new SynthesizedPhpTraitCtorSymbol(this)];
         }
 
         public override bool IsTrait => true;
@@ -70,7 +71,7 @@ namespace Pchp.CodeAnalysis.Symbols
             Debug.Assert(syntax.MemberAttributes.IsTrait());
             Debug.Assert(syntax.BaseClass == null); // not expecting trait can extend another class
 
-            _typeParameters = ImmutableArray.Create<TypeParameterSymbol>(new AnonymousTypeParameterSymbol(this, 0, "TSelf", hasReferenceTypeConstraint: true));
+            _typeParameters = [new AnonymousTypeParameterSymbol(this, 0, "TSelf", hasReferenceTypeConstraint: true)];
         }
 
         protected override SourceTypeSymbol NewSelf() => new SourceTraitTypeSymbol(ContainingFile, Syntax);
@@ -85,7 +86,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public TypeSymbol TSelfParameter => _typeParameters[0];
 
-        ImmutableArray<TypeParameterSymbol> _typeParameters;
+        private ImmutableArray<TypeParameterSymbol> _typeParameters;
 
         internal override IEnumerable<IFieldSymbol> GetFieldsToEmit()
         {

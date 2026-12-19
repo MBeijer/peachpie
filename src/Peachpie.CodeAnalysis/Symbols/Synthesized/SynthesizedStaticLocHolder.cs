@@ -26,7 +26,8 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Containing source routine.
         /// </summary>
         public IMethodSymbol DeclaringMethod => _routine;
-        readonly SourceRoutineSymbol _routine;
+
+        private readonly SourceRoutineSymbol _routine;
 
         public override NamedTypeSymbol ContainingType => base.ContainingType;
 
@@ -34,14 +35,16 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Name of the local variable.
         /// </summary>
         public string VariableName => _locName;
-        readonly string _locName;
+
+        private readonly string _locName;
 
         /// <summary>
         /// Type of local variable.
         /// <c>PhpAlias</c> by default.
         /// </summary>
         public TypeSymbol ValueType => _locType ?? DeclaringCompilation.CoreTypes.PhpAlias;
-        readonly TypeSymbol _locType;
+
+        private readonly TypeSymbol _locType;
 
         public override bool IsImplicitlyDeclared => true;
 
@@ -69,7 +72,8 @@ namespace Pchp.CodeAnalysis.Symbols
                 return _valueField;
             }
         }
-        SynthesizedFieldSymbol _valueField;
+
+        private SynthesizedFieldSymbol _valueField;
 
         public void EmitCtor(Emit.PEModuleBuilder module, Action<Microsoft.CodeAnalysis.CodeGen.ILBuilder> builder)
         {
@@ -83,7 +87,8 @@ namespace Pchp.CodeAnalysis.Symbols
             var body = CodeGen.MethodGenerator.GenerateMethodBody(module, _ctor, builder, null, DiagnosticBag.GetInstance(), false);
             module.SetMethodBody(_ctor, body);
         }
-        SynthesizedCtorSymbol _ctor;
+
+        private SynthesizedCtorSymbol _ctor;
 
         public void EmitInit(Emit.PEModuleBuilder module, Action<Microsoft.CodeAnalysis.CodeGen.ILBuilder> builder)
         {
@@ -99,7 +104,8 @@ namespace Pchp.CodeAnalysis.Symbols
             var body = CodeGen.MethodGenerator.GenerateMethodBody(module, _initMethod, builder, null, DiagnosticBag.GetInstance(), false);
             module.SetMethodBody(_initMethod, body);
         }
-        SynthesizedMethodSymbol _initMethod;
+
+        private SynthesizedMethodSymbol _initMethod;
 
         public SynthesizedStaticLocHolder(SourceRoutineSymbol routine, string locName, TypeSymbol locType = null)
         {
@@ -184,7 +190,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return GetMembers().Where(s => s.Name.StringsEqual(name, ignoreCase: true)).AsImmutable();
         }
 
-        public override ImmutableArray<MethodSymbol> Constructors => ImmutableArray.Create((MethodSymbol)_ctor);
+        public override ImmutableArray<MethodSymbol> Constructors => [(MethodSymbol)_ctor];
 
         public override ImmutableArray<MethodSymbol> InstanceConstructors => Constructors.Where(s => !s.IsStatic).AsImmutable();
 
@@ -196,14 +202,14 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal override IEnumerable<IFieldSymbol> GetFieldsToEmit()
         {
-            return new IFieldSymbol[] { ValueField };
+            return [ValueField];
         }
 
         internal override ImmutableArray<NamedTypeSymbol> GetInterfacesToEmit()
         {
             if (_initMethod != null)
             {
-                return ImmutableArray.Create(DeclaringCompilation.CoreTypes.IStaticInit.Symbol);
+                return [DeclaringCompilation.CoreTypes.IStaticInit.Symbol];
             }
             else
             {

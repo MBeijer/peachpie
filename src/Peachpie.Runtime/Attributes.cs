@@ -9,6 +9,10 @@ using System.Threading.Tasks;
 using System.Diagnostics;
 using System.ComponentModel;
 
+// Keep references from previously compiled PHP assemblies valid on modern .NET.
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(System.Runtime.CompilerServices.NullableAttribute))]
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(System.Runtime.CompilerServices.NullableContextAttribute))]
+
 namespace Pchp.Core
 {
     /// <summary>
@@ -91,9 +95,9 @@ namespace Pchp.Core
         /// Cannot be <c>null</c>.
         /// </summary>
         public string[] Extensions
-            => _extensions is string name ? new[] { name }
-            : _extensions is string[] names ? names
-            : Array.Empty<string>();
+            => _extensions is string name       ? [name]
+                : _extensions is string[] names ? names
+                                                  : [];
 
         /// <summary>
         /// Gets the first specified extension name or <c>null</c>.
@@ -106,7 +110,7 @@ namespace Pchp.Core
         /// <summary>
         /// <see cref="string"/>, <see cref="string"/>[] or <c>null</c>.
         /// </summary>
-        readonly object _extensions;
+        private readonly object _extensions;
 
         /// <summary>
         /// Optional.
@@ -559,49 +563,7 @@ namespace Pchp.Core
         public PhpCustomAtribute(string typename, byte[] utf8value)
         {
             TypeName = typename ?? throw new ArgumentNullException(nameof(typename));
-            Arguments = utf8value ?? Array.Empty<byte>();
-        }
-    }
-}
-
-namespace System.Runtime.CompilerServices
-{
-    /// <summary>
-    /// Attribute for compiler use only, used to indicate the nullability of contained type references without a <see cref="NullableAttribute"/> annotation.
-    /// </summary>
-    /// <remarks>
-    /// Whereas the C# compiler embeds the definition in the compiled assembly, the assemblies produced by Peachpie refer to this definition.
-    /// </remarks>
-    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Method | AttributeTargets.Interface | AttributeTargets.Delegate, AllowMultiple = false, Inherited = false)]
-    public sealed class NullableContextAttribute : Attribute
-    {
-        public readonly byte Flag;
-
-        public NullableContextAttribute(byte flag)
-        {
-            Flag = flag;
-        }
-    }
-
-    /// <summary>
-    /// Attribute for compiler use only, used to indicate the nullability of type references.
-    /// </summary>
-    /// <remarks>
-    /// Whereas the C# compiler embeds the definition in the compiled assembly, the assemblies produced by Peachpie refer to this definition.
-    /// </remarks>
-    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Event | AttributeTargets.Parameter | AttributeTargets.ReturnValue | AttributeTargets.GenericParameter, AllowMultiple = false, Inherited = false)]
-    public sealed class NullableAttribute : Attribute
-    {
-        public readonly byte[] NullableFlags;
-
-        public NullableAttribute(byte nullableFlag)
-        {
-            NullableFlags = new byte[1] { nullableFlag };
-        }
-
-        public NullableAttribute(byte[] nullableFlags)
-        {
-            NullableFlags = nullableFlags;
+            Arguments = utf8value ?? [];
         }
     }
 }

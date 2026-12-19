@@ -38,7 +38,7 @@ namespace Pchp.CodeAnalysis.Semantics
                     var candidates = ambiguous.Ambiguities;
                     SourceFunctionSymbol result = null;
 
-                    for (int i = 0; i < candidates.Length; i++)
+                    for (var i = 0; i < candidates.Length; i++)
                     {
                         var c = (SourceFunctionSymbol)candidates[i];
                         // function is unconditionally declared in this file:

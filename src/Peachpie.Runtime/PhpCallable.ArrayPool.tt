@@ -20,7 +20,7 @@ partial interface IPhpCallable
 
 <#
 
-    for(int arity = 2; arity <= 16; arity++)
+    for(var arity = 2; arity <= 16; arity++)
     {
 #>
     
@@ -31,7 +31,7 @@ partial interface IPhpCallable
     /// </summary>
     sealed PhpValue Invoke(
         Context ctx,        
-<# for(int p = 0; p < arity - 1; p++) { #>
+<# for(var p = 0; p < arity - 1; p++) { #>
         PhpValue p<#= p #>,
 <# } #>
         PhpValue p<#= arity - 1 #>)
@@ -39,7 +39,7 @@ partial interface IPhpCallable
         
         var tuple = new PhpArgTuple<#= arity #>
         {
-<# for(int p = 0; p < arity; p++) { #>
+<# for(var p = 0; p < arity; p++) { #>
             Argument<#= p #> = p<#= p #>,
 <# } #>
         };
@@ -50,12 +50,12 @@ partial interface IPhpCallable
 <#
     }
 
-for (int arity = 2; arity <= 16; arity++)
+for (var arity = 2; arity <= 16; arity++)
 {#>
     [StructLayout(LayoutKind.Sequential)]
     private struct PhpArgTuple<#= arity #>
     {  
-<# for(int p = 0; p < arity; p++) { #>
+<# for(var p = 0; p < arity; p++) { #>
         public PhpValue Argument<#= p #>;
 <# } #>
     }

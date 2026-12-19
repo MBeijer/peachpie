@@ -14,23 +14,23 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     sealed partial class SourceCustomAttribute : BaseAttributeData
     {
-        readonly IBoundTypeRef _tref;
+        private readonly IBoundTypeRef _tref;
 
-        readonly ImmutableArray<BoundArgument> _arguments;
+        private readonly ImmutableArray<BoundArgument> _arguments;
 
-        readonly PhpCompilation _compilation;
+        private readonly PhpCompilation _compilation;
 
-        readonly Location _location;
+        private readonly Location _location;
 
         /// <summary>
         /// Attribute arguments.
         /// </summary>
         public ImmutableArray<BoundArgument> Arguments => _arguments;
 
-        NamedTypeSymbol _type;
-        MethodSymbol _ctor;
-        ImmutableArray<TypedConstant> _ctorArgs;
-        ImmutableArray<KeyValuePair<string, TypedConstant>> _namedArgs;
+        private NamedTypeSymbol                                     _type;
+        private MethodSymbol                                        _ctor;
+        private ImmutableArray<TypedConstant>                       _ctorArgs;
+        private ImmutableArray<KeyValuePair<string, TypedConstant>> _namedArgs;
 
         public SourceCustomAttribute(PhpCompilation compilation, SourceTypeSymbol containingType, Location location, IBoundTypeRef tref, ImmutableArray<BoundArgument> arguments)
         {
@@ -44,7 +44,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #region Bind to Symbol and TypedConstant
 
-        bool Bind()
+        private bool Bind()
         {
             var compilation = _compilation;
 
@@ -109,9 +109,11 @@ namespace Pchp.CodeAnalysis.Symbols
 
                     //type = new MissingMetadataTypeSymbol(_tref.ToString(), 0, false);
 
-                    _ctorArgs = ImmutableArray.Create(
+                    _ctorArgs =
+                    [
                         compilation.CreateTypedConstant(_tref.ToString()),
-                        compilation.CreateTypedConstant(Encoding.UTF8.GetBytes(ArgumentsToJson())));
+                        compilation.CreateTypedConstant(Encoding.UTF8.GetBytes(ArgumentsToJson()))
+                    ];
                 }
 
                 // TODO: validate {type} attribute TARGET if any
@@ -129,7 +131,7 @@ namespace Pchp.CodeAnalysis.Symbols
         }
 
         /// <summary>Simple AST to JSON serialization.</summary>
-        string ArgumentsToJson()
+        private string ArgumentsToJson()
         {
             void ExpressionToJson(BoundExpression element, StringBuilder output)
             {
@@ -186,7 +188,7 @@ namespace Pchp.CodeAnalysis.Symbols
                             else if (array.Items.All(x => x.Key == null))
                             {
                                 output.Append('[');
-                                for (int i = 0; i < array.Items.Length; i++)
+                                for (var i = 0; i < array.Items.Length; i++)
                                 {
                                     if (i != 0) output.Append(',');
                                     ExpressionToJson(array.Items[i].Value, output);
@@ -196,7 +198,7 @@ namespace Pchp.CodeAnalysis.Symbols
                             else
                             {
                                 output.Append('{');
-                                for (int i = 0; i < array.Items.Length; i++)
+                                for (var i = 0; i < array.Items.Length; i++)
                                 {
                                     if (i != 0) output.Append(',');
                                     output.Append('"');
@@ -239,7 +241,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 // use array syntax
                 json.Append('[');
-                for (int i = 0; i < _arguments.Length; i++)
+                for (var i = 0; i < _arguments.Length; i++)
                 {
                     if (json.Length > 1) json.Append(',');
                     ExpressionToJson(_arguments[i].Value, json);
@@ -251,7 +253,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 // use object syntax
                 json.Append('{');
 
-                for (int i = 0; i < _arguments.Length; i++)
+                for (var i = 0; i < _arguments.Length; i++)
                 {
                     if (json.Length > 1) json.Append(',');
                     AppendKey(json, _arguments[i].ParameterName ?? i.ToString()); // "i":
@@ -265,7 +267,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return json.ToString();
         }
 
-        static bool TryBindTypedConstant(TypeSymbol target, long value, out TypedConstant result)
+        private static bool TryBindTypedConstant(TypeSymbol target, long value, out TypedConstant result)
         {
             switch (target.SpecialType)
             {
@@ -302,7 +304,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static bool TryBindTypedConstant(TypeSymbol target, double value, out TypedConstant result)
+        private static bool TryBindTypedConstant(TypeSymbol target, double value, out TypedConstant result)
         {
             switch (target.SpecialType)
             {
@@ -318,7 +320,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static bool TryBindTypedConstant(TypeSymbol target, string value, out TypedConstant result)
+        private static bool TryBindTypedConstant(TypeSymbol target, string value, out TypedConstant result)
         {
             switch (target.SpecialType)
             {
@@ -335,7 +337,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static bool TryBindTypedConstant(TypeSymbol target, bool value, out TypedConstant result)
+        private static bool TryBindTypedConstant(TypeSymbol target, bool value, out TypedConstant result)
         {
             switch (target.SpecialType)
             {
@@ -348,7 +350,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        static bool TryBindTypedConstant(TypeSymbol target, Optional<object> constant, out TypedConstant result)
+        private static bool TryBindTypedConstant(TypeSymbol target, Optional<object> constant, out TypedConstant result)
         {
             if (constant.HasValue)
             {
@@ -375,12 +377,12 @@ namespace Pchp.CodeAnalysis.Symbols
             return false;
         }
 
-        bool TryResolveCtor(NamedTypeSymbol type, PhpCompilation compilation, out MethodSymbol ctor, out ImmutableArray<TypedConstant> args)
+        private bool TryResolveCtor(NamedTypeSymbol type, PhpCompilation compilation, out MethodSymbol ctor, out ImmutableArray<TypedConstant> args)
         {
             if (type.IsValidType())
             {
                 var candidates = type.InstanceConstructors;
-                for (int i = 0; i < candidates.Length; i++)
+                for (var i = 0; i < candidates.Length; i++)
                 {
                     var m = candidates[i];
 

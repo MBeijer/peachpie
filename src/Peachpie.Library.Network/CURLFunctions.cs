@@ -258,19 +258,19 @@ namespace Peachpie.Library.Network
 
         internal static string CookieToNetscapeStyle(Cookie c)
         {
-            string prefix = c.HttpOnly ? "#HttpOnly_" : "";
-            string subdomainAccess = "TRUE";                    // Simplified
-            string secure = c.Secure.ToString().ToUpperInvariant();
-            long expires = (c.Expires.Ticks == 0) ? 0 : DateTimeUtils.UtcToUnixTimeStamp(c.Expires);
+            var prefix = c.HttpOnly ? "#HttpOnly_" : "";
+            var subdomainAccess = "TRUE";                    // Simplified
+            var secure = c.Secure.ToString().ToUpperInvariant();
+            var expires = (c.Expires.Ticks == 0) ? 0 : DateTimeUtils.UtcToUnixTimeStamp(c.Expires);
             return $"{prefix}{c.Domain}\t{subdomainAccess}\t{c.Path}\t{secure}\t{expires}\t{c.Name}\t{c.Value}";
         }
 
-        static PhpArray CreateCookiePhpArray(CookieCollection cookies)
+        private static PhpArray CreateCookiePhpArray(CookieCollection cookies)
         {
             return new PhpArray(CookiesToNetscapeStyle(cookies));
         }
 
-        static Uri? TryCreateUri(CURLResource ch)
+        private static Uri? TryCreateUri(CURLResource ch)
         {
             var url = ch.Url;
             if (string.IsNullOrEmpty(url))
@@ -287,11 +287,11 @@ namespace Peachpie.Library.Network
             // TODO: implicit port
 
             //
-            Uri.TryCreate(url, UriKind.Absolute, out Uri? result);
+            Uri.TryCreate(url, UriKind.Absolute, out var result);
             return result;
         }
 
-        static async Task<CURLResponse> ProcessHttpResponseTask(Context ctx, CURLResource ch, Task<WebResponse> responseTask)
+        private static async Task<CURLResponse> ProcessHttpResponseTask(Context ctx, CURLResource ch, Task<WebResponse> responseTask)
         {
             try
             {
@@ -349,11 +349,13 @@ namespace Peachpie.Library.Network
             }
         }
 
-        static readonly IWebProxy s_DefaultProxy = new WebProxy();
+        private static readonly IWebProxy s_DefaultProxy = new WebProxy();
 
-        static Task<WebResponse> ExecHttpRequestInternalAsync(Context ctx, CURLResource ch, Uri uri)
+        private static Task<WebResponse> ExecHttpRequestInternalAsync(Context ctx, CURLResource ch, Uri uri)
         {
+#pragma warning disable SYSLIB0014 // The stream and response handlers below require HttpWebRequest.
             var req = WebRequest.CreateHttp(uri);
+#pragma warning restore SYSLIB0014
 
             // setup request:
 
@@ -433,19 +435,19 @@ namespace Peachpie.Library.Network
             return req.GetResponseAsync();
         }
 
-        static void ProcessPut(Context ctx, HttpWebRequest req, CURLResource ch)
+        private static void ProcessPut(Context ctx, HttpWebRequest req, CURLResource ch)
         {
             WriteRequestStream(ctx, req, ch, ch.ProcessingRequest.Stream);
         }
 
-        static void ProcessPost(Context ctx, HttpWebRequest req, CURLResource ch)
+        private static void ProcessPost(Context ctx, HttpWebRequest req, CURLResource ch)
         {
             byte[] bytes;
 
             if (ch.PostFields.IsPhpArray(out var arr) && arr != null)
             {
-                string boundary = "----------" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
-                string contentType = "multipart/form-data; boundary=" + boundary;
+                var boundary = "----------" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
+                var contentType = "multipart/form-data; boundary=" + boundary;
 
                 bytes = GetMultipartFormData(ctx, arr, boundary);
 
@@ -469,7 +471,7 @@ namespace Peachpie.Library.Network
             }
         }
 
-        static bool WriteRequestStream(Context ctx, HttpWebRequest req, CURLResource ch, PhpStream infile)
+        private static bool WriteRequestStream(Context ctx, HttpWebRequest req, CURLResource ch, PhpStream infile)
         {
             if (infile != null)
             {
@@ -507,11 +509,11 @@ namespace Peachpie.Library.Network
             return false;
         }
 
-        static byte[] GetMultipartFormData(Context ctx, PhpArray postParameters, string boundary)
+        private static byte[] GetMultipartFormData(Context ctx, PhpArray postParameters, string boundary)
         {
             var encoding = Encoding.ASCII;
             var formDataStream = new MemoryStream();
-            bool needsCLRF = false;
+            var needsCLRF = false;
 
             var param = postParameters.GetFastEnumerator();
             while (param.MoveNext())
@@ -527,11 +529,11 @@ namespace Peachpie.Library.Network
                 if (param.CurrentValue.AsObject() is CURLFile fileToUpload)
                 {
                     // Add just the first part of this param, since we will write the file data directly to the Stream
-                    string header = string.Format("--{0}\r\nContent-Disposition: form-data; name=\"{1}\"; filename=\"{2}\"\r\nContent-Type: {3}\r\n\r\n",
-                        boundary,
-                        param.CurrentKey.ToString(),
-                        string.IsNullOrEmpty(fileToUpload.postname) ? fileToUpload.name : fileToUpload.postname,
-                        string.IsNullOrEmpty(fileToUpload.mime) ? "application/octet-stream" : fileToUpload.mime);
+                    var header = string.Format("--{0}\r\nContent-Disposition: form-data; name=\"{1}\"; filename=\"{2}\"\r\nContent-Type: {3}\r\n\r\n",
+                                               boundary,
+                                               param.CurrentKey.ToString(),
+                                               string.IsNullOrEmpty(fileToUpload.postname) ? fileToUpload.name : fileToUpload.postname,
+                                               string.IsNullOrEmpty(fileToUpload.mime) ? "application/octet-stream" : fileToUpload.mime);
 
                     formDataStream.Write(encoding.GetBytes(header));
 
@@ -540,9 +542,9 @@ namespace Peachpie.Library.Network
                 }
                 else
                 {
-                    string postData = string.Format("--{0}\r\nContent-Disposition: form-data; name=\"{1}\"\r\n\r\n",
-                        boundary,
-                        param.CurrentKey.ToString());
+                    var postData = string.Format("--{0}\r\nContent-Disposition: form-data; name=\"{1}\"\r\n\r\n",
+                                                 boundary,
+                                                 param.CurrentKey.ToString());
 
                     formDataStream.Write(encoding.GetBytes(postData));
                     formDataStream.Write(param.CurrentValue.ToBytes(ctx));
@@ -550,7 +552,7 @@ namespace Peachpie.Library.Network
             }
 
             // Add the end of the request.  Start with a newline
-            string footer = "\r\n--" + boundary + "--\r\n";
+            var footer = "\r\n--" + boundary + "--\r\n";
             formDataStream.Write(encoding.GetBytes(footer));
 
             // Dump the Stream into a byte[]
@@ -560,7 +562,7 @@ namespace Peachpie.Library.Network
         /// <summary>
         /// Add the Cookie header if not present.
         /// </summary>
-        static void TryAddCookieHeader(WebRequest req, string value)
+        private static void TryAddCookieHeader(WebRequest req, string value)
         {
             if (req.Headers.Get(HttpRequestHeader.Cookie.ToString()) == null)
             {
@@ -568,7 +570,7 @@ namespace Peachpie.Library.Network
             }
         }
 
-        static async Task<PhpValue> ProcessResponse(Context ctx, CURLResource ch, HttpWebResponse response)
+        private static async Task<PhpValue> ProcessResponse(Context ctx, CURLResource ch, HttpWebResponse response)
         {
             // copy response cookies
             if (ch.Cookies != null && response.Cookies != null)
@@ -611,7 +613,7 @@ namespace Peachpie.Library.Network
                             PhpValue.Create(statusHeaders)
                         );
 
-                        for (int i = 0; i < response.Headers.Count; i++)
+                        for (var i = 0; i < response.Headers.Count; i++)
                         {
                             var key = response.Headers.GetKey(i);
                             var value = response.Headers.Get(i);
@@ -669,7 +671,7 @@ namespace Peachpie.Library.Network
                     {
                         // preallocate a buffer to read to,
                         // this should be according to PHP's behavior and slightly more effective than memory stream
-                        byte[] buffer = new byte[ch.BufferSize > 0 ? ch.BufferSize : 2048];
+                        var buffer = new byte[ch.BufferSize > 0 ? ch.BufferSize : 2048];
                         int bufferread;
 
                         while ((bufferread = stream.Read(buffer, 0, buffer.Length)) > 0)
@@ -699,14 +701,14 @@ namespace Peachpie.Library.Network
                 : PhpValue.True;
         }
 
-        static bool IsProtocol(CURLResource ch, Uri uri, string scheme, int proto)
+        private static bool IsProtocol(CURLResource ch, Uri uri, string scheme, int proto)
         {
             return
                 string.Equals(uri.Scheme, scheme, StringComparison.OrdinalIgnoreCase) &&
                 (ch.Protocols & proto) != 0;
         }
 
-        static void StartRequestExecution(Context ctx, CURLResource ch)
+        private static void StartRequestExecution(Context ctx, CURLResource ch)
         {
             ch.StartTime = DateTime.UtcNow;
 
@@ -733,7 +735,7 @@ namespace Peachpie.Library.Network
             }
         }
 
-        static void EndRequestExecution(Context ctx, CURLResource ch)
+        private static void EndRequestExecution(Context ctx, CURLResource ch)
         {
             if (ch.ResponseTask != null)
             {
@@ -816,7 +818,7 @@ namespace Peachpie.Library.Network
         /// </summary>
         public static int curl_multi_exec(Context ctx, CURLMultiResource mh, out int still_running)
         {
-            int runningCount = 0;
+            var runningCount = 0;
 
             foreach (var handle in mh.Handles)
             {
@@ -884,7 +886,7 @@ namespace Peachpie.Library.Network
             }
 
             // Already completed and not yet processed by curl_multi_exec -> no waiting
-            int finished = tasks.Count(t => t.IsCompleted);
+            var finished = tasks.Count(t => t.IsCompleted);
             if (finished > 0 || timeout == 0.0f)
             {
                 return finished;

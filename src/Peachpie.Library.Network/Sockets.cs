@@ -209,7 +209,7 @@ namespace Peachpie.Library.Network
 
         #endregion
 
-        static void HandleException(Context ctx, SocketResource resource, Exception ex)
+        private static void HandleException(Context ctx, SocketResource resource, Exception ex)
         {
             PhpException.Throw(PhpError.Warning, ex.Message);
 
@@ -226,7 +226,7 @@ namespace Peachpie.Library.Network
             }
         }
 
-        static EndPoint BindEndPoint(AddressFamily af, string address, int port = 0)
+        private static EndPoint BindEndPoint(AddressFamily af, string address, int port = 0)
         {
             switch (af)
             {
@@ -281,7 +281,7 @@ namespace Peachpie.Library.Network
 
         #region socket_addrinfo
 
-        sealed class AddressInfoResource : PhpResource
+        private sealed class AddressInfoResource : PhpResource
         {
             public IPAddress Address { get; set; }
 
@@ -296,7 +296,7 @@ namespace Peachpie.Library.Network
 
             }
 
-            PhpArray ExplainAddr()
+            private PhpArray ExplainAddr()
             {
                 if (Address.AddressFamily == AddressFamily.InterNetworkV6)
                 {
@@ -702,7 +702,7 @@ namespace Peachpie.Library.Network
             }
         }
 
-        static bool TryGetHostAndPort(EndPoint ep, out string host, out int port)
+        private static bool TryGetHostAndPort(EndPoint ep, out string host, out int port)
         {
             if (ep is IPEndPoint ipep)
             {
@@ -945,7 +945,7 @@ namespace Peachpie.Library.Network
         /// </summary>
         public static int socket_recvfrom(PhpResource socket, PhpAlias buf, int length, SocketFlags flags, ref string name)
         {
-            int port = 0;
+            var port = 0;
             return socket_recvfrom(socket, buf, length, flags, ref name, ref port);
         }
 
@@ -1049,7 +1049,7 @@ namespace Peachpie.Library.Network
         /// Selects values of type <see cref="SocketResource"/> and adds them to newly created list.
         /// </summary>
         /// <returns>Whether the array was valid.</returns>
-        static int ToSocketListOrNull(PhpArray arr, out List<Socket> list)
+        private static int ToSocketListOrNull(PhpArray arr, out List<Socket> list)
         {
             if (arr == null || arr.Count == 0)
             {
@@ -1079,7 +1079,7 @@ namespace Peachpie.Library.Network
         /// <summary>
         /// Filters out socket resources from <paramref name="original"/> that are contained in <paramref name="list"/>.
         /// </summary>
-        static PhpArray ToPhpArrayOrNull(List<Socket> list, PhpArray original)
+        private static PhpArray ToPhpArrayOrNull(List<Socket> list, PhpArray original)
         {
             if (original == null)
             {
@@ -1129,7 +1129,7 @@ namespace Peachpie.Library.Network
                 return -1;
             }
 
-            int micro = (tv_sec >= 0 || tv_usec > 0) ? (tv_sec * 1_000_000 + tv_usec) : -1;
+            var micro = (tv_sec >= 0 || tv_usec > 0) ? (tv_sec * 1_000_000 + tv_usec) : -1;
 
             try
             {
@@ -1155,7 +1155,7 @@ namespace Peachpie.Library.Network
 
         #endregion
 
-        static bool ValidateArguments(PhpResource socket, out SocketResource s, byte[] buffer, ref int length)
+        private static bool ValidateArguments(PhpResource socket, out SocketResource s, byte[] buffer, ref int length)
         {
             if ((s = SocketResource.GetValid(socket)) == null)
             {
@@ -1263,7 +1263,7 @@ namespace Peachpie.Library.Network
         /// <summary>
         /// Sets <see cref="Socket.Blocking"/> on <see cref="SocketResource.Socket"/>.
         /// </summary>
-        static bool SetBlocking(PhpResource socket, bool blocking)
+        private static bool SetBlocking(PhpResource socket, bool blocking)
         {
             var s = SocketResource.GetValid(socket);
             if (s == null)

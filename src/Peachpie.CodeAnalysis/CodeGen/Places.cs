@@ -66,7 +66,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
     internal class LocalPlace : IPlace
     {
-        readonly LocalDefinition _def;
+        private readonly LocalDefinition _def;
 
         public override string ToString() => $"${_def.Name}";
 
@@ -95,7 +95,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
     internal class ParamPlace : IPlace
     {
-        readonly ParameterSymbol _p;
+        private readonly ParameterSymbol _p;
 
         public int Index => ((MethodSymbol)_p.ContainingSymbol).HasThis ? _p.Ordinal + 1 : _p.Ordinal;
 
@@ -128,8 +128,8 @@ namespace Pchp.CodeAnalysis.CodeGen
 
     internal class ArgPlace : IPlace
     {
-        readonly int _index;
-        readonly TypeSymbol _type;
+        private readonly int        _index;
+        private readonly TypeSymbol _type;
 
         public int Index => _index;
 
@@ -164,7 +164,7 @@ namespace Pchp.CodeAnalysis.CodeGen
     /// </summary>
     internal class ReadOnlyPlace : IPlace
     {
-        readonly IPlace _place;
+        private readonly IPlace _place;
 
         public ReadOnlyPlace(IPlace place)
         {
@@ -221,7 +221,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             // nope
         }
 
-        void EmitOpCode(ILBuilder il, ILOpCode code)
+        private void EmitOpCode(ILBuilder il, ILOpCode code)
         {
             il.EmitOpCode(code);
             il.EmitToken(_fieldref, null, DiagnosticBag.GetInstance());    // .{field}
@@ -257,7 +257,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
     internal class FieldPlace : FieldPlace_Raw
     {
-        readonly IPlace _holder;
+        private readonly IPlace _holder;
 
         public FieldPlace(IPlace holder, IFieldSymbol field, Emit.PEModuleBuilder module = null)
             : base(field, module)
@@ -281,9 +281,9 @@ namespace Pchp.CodeAnalysis.CodeGen
 
     internal class PropertyPlace : IPlace
     {
-        readonly IPlace _holder;
-        readonly PropertySymbol _property;
-        readonly Emit.PEModuleBuilder _module;
+        private readonly IPlace               _holder;
+        private readonly PropertySymbol       _property;
+        private readonly Emit.PEModuleBuilder _module;
 
         public PropertyPlace(IPlace holder, Cci.IPropertyDefinition property, Emit.PEModuleBuilder module = null)
         {
@@ -298,7 +298,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
         public bool HasAddress => false;
 
-        TypeSymbol EmitReceiver(ILBuilder il)
+        private TypeSymbol EmitReceiver(ILBuilder il)
         {
             var lhs = VariableReferenceExtensions.EmitReceiver(il, _holder);
 
@@ -379,8 +379,8 @@ namespace Pchp.CodeAnalysis.CodeGen
 
     internal class OperatorPlace : IPlace
     {
-        readonly MethodSymbol _operator;
-        readonly IPlace _operand;
+        private readonly MethodSymbol _operator;
+        private readonly IPlace       _operand;
 
         public OperatorPlace(MethodSymbol @operator, IPlace operand)
         {

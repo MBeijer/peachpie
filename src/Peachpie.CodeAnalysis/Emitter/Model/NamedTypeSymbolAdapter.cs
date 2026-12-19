@@ -37,7 +37,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.ITypeDefinition Cci.ITypeReference.GetResolvedType(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             return AsTypeDefinitionImpl(moduleBeingBuilt);
         }
@@ -115,7 +115,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.INamespaceTypeDefinition Cci.ITypeReference.AsNamespaceTypeDefinition(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             Debug.Assert(this.IsDefinitionOrDistinct());
 
@@ -144,7 +144,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.INestedTypeDefinition Cci.ITypeReference.AsNestedTypeDefinition(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             return AsNestedTypeDefinitionImpl(moduleBeingBuilt);
         }
@@ -183,7 +183,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.ITypeDefinition Cci.ITypeReference.AsTypeDefinition(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             return AsTypeDefinitionImpl(moduleBeingBuilt);
         }
@@ -211,17 +211,17 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.IDefinition Cci.IReference.AsDefinition(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             return AsTypeDefinitionImpl(moduleBeingBuilt);
         }
 
         Cci.ITypeReference Cci.ITypeDefinition.GetBaseClass(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             Debug.Assert(((Cci.ITypeReference)this).AsTypeDefinition(context) != null);
-            NamedTypeSymbol baseType = this.BaseType; // .BaseTypeNoUseSiteDiagnostics;
+            var baseType = this.BaseType; // .BaseTypeNoUseSiteDiagnostics;
 
             if (this.TypeKind == TypeKind.Submission)
             {
@@ -266,7 +266,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 yield break;
             }
 
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             foreach (var method in this.GetMembers().OfType<MethodSymbol>().Concat(moduleBeingBuilt.GetSynthesizedMethods(this)))
             {
@@ -363,9 +363,9 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(((Cci.ITypeReference)this).AsTypeDefinition(context) != null);
 
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
-            foreach (NamedTypeSymbol iiface in this.GetInterfacesToEmit())
+            foreach (var iiface in this.GetInterfacesToEmit())
             {
                 var typeRef = moduleBeingBuilt.Translate(iiface, null, context.Diagnostics,
                     fromImplements: true);
@@ -397,7 +397,7 @@ namespace Pchp.CodeAnalysis.Symbols
             // It's not clear how important the order of these interfaces is, but Dev10
             // maintains pre-order depth-first/declaration order, so we probably should as well.
             // That's why we're not using InterfacesAndTheirBaseInterfaces - it's an unordered set.
-            foreach (NamedTypeSymbol @interface in namedType.Interfaces) // NoUseSiteDiagnostics())
+            foreach (var @interface in namedType.Interfaces) // NoUseSiteDiagnostics())
             {
                 if (seen == null)
                 {
@@ -598,7 +598,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             CheckDefinitionInvariant();
 
-            foreach (NamedTypeSymbol type in this.GetTypeMembers()) // Ordered.
+            foreach (var type in this.GetTypeMembers()) // Ordered.
             {
                 yield return type;
             }
@@ -717,7 +717,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                string unsuffixedName = this.Name;
+                var unsuffixedName = this.Name;
 
                 if (this is SourceTypeSymbol srct)
                 {
@@ -747,7 +747,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.IUnitReference Cci.INamespaceTypeReference.GetUnit(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             Debug.Assert(((Cci.ITypeReference)this).AsNamespaceTypeReference != null);
             Debug.Assert(this.ContainingAssembly != null);
@@ -783,7 +783,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.ITypeReference Cci.ITypeMemberReference.GetContainingType(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             Debug.Assert(((Cci.ITypeReference)this).AsNestedTypeReference != null);
 
@@ -823,7 +823,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         ImmutableArray<Cci.ITypeReference> Cci.IGenericTypeInstanceReference.GetGenericArguments(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
             var builder = ArrayBuilder<Microsoft.Cci.ITypeReference>.GetInstance();
             Debug.Assert(((Cci.ITypeReference)this).AsGenericTypeInstanceReference != null);
 
@@ -836,7 +836,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             var arguments = this.TypeArguments; // .TypeArgumentsNoUseSiteDiagnostics;
 
-            for (int i = 0; i < arguments.Length; i++)
+            for (var i = 0; i < arguments.Length; i++)
             {
                 var arg = moduleBeingBuilt.Translate(arguments[i], syntaxNodeOpt: context.SyntaxNodeOpt, diagnostics: context.Diagnostics);
 

@@ -54,19 +54,19 @@ namespace Pchp.Library
         /// <summary>
         /// Current context errors configuration.
         /// </summary>
-        sealed class ErrorContext
+        private sealed class ErrorContext
         {
             /// <summary>
             /// Stores user error handlers which has been rewritten by a new one.
             /// </summary>
-            Stack<ErrorHandlerRecord> _oldUserErrorHandlers = null;
+            private Stack<ErrorHandlerRecord> _oldUserErrorHandlers = null;
 
             /// <summary>
             /// Stores user exception handlers which has been rewritten by a new one.
             /// </summary>
-            Stack<ErrorHandlerRecord> _oldUserExceptionHandlers = null;
+            private Stack<ErrorHandlerRecord> _oldUserExceptionHandlers = null;
 
-            static void StoreHandler(ref Stack<ErrorHandlerRecord> oldhandlers, ErrorHandlerRecord record)
+            private static void StoreHandler(ref Stack<ErrorHandlerRecord> oldhandlers, ErrorHandlerRecord record)
             {
                 Debug.Assert(record != null);
 
@@ -78,7 +78,7 @@ namespace Pchp.Library
                 oldhandlers.Push(record);
             }
 
-            static ErrorHandlerRecord RestoreHandler(ref Stack<ErrorHandlerRecord> oldhandlers)
+            private static ErrorHandlerRecord RestoreHandler(ref Stack<ErrorHandlerRecord> oldhandlers)
             {
                 return (oldhandlers != null && oldhandlers.Count != 0)
                     ? oldhandlers.Pop()
@@ -100,7 +100,7 @@ namespace Pchp.Library
             public PhpError ReportErrors { get; set; } = (PhpError)PhpErrorSets.All;
         }
 
-        static ErrorContext GetErrorContext(Context ctx) => ctx.GetStatic<ErrorContext>();
+        private static ErrorContext GetErrorContext(Context ctx) => ctx.GetStatic<ErrorContext>();
 
         #endregion
 
@@ -143,7 +143,7 @@ namespace Pchp.Library
         /// Internal record in the error handler stack.
         /// </summary>
         [DebuggerDisplay("{ErrorHandler,nq}, {ErrorTypes}")]
-        sealed class ErrorHandlerRecord
+        private sealed class ErrorHandlerRecord
         {
             /// <summary>
             /// Error handler callback.

@@ -40,7 +40,7 @@ namespace Pchp.Library
         /// <summary>
         /// Other filter ids.
         /// </summary>
-        enum FilterIds
+        private enum FilterIds
         {
             /// <summary>
             /// Flag used to require scalar as input
@@ -77,7 +77,7 @@ namespace Pchp.Library
         /// <summary>
         /// Validation filters.
         /// </summary>
-        enum FilterValidate : int
+        private enum FilterValidate : int
         {
             /// <summary>
             /// ID of "int" filter.
@@ -143,7 +143,7 @@ namespace Pchp.Library
         /// <summary>
         /// Sanitize filters.
         /// </summary>
-        enum FilterSanitize : int
+        private enum FilterSanitize : int
         {
             /// <summary>
             /// ID of default ("string") filter.
@@ -690,7 +690,7 @@ namespace Pchp.Library
             return value;
         }
 
-        static bool ValidateIp(string text, FilterFlag flags)
+        private static bool ValidateIp(string text, FilterFlag flags)
         {
             // IPAddress also accepts bracketed hosts, scope IDs and abbreviated
             // or octal IPv4. PHP accepts only literal addresses.
@@ -701,7 +701,7 @@ namespace Pchp.Library
             }
 
             var family = flags & (FilterFlag.IPV4 | FilterFlag.IPV6);
-            bool v4 = address.AddressFamily == AddressFamily.InterNetwork;
+            var v4 = address.AddressFamily == AddressFamily.InterNetwork;
             if (family == (v4 ? FilterFlag.IPV6 : FilterFlag.IPV4)) return false;
             if (v4 && address.ToString() != text) return false;
 
@@ -727,7 +727,7 @@ namespace Pchp.Library
             else
             {
                 // PHP classifies IPv6 literals with a dotted IPv4 tail as mapped.
-                bool dottedTail = text.Contains('.');
+                var dottedTail = text.Contains('.');
                 isPrivate = !dottedTail && (bytes[0] & 0xfe) == 0xfc;
                 isReserved = address.Equals(IPAddress.IPv6Any) || address.Equals(IPAddress.IPv6Loopback)
                     || address.IsIPv6LinkLocal || address.IsIPv4MappedToIPv6 || dottedTail;
@@ -746,7 +746,7 @@ namespace Pchp.Library
         private static PhpValue filter_var_core(Context ctx, PhpValue variable, int filter, long flags, PhpValue options, PhpValue @default)
         {
             long l;
-            PhpArray? options_arr = options.AsArray();
+            var options_arr = options.AsArray();
 
             switch (filter)
             {
@@ -1058,7 +1058,7 @@ namespace Pchp.Library
             //        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled),
             //    System.Threading.LazyThreadSafetyMode.None);
 
-            static readonly Lazy<Regex> s_lazyMacAddressRegex = new Lazy<Regex>(
+            private static readonly Lazy<Regex> s_lazyMacAddressRegex = new Lazy<Regex>(
                 () => new Regex(
                     @"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}|(?:[0-9a-fA-F]{2}-){5}[0-9a-fA-F]{2}|(?:[0-9a-fA-F]{2}){5}[0-9a-fA-F]{2}|(?:[0-9a-fA-F]{4}.){2}[0-9a-fA-F]{4}$",
                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled),
@@ -1100,9 +1100,9 @@ namespace Pchp.Library
                 //return ValidEmailRegex.Value.IsMatch(strIn);
             }
 
-            static string DomainMapper(Match match)
+            private static string DomainMapper(Match match)
             {
-                string domainName = match.Groups[2].Value;
+                var domainName = match.Groups[2].Value;
 
                 // IdnMapping class with default property values.
                 var idn = new IdnMapping();
@@ -1129,8 +1129,8 @@ namespace Pchp.Library
 
             StringBuilder? newstr = null;
 
-            int from = 0;
-            for (int i = 0; i < str.Length; i++)
+            var from = 0;
+            for (var i = 0; i < str.Length; i++)
             {
                 // "remove" not allowed characters:
                 if (!predicate(str[i]))

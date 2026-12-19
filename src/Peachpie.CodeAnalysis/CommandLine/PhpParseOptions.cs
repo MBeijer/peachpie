@@ -21,7 +21,7 @@ namespace Pchp.CodeAnalysis
         /// </summary>
         public static PhpParseOptions Default { get; } = new PhpParseOptions();
 
-        ImmutableDictionary<string, string> _features;
+        private ImmutableDictionary<string, string> _features;
 
         /// <summary>
         /// Gets required language version.

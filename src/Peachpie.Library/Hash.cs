@@ -163,14 +163,14 @@ namespace Pchp.Library
         /// <summary>
         /// Computes a hash of a string of bytes using specified algorithm.
         /// </summary>
-        static PhpString HashBytes(HashAlgorithm/*!*/ algorithm, byte[] bytes, bool rawOutput = false)
+        private static PhpString HashBytes(HashAlgorithm/*!*/ algorithm, byte[] bytes, bool rawOutput = false)
         {
             if (bytes == null)
             {
                 return default(PhpString);
             }
 
-            byte[] hash = algorithm.ComputeHash(bytes);
+            var hash = algorithm.ComputeHash(bytes);
 
             return (rawOutput)
                 ? new PhpString(hash)
@@ -180,13 +180,13 @@ namespace Pchp.Library
         /// <summary>
         /// Computes a hash of a file using specified algorithm.
         /// </summary>
-        static PhpString HashFromFile(Context ctx, HashAlgorithm/*!*/ algorithm, string fileName, bool rawOutput = false)
+        private static PhpString HashFromFile(Context ctx, HashAlgorithm/*!*/ algorithm, string fileName, bool rawOutput = false)
         {
             byte[] hash;
 
             try
             {
-                using (PhpStream stream = PhpStream.Open(ctx, fileName, "rb", StreamOpenOptions.Empty, StreamContext.Default))
+                using (var stream = PhpStream.Open(ctx, fileName, "rb", StreamOpenOptions.Empty, StreamContext.Default))
                 //using (FileStream file = new FileStream(ctx, fileName, FileMode.Open, FileAccess.Read))
                 {
                     if (stream == null)
@@ -269,7 +269,7 @@ namespace Pchp.Library
         /// </summary>
         private static PasswordType ParsePasswordType(PhpValue value)
         {
-            if (value.IsString(out string str))
+            if (value.IsString(out var str))
             {
                 return str switch
                 {
@@ -283,7 +283,7 @@ namespace Pchp.Library
             {
                 return PasswordType.Default;
             }
-            else if (value.IsLong(out long i))
+            else if (value.IsLong(out var i))
             {
                 return (i >= (long)PasswordType.Default && i < (long)PasswordType.Unknown) ? (PasswordType)i : PasswordType.Unknown;
             }
@@ -293,7 +293,7 @@ namespace Pchp.Library
             }
         }
 
-        static PasswordType GetPasswordType(string name)
+        private static PasswordType GetPasswordType(string name)
         {
             if (name != null)
             {
@@ -322,9 +322,9 @@ namespace Pchp.Library
         {
 
             // Default setting for argon2
-            int memory_cost = memory_costDefault;
-            int time_cost = costDefault;
-            int threads = threadsDefault;
+            var memory_cost = memory_costDefault;
+            var time_cost = costDefault;
+            var threads = threadsDefault;
 
             if (opt != null)
             {
@@ -349,15 +349,15 @@ namespace Pchp.Library
         private static PhpValue HashPasswordBlowfish(string password, PhpArray opt)
         {
             // Default setting for bcrypt
-            int cost = costDefault;
-            string salt = BCrypt.Net.BCrypt.GenerateSalt(cost);
+            var cost = costDefault;
+            var salt = BCrypt.Net.BCrypt.GenerateSalt(cost);
 
             if (opt != null)
             {
                 // Argument cost for bcrypt
                 if (opt.TryGetValue("cost", out var costValue))
                 {
-                    int costInt = costValue.ToInt();
+                    var costInt = costValue.ToInt();
 
                     if (costInt >= 4 && costInt <= 31) // Check  right value
                     {
@@ -436,7 +436,7 @@ namespace Pchp.Library
             return !string.IsNullOrEmpty(hash) && (hash.StartsWith("$argon2i", StringComparison.Ordinal) ? Argon2.Verify(hash, password) : crypt(password, hash) == hash);
         }
 
-        readonly static Regex s_expressionHashArgon2 = new Regex(@"^\$(argon2id|argon2i)\$v=\d+\$m=(\d+),t=(\d+),p=(\d+)\$.+\$.+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        private readonly static Regex s_expressionHashArgon2 = new Regex(@"^\$(argon2id|argon2i)\$v=\d+\$m=(\d+),t=(\d+),p=(\d+)\$.+\$.+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         /// <summary>
         /// This function checks to see if the supplied hash implements the algorithm and options provided. If not, it is assumed that the hash needs to be rehashed.
@@ -462,7 +462,7 @@ namespace Pchp.Library
                 case PasswordType.Default:
                 // BCrypt
                 case PasswordType.BCrypt:
-                    string[] hashParts = hash.Split('$');
+                    var hashParts = hash.Split('$');
 
                     if (hashParts.Length >= 3 && hashParts[1].Length >= 2 && hashParts[1][0] == '2') // $2 $ Right algorithm
                     {
@@ -634,7 +634,7 @@ namespace Pchp.Library
                         // bcrypt
                         try
                         {
-                            return (salt[5] == '$') ? BCrypt.Net.BCrypt.HashPassword(str, salt.Substring(0, 28)) : BCrypt.Net.BCrypt.HashPassword(str, salt.Substring(0, 29));
+                            return (salt[5] == '$') ? BCrypt.Net.BCrypt.HashPassword(str, salt[..28]) : BCrypt.Net.BCrypt.HashPassword(str, salt[..29]);
                         }
                         catch (Exception) { } // failure
                     }
@@ -686,7 +686,7 @@ namespace Pchp.Library
         /// <param name="n">Length of mapping sequence.</param>
         private static void MD5MapASCII(byte[] hash, int n)
         {
-            int s = 0;
+            var s = 0;
             while (--n >= 0)
             {
                 hash[s] = (byte)itoa64[hash[s] & 0x3f];
@@ -699,14 +699,14 @@ namespace Pchp.Library
         /// </summary>
         private static string CryptMD5(string password, string salt)
         {
-            int indexOfSaltBegin = 0;
+            var indexOfSaltBegin = 0;
 
             if (salt.StartsWith(MD5Magic))
             {
                 indexOfSaltBegin = 3;
             }
 
-            int indexOfSaltEnd = 0;
+            var indexOfSaltEnd = 0;
             for (; indexOfSaltEnd < salt.Length && indexOfSaltEnd < 8 && salt[indexOfSaltEnd + indexOfSaltBegin] != '$'; indexOfSaltEnd++)
                 ;
 
@@ -716,8 +716,8 @@ namespace Pchp.Library
 
             Encoding.ASCII.GetBytes(saltChars, saltBytes); // == saltBytesCount
 
-            byte[] passwd = Encoding.ASCII.GetBytes(password);
-            byte[] magic = Encoding.ASCII.GetBytes(MD5Magic);
+            var passwd = Encoding.ASCII.GetBytes(password);
+            var magic = Encoding.ASCII.GetBytes(MD5Magic);
 
             var md5 = new HashPhpResource.MD5();
 
@@ -739,14 +739,14 @@ namespace Pchp.Library
 
             md5Alt.Update(passwd);
 
-            byte[] final = md5Alt.Final();
+            var final = md5Alt.Final();
 
-            for (int i = passwd.Length; i > 0; i -= 16)
-                md5.Update(i > 16 ? final : final.Take(i).ToArray());
+            for (var i = passwd.Length; i > 0; i -= 16)
+                md5.Update(i > 16 ? final : [.. final.Take(i)]);
 
-            byte[] fieldhelper = new byte[1];
+            var fieldhelper = new byte[1];
 
-            for (int i = passwd.Length; i != 0; i >>= 1)
+            for (var i = passwd.Length; i != 0; i >>= 1)
             {
                 if ((i & 1) != 0)
                 {
@@ -760,7 +760,7 @@ namespace Pchp.Library
                 }
             }
 
-            byte[] output = new byte[MD5MaxLength];
+            var output = new byte[MD5MaxLength];
 
             // {magic}{saltBytes}$
             Array.Copy(magic, 0, output, 0, magic.Length);
@@ -769,7 +769,7 @@ namespace Pchp.Library
 
             final = md5.Final();
 
-            for (int i = 0; i < 1000; i++)
+            for (var i = 0; i < 1000; i++)
             {
                 md5Alt = new HashPhpResource.MD5();
                 md5Alt.Init();
@@ -793,7 +793,7 @@ namespace Pchp.Library
                 final = md5Alt.Final();
             }
 
-            int length = magic.Length + saltBytes.Length + 1;
+            var length = magic.Length + saltBytes.Length + 1;
 
             int l;
             l = (final[0] << 16) | (final[6] << 8) | final[12]; MD5MapASCII(output, length, l, 4); length += 4;
@@ -834,20 +834,20 @@ namespace Pchp.Library
         /// </summary>
         private static string CryptSHA(string password, string salt, bool sha256)
         {
-            int outputLength = 0;
+            var outputLength = 0;
             if (sha256)
                 outputLength = prefixSaltSHA256.Length - 1 + prefixRoundsSHA.Length + 9 + 1 + salt.Length + 1 + 43 + 1;
             else
                 outputLength = prefixSaltSHA512.Length - 1 + prefixRoundsSHA.Length + 9 + 1 + salt.Length + 1 + 86 + 1;
 
             // Default number of rounds.
-            int rounds = roundsDefault;
-            bool roundsCustom = false;
-            int bytesUsage = sha256 ? 32 : 64;
-            string prefixSalt = sha256 ? prefixSaltSHA256 : prefixSaltSHA512;
+            var rounds = roundsDefault;
+            var roundsCustom = false;
+            var bytesUsage = sha256 ? 32 : 64;
+            var prefixSalt = sha256 ? prefixSaltSHA256 : prefixSaltSHA512;
 
-            int saltPartsIndex = 0;
-            string[] saltParts = salt.Split('$');
+            var saltPartsIndex = 0;
+            var saltParts = salt.Split('$');
 
             /* Find beginning of salt string.  The prefix should normally always
 	         be present.  Just in case it is not.  */
@@ -868,8 +868,8 @@ namespace Pchp.Library
             int endOfSAlt;
             for (endOfSAlt = 0; endOfSAlt < saltParts[saltPartsIndex].Length && endOfSAlt < saltMaxLength && saltParts[saltPartsIndex][endOfSAlt] != '$'; endOfSAlt++) ;
 
-            byte[] saltInBytes = Encoding.ASCII.GetBytes(saltParts[saltPartsIndex].ToCharArray(), 0, endOfSAlt);
-            byte[] passwd = Encoding.ASCII.GetBytes(password);
+            var saltInBytes = Encoding.ASCII.GetBytes(saltParts[saltPartsIndex].ToCharArray(), 0, endOfSAlt);
+            var passwd = Encoding.ASCII.GetBytes(password);
 
             // Prepare for the real work.
 
@@ -898,7 +898,7 @@ namespace Pchp.Library
 
             /*Now get result of this(64 bytes) and add it to the other
              context.  */
-            byte[] altResult = shaAlt.Final();
+            var altResult = shaAlt.Final();
 
             int cnt;
             for (cnt = passwd.Length; cnt > bytesUsage; cnt -= bytesUsage)
@@ -932,10 +932,10 @@ namespace Pchp.Library
             for (cnt = 0; cnt < passwd.Length; ++cnt)
                 shaAlt.Update(passwd);
 
-            byte[] tempResult = shaAlt.Final();
+            var tempResult = shaAlt.Final();
 
             // Start computation of P byte sequence.
-            byte[] pbytes = new byte[passwd.Length];
+            var pbytes = new byte[passwd.Length];
 
             for (cnt = passwd.Length; cnt >= bytesUsage; cnt -= bytesUsage)
             {
@@ -956,7 +956,7 @@ namespace Pchp.Library
             tempResult = shaAlt.Final();
 
             // Create byte sequence P.
-            byte[] sbytes = new byte[saltInBytes.Length];
+            var sbytes = new byte[saltInBytes.Length];
 
             for (cnt = saltInBytes.Length; cnt >= bytesUsage; cnt -= bytesUsage)
             {
@@ -1001,15 +1001,15 @@ namespace Pchp.Library
             /* Now we can construct the result string.  It consists of three
 	         parts.  */
 
-            byte[] output = new byte[outputLength];
+            var output = new byte[outputLength];
             // Salt prefix.
-            int indexOfOutput = 0;
+            var indexOfOutput = 0;
             Array.Copy(Encoding.ASCII.GetBytes(prefixSalt), 0, output, indexOfOutput, prefixSalt.Length);
             indexOfOutput += prefixSaltSHA512.Length;
             // Rounds prefix
             if (roundsCustom)
             {
-                string part = $"{prefixRoundsSHA}{rounds}$";
+                var part = $"{prefixRoundsSHA}{rounds}$";
                 Array.Copy(Encoding.ASCII.GetBytes(part), 0, output, indexOfOutput, part.Length);
                 indexOfOutput += part.Length;
             }
@@ -1025,7 +1025,7 @@ namespace Pchp.Library
             {
                 B64From24bit(altResult[0], altResult[10], altResult[20], 4, output, ref indexOfOutput);
 
-                for (int i = 21; i != 0; i = (i + 21) % 30)
+                for (var i = 21; i != 0; i = (i + 21) % 30)
                     B64From24bit(altResult[i], altResult[(i + 10) % 30], altResult[(i + 20) % 30], 4, output, ref indexOfOutput);
 
                 B64From24bit(0, altResult[31], altResult[30], 3, output, ref indexOfOutput);
@@ -1061,9 +1061,9 @@ namespace Pchp.Library
 
         private static void B64From24bit(int B2, int B1, int B0, int N, byte[] output, ref int indexOfOutput)
         {
-            int buflen = output.Length - indexOfOutput;
-            int w = ((B2) << 16) | ((B1) << 8) | (B0);
-            int n = N;
+            var buflen = output.Length - indexOfOutput;
+            var w = ((B2) << 16) | ((B1) << 8) | (B0);
+            var n = N;
             while (n-- > 0 && buflen > 0)
             {
                 output[indexOfOutput++] = (byte)b64t[w & 0x3f];
@@ -1078,7 +1078,7 @@ namespace Pchp.Library
 
         #region Argon2
 
-        static string HashArgon2(string password, int time_cost, int memory_cost, int threads, bool argon2i_id)
+        private static string HashArgon2(string password, int time_cost, int memory_cost, int threads, bool argon2i_id)
         {
             var passwordBytes = Encoding.UTF8.GetBytes(password);
             var salt = new byte[16];
@@ -1229,7 +1229,7 @@ namespace Pchp.Library
             {
                 Debug.Assert(blockSize > 0);
 
-                int index = 0;  // index of first byte in the newData to be used as a block start
+                var index = 0;  // index of first byte in the newData to be used as a block start
 
                 // fill the buffer / used buffered data if it fits the block size
                 if (bufferUsage > 0)
@@ -1237,7 +1237,7 @@ namespace Pchp.Library
                     Debug.Assert(buffer != null);
                     Debug.Assert(buffer.Length == blockSize);
 
-                    int bytesToFitBuffer = blockSize - bufferUsage; // bytes needed to fill the whole buffer
+                    var bytesToFitBuffer = blockSize - bufferUsage; // bytes needed to fill the whole buffer
 
                     if (newData.Length < bytesToFitBuffer)
                     {
@@ -1246,7 +1246,7 @@ namespace Pchp.Library
                         return;
                     }
 
-                    newData.Slice(0, bytesToFitBuffer).CopyTo(buffer.AsSpan(bufferUsage, bytesToFitBuffer));
+                    newData[..bytesToFitBuffer].CopyTo(buffer.AsSpan(bufferUsage, bytesToFitBuffer));
                     callback(this, buffer); // use the data from buffer
 
                     bufferUsage = 0;            // buffer is empty now
@@ -1256,12 +1256,12 @@ namespace Pchp.Library
                 // returns blocks from the newData
                 while (index + blockSize <= newData.Length)
                 {
-                    callback(this, newData.Slice(index));
+                    callback(this, newData[index..]);
                     index += blockSize;
                 }
 
                 // put the rest of newData into the buffer
-                int remainingBytes = newData.Length - index;
+                var remainingBytes = newData.Length - index;
                 if (remainingBytes > 0)
                 {
                     if (buffer == null) buffer = new byte[blockSize];
@@ -1315,8 +1315,8 @@ namespace Pchp.Library
 
             protected static void DWORDToBigEndian(byte[] block, uint[] x, int digits)
             {
-                int index = 0;
-                for (int i = 0; index < digits; i += 4)
+                var index = 0;
+                for (var i = 0; index < digits; i += 4)
                 {
                     block[i] = (byte)((x[index] >> 0x18) & 0xff);
                     block[i + 1] = (byte)((x[index] >> 0x10) & 0xff);
@@ -1328,8 +1328,8 @@ namespace Pchp.Library
 
             protected static void DWORDFromBigEndian(uint[] x, int digits, byte[] block)
             {
-                int index = 0;
-                for (int i = 0; index < digits; i += 4)
+                var index = 0;
+                for (var i = 0; index < digits; i += 4)
                 {
                     x[index] = ((((uint)block[i] << 0x18) | (uint)(block[i + 1] << 0x10)) | (uint)(block[i + 2] << 8)) | (uint)block[i + 3];
                     index++;
@@ -1481,7 +1481,7 @@ namespace Pchp.Library
 
                     s0 = state & 0xffff;
                     s1 = (state >> 16) & 0xffff;
-                    foreach (byte b in data)
+                    foreach (var b in data)
                     {
                         s0 = (s0 + b) % 65521;
                         s1 = (s1 + s0) % 65521;
@@ -1492,7 +1492,7 @@ namespace Pchp.Library
                 }
                 public override byte[] Final()
                 {
-                    byte[] bytes = BitConverter.GetBytes((uint)state);
+                    var bytes = BitConverter.GetBytes((uint)state);
                     Array.Reverse(bytes);
 
                     state = 0;
@@ -1504,7 +1504,9 @@ namespace Pchp.Library
             {
                 private uint state;
 
-                private static uint[] crc32_table = { 0x0,
+                private static uint[] crc32_table =
+                [
+                    0x0,
     0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b,
     0x1a864db2, 0x1e475005, 0x2608edb8, 0x22c9f00f, 0x2f8ad6d6,
     0x2b4bcb61, 0x350c9b64, 0x31cd86d3, 0x3c8ea00a, 0x384fbdbd,
@@ -1555,8 +1557,8 @@ namespace Pchp.Library
     0xf0a5bd1d, 0xf464a0aa, 0xf9278673, 0xfde69bc4, 0x89b8fd09,
     0x8d79e0be, 0x803ac667, 0x84fbdbd0, 0x9abc8bd5, 0x9e7d9662,
     0x933eb0bb, 0x97ffad0c, 0xafb010b1, 0xab710d06, 0xa6322bdf,
-    0xa2f33668, 0xbcb4666d, 0xb8757bda, 0xb5365d03, 0xb1f740b4
-                                                    };
+    0xa2f33668, 0xbcb4666d, 0xb8757bda, 0xb5365d03, 0xb1f740b4,
+                ];
 
                 public override HashPhpResource Clone()
                 {
@@ -1573,7 +1575,7 @@ namespace Pchp.Library
                 }
                 public override bool Update(ReadOnlySpan<byte> data)
                 {
-                    foreach (byte b in data)
+                    foreach (var b in data)
                     {
                         state = (state << 8) ^ crc32_table[(state >> 24) ^ (b & 0xff)];
                     }
@@ -1601,12 +1603,12 @@ namespace Pchp.Library
             }
             public sealed class CRC32B : HashPhpResource
             {
-                const uint DefaultPolynomial = 0xedb88320u;
-                const uint DefaultSeed = ~(uint)0;
+                private const uint DefaultPolynomial = 0xedb88320u;
+                private const uint DefaultSeed       = ~(uint)0;
 
-                static readonly uint[] crc32b_table = InitializeCrc32Table(DefaultPolynomial);
+                private static readonly uint[] crc32b_table = InitializeCrc32Table(DefaultPolynomial);
 
-                static uint[] InitializeCrc32Table(uint polynomial)
+                private static uint[] InitializeCrc32Table(uint polynomial)
                 {
                     var table = new uint[0x100];
 
@@ -1652,9 +1654,9 @@ namespace Pchp.Library
                     return true;
                 }
 
-                static uint Update(uint state, ReadOnlySpan<byte> data)
+                private static uint Update(uint state, ReadOnlySpan<byte> data)
                 {
-                    foreach (byte b in data)
+                    foreach (var b in data)
                     {
                         state = (state >> 8) ^ crc32b_table[(state ^ b) & 0xff];
                     }
@@ -1675,7 +1677,7 @@ namespace Pchp.Library
                     return bytes;
                 }
 
-                static uint Final(uint state)
+                private static uint Final(uint state)
                 {
                     return ~state;
                 }
@@ -1689,8 +1691,9 @@ namespace Pchp.Library
             }
             public sealed class MD2 : HashPhpResource
             {
-                private static byte[] MD2_S = {
-     41,  46,  67, 201, 162, 216, 124,   1,  61,  54,  84, 161, 236, 240,   6,  19,
+                private static byte[] MD2_S =
+                [
+                    41,  46,  67, 201, 162, 216, 124,   1,  61,  54,  84, 161, 236, 240,   6,  19,
      98, 167,   5, 243, 192, 199, 115, 140, 152, 147,  43, 217, 188,  76, 130, 202,
      30, 155,  87,  60, 253, 212, 224,  22, 103,  66, 111,  24, 138,  23, 229,  18,
     190,  78, 196, 214, 218, 158, 222,  73, 160, 251, 245, 142, 187,  47, 238, 122,
@@ -1705,7 +1708,8 @@ namespace Pchp.Library
     106, 220,  55, 200, 108, 193, 171, 250,  36, 225, 123,   8,  12, 189, 177,  74,
     120, 136, 149, 139, 227,  99, 232, 109, 233, 203, 213, 254,  59,   0,  29,  57,
     242, 239, 183,  14, 102,  88, 208, 228, 166, 119, 114, 248, 235, 117,  75,  10,
-     49,  68,  80, 180, 143, 237,  31,  26, 219, 153, 141,  51, 159,  17, 131,  20 };
+     49,  68,  80, 180, 143, 237,  31,  26, 219, 153, 141,  51, 159,  17, 131,  20,
+                ];
 
                 #region state
 
@@ -1735,7 +1739,6 @@ namespace Pchp.Library
 
                 private void TransformBlock(ReadOnlySpan<byte>/*!*//*byte[16+startIndex]*/block)
                 {
-                    Debug.Assert(block != null);
                     Debug.Assert(block.Length >= 16);
 
                     byte i, j, t = 0;
@@ -1781,12 +1784,12 @@ namespace Pchp.Library
                     // take the remaining buffer
                     // fill the rest up to 16 bytes with "remainingBytes" value
                     int bufferUsage;
-                    byte[] buffer = GetBufferedBlock(out bufferUsage);
+                    var buffer = GetBufferedBlock(out bufferUsage);
                     if (buffer == null) buffer = new byte[16];
                     Debug.Assert(buffer.Length == 16);
                     Debug.Assert(bufferUsage < 16);
-                    byte remainingBytes = (byte)(16 - bufferUsage);
-                    for (int i = bufferUsage; i < 16; ++i)
+                    var remainingBytes = (byte)(16 - bufferUsage);
+                    for (var i = bufferUsage; i < 16; ++i)
                         buffer[i] = remainingBytes;
 
                     //
@@ -1794,7 +1797,7 @@ namespace Pchp.Library
                     TransformBlock(checksum.AsSpan());
 
                     //
-                    byte[] hash = new byte[16];
+                    var hash = new byte[16];
                     Array.Copy(this.state, 0, hash, 0, 16);
                     return hash;
                 }
@@ -1825,12 +1828,12 @@ namespace Pchp.Library
                     Debug.Assert(block.Length > 0);
                     Debug.Assert((block.Length % 4) == 0);
 
-                    uint[] result = new uint[block.Length / 4];
-                    int index = 0;
+                    var result = new uint[block.Length / 4];
+                    var index = 0;
                     while (block.Length > 0)
                     {
                         result[index++] = BitConverter.ToUInt32(block);
-                        block = block.Slice(4);
+                        block = block[4..];
                     }
 
                     return result;
@@ -1840,9 +1843,9 @@ namespace Pchp.Library
                     Debug.Assert(bytesCount > 0);
                     Debug.Assert((bytesCount % 4) == 0);
 
-                    byte[] result = new byte[bytesCount];
+                    var result = new byte[bytesCount];
 
-                    int index = 0;
+                    var index = 0;
                     while (index < bytesCount)
                     {
                         Array.Copy(BitConverter.GetBytes(nums[startIndex++]), 0, result, index, 4);
@@ -1854,7 +1857,7 @@ namespace Pchp.Library
                 private void MD4Transform(ReadOnlySpan<byte> block)
                 {
                     uint a = state[0], b = state[1], c = state[2], d = state[3];
-                    uint[] x = Decode(block.Slice(0, 64));
+                    var x = Decode(block[..64]);
 
                     /* Round 1 */
                     MD4_R1(ref a, b, c, d, x[0], 3);
@@ -1961,24 +1964,24 @@ namespace Pchp.Library
                 public override byte[] Final()
                 {
                     // save length
-                    byte[] bits = Encode(count, 0, 8);
+                    var bits = Encode(count, 0, 8);
 
                     // padd to 56 mod 64
                     int bufferUsage;
-                    byte[] buffer = GetBufferedBlock(out bufferUsage);
+                    var buffer = GetBufferedBlock(out bufferUsage);
                     if (buffer == null) buffer = new byte[64];
                     Debug.Assert(buffer.Length == 64);
-                    int padLen = (bufferUsage < 56) ? (56 - bufferUsage) : (120 - bufferUsage);
+                    var padLen = (bufferUsage < 56) ? (56 - bufferUsage) : (120 - bufferUsage);
                     if (padLen > 0)
                     {
-                        byte[] padding = new byte[padLen];
+                        var padding = new byte[padLen];
                         padding[0] = 0x80;
                         Update(padding);
                     }
 
                     Update(bits);
 
-                    byte[] result = Encode(state, 0, 16);
+                    var result = Encode(state, 0, 16);
 
                     // cleanup sensitive data
                     Array.Clear(state, 0, state.Length);
@@ -2005,7 +2008,7 @@ namespace Pchp.Library
                 /// <summary>
                 /// MD5 Transformation constants.
                 /// </summary>
-                enum MD5Consts : byte
+                private enum MD5Consts : byte
                 {
                     S11 = 7,
                     S12 = 12,
@@ -2083,12 +2086,12 @@ namespace Pchp.Library
                     Debug.Assert(block.Length > 0);
                     Debug.Assert((block.Length % 4) == 0);
 
-                    uint[] result = new uint[block.Length / 4];
-                    int index = 0;
+                    var result = new uint[block.Length / 4];
+                    var index = 0;
                     while (block.Length > 0)
                     {
                         result[index++] = BitConverter.ToUInt32(block);
-                        block = block.Slice(4);
+                        block = block[4..];
                     }
 
                     return result;
@@ -2102,8 +2105,8 @@ namespace Pchp.Library
                     {
                         Debug.Assert(result.Length >= 4);
                         BitConverter.TryWriteBytes(result, nums[0]);
-                        result = result.Slice(4);
-                        nums = nums.Slice(1);
+                        result = result[4..];
+                        nums   = nums[1..];
                     }
                 }
 
@@ -2115,7 +2118,7 @@ namespace Pchp.Library
                 {
                     uint a = state[0], b = state[1], c = state[2], d = state[3];
 
-                    uint[] x = Decode(block.Slice(0, 64));   // [16]
+                    var x = Decode(block[..64]);   // [16]
                     Debug.Assert(x.Length == 16);
 
                     /* Round 1 */
@@ -2246,10 +2249,10 @@ namespace Pchp.Library
                     Encode(bits, count);
 
                     // padd to 56 mod 64
-                    byte[] buffer = GetBufferedBlock(out int bufferUsage);
+                    var buffer = GetBufferedBlock(out var bufferUsage);
                     //if (buffer == null) buffer = new byte[64];
                     //Debug.Assert(buffer.Length == 64);
-                    int padLen = (bufferUsage < 56) ? (56 - bufferUsage) : (120 - bufferUsage);
+                    var padLen = (bufferUsage < 56) ? (56 - bufferUsage) : (120 - bufferUsage);
                     if (padLen > 0)
                     {
                         //byte[] padding = new byte[padLen];
@@ -2263,7 +2266,7 @@ namespace Pchp.Library
 
                     Update(bits);
 
-                    byte[] result = new byte[16]; // state.Length * sizeof(uint)
+                    var result = new byte[16]; // state.Length * sizeof(uint)
                     Encode(result.AsSpan(), state.AsSpan());
                     
                     // cleanup sensitive data
@@ -2366,8 +2369,6 @@ namespace Pchp.Library
 
                 public override bool Update(ReadOnlySpan<byte>/*!*/data)
                 {
-                    Debug.Assert(data != null);
-
                     return _HashData(data, 0, data.Length);
                 }
 
@@ -2427,14 +2428,14 @@ namespace Pchp.Library
                 /// <returns>Hashed bytes.</returns>
                 protected override byte[] _EndHash()
                 {
-                    byte[] block = new byte[20];
-                    int num = 0x40 - ((int)(this._count & 0x3fL));
+                    var block = new byte[20];
+                    var num = 0x40 - ((int)(this._count & 0x3fL));
                     if (num <= 8)
                         num += 0x40;
 
-                    byte[] partIn = new byte[num];
+                    var partIn = new byte[num];
                     partIn[0] = 0x80;
-                    long num2 = this._count * 8L;
+                    var num2 = this._count * 8L;
                     partIn[num - 8] = (byte)((num2 >> 0x38) & 0xffL);
                     partIn[num - 7] = (byte)((num2 >> 0x30) & 0xffL);
                     partIn[num - 6] = (byte)((num2 >> 40) & 0xffL);
@@ -2453,9 +2454,9 @@ namespace Pchp.Library
                 {
                     unchecked
                     {
-                        int byteCount = cbSize;
-                        int srcOffsetBytes = ibStart;
-                        int dstOffsetBytes = (int)(this._count & 0x3fL);
+                        var byteCount = cbSize;
+                        var srcOffsetBytes = ibStart;
+                        var dstOffsetBytes = (int)(this._count & 0x3fL);
                         this._count += byteCount;
 
                         if ((dstOffsetBytes > 0) && ((dstOffsetBytes + byteCount) >= 0x40))
@@ -2486,9 +2487,9 @@ namespace Pchp.Library
                 {
                     unchecked
                     {
-                        for (int i = 0x10; i < 80; i++)
+                        for (var i = 0x10; i < 80; i++)
                         {
-                            uint num2 = ((x[i - 3] ^ x[i - 8]) ^ x[i - 14]) ^ x[i - 0x10];
+                            var num2 = ((x[i - 3] ^ x[i - 8]) ^ x[i - 14]) ^ x[i - 0x10];
                             x[i] = (num2 << 1) | (num2 >> 0x1f);
                         }
                     }
@@ -2498,14 +2499,14 @@ namespace Pchp.Library
                 {
                     Debug.Assert(tmp != null && tmp.Length == 80);
 
-                    uint num = state[0];
-                    uint num2 = state[1];
-                    uint num3 = state[2];
-                    uint num4 = state[3];
-                    uint num5 = state[4];
+                    var num = state[0];
+                    var num2 = state[1];
+                    var num3 = state[2];
+                    var num4 = state[3];
+                    var num5 = state[4];
                     DWORDFromBigEndian(tmp, 0x10, block);
                     SHAExpand(tmp);
-                    int index = 0;
+                    var index = 0;
 
                     unchecked
                     {
@@ -2607,15 +2608,15 @@ namespace Pchp.Library
                 /// <returns>Hashed bytes.</returns>
                 protected override byte[] _EndHash()
                 {
-                    byte[] block = new byte[32];
+                    var block = new byte[32];
 
-                    int num = 0x40 - ((int)(this._count & 0x3fL));
+                    var num = 0x40 - ((int)(this._count & 0x3fL));
                     if (num <= 8)
                         num += 0x40;
 
-                    byte[] partIn = new byte[num];
+                    var partIn = new byte[num];
                     partIn[0] = 0x80;
-                    long num2 = this._count * 8L;
+                    var num2 = this._count * 8L;
                     partIn[num - 8] = (byte)((num2 >> 0x38) & 0xffL);
                     partIn[num - 7] = (byte)((num2 >> 0x30) & 0xffL);
                     partIn[num - 6] = (byte)((num2 >> 40) & 0xffL);
@@ -2634,9 +2635,9 @@ namespace Pchp.Library
                 {
                     unchecked
                     {
-                        int byteCount = cbSize;
-                        int srcOffsetBytes = ibStart;
-                        int dstOffsetBytes = (int)(this._count & 0x3fL);
+                        var byteCount = cbSize;
+                        var srcOffsetBytes = ibStart;
+                        var dstOffsetBytes = (int)(this._count & 0x3fL);
                         this._count += byteCount;
 
                         if ((dstOffsetBytes > 0) && ((dstOffsetBytes + byteCount) >= 0x40))
@@ -2673,7 +2674,9 @@ namespace Pchp.Library
                 private static uint SHA256_F3(uint x) { return unchecked(ROTR32(6, (x)) ^ ROTR32(11, (x)) ^ ROTR32(25, (x))); }
                 private static uint SHA256_F4(uint x) { return unchecked(ROTR32(7, (x)) ^ ROTR32(18, (x)) ^ SHR(3, (x))); }
                 private static uint SHA256_F5(uint x) { return unchecked(ROTR32(17, (x)) ^ ROTR32(19, (x)) ^ SHR(10, (x))); }
-                static readonly uint[] SHA256_K = new uint[]{
+
+                private static readonly uint[] SHA256_K =
+                [
                     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
                     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
                     0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -2681,8 +2684,8 @@ namespace Pchp.Library
                     0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
                     0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
                     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-                    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-                };
+                    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+                ];
                 #endregion
 
                 private static void SHATransform(uint[] tmp, uint[] state, byte[] block)
@@ -2695,13 +2698,13 @@ namespace Pchp.Library
 
                         DWORDFromBigEndian(tmp, 0x10, block);
 
-                        for (int i = 16; i < 64; i++)
+                        for (var i = 16; i < 64; i++)
                             tmp[i] = SHA256_F5(tmp[i - 2]) + tmp[i - 7] + SHA256_F4(tmp[i - 15]) + tmp[i - 16];
 
-                        for (int i = 0; i < 64; i++)
+                        for (var i = 0; i < 64; i++)
                         {
-                            uint T1 = h + SHA256_F3(e) + SHA256_F0(e, f, g) + SHA256_K[i] + tmp[i];
-                            uint T2 = SHA256_F2(a) + SHA256_F1(a, b, c);
+                            var T1 = h + SHA256_F3(e) + SHA256_F0(e, f, g) + SHA256_K[i] + tmp[i];
+                            var T2 = SHA256_F2(a) + SHA256_F1(a, b, c);
 
                             h = g;
                             g = f;
@@ -2760,7 +2763,7 @@ namespace Pchp.Library
                     byte[] pad;
                     int padLen;
                     ulong bitCount;
-                    byte[] hash = new byte[64]; // HashSizeValue = 512
+                    var hash = new byte[64]; // HashSizeValue = 512
 
                     /* Compute padding: 80 00 00 ... 00 00 <bit count>
                      */
@@ -2810,9 +2813,9 @@ namespace Pchp.Library
                 {
                     unchecked
                     {
-                        int byteCount = cbSize;
-                        int srcOffsetBytes = ibStart;
-                        int dstOffsetBytes = (int)(this._count & 0x7fL);
+                        var byteCount = cbSize;
+                        var srcOffsetBytes = ibStart;
+                        var dstOffsetBytes = (int)(this._count & 0x7fL);
                         this._count += byteCount;
 
                         if ((dstOffsetBytes > 0) && ((dstOffsetBytes + byteCount) >= 0x80))
@@ -2849,12 +2852,13 @@ namespace Pchp.Library
                 private static UInt64 SHA512_sigma_1(UInt64 x) { return (ROTR64(x, 19) ^ ROTR64(x, 61) ^ (x >> 6)); }
                 private static void SHA512Expand(UInt64[] x)
                 {
-                    for (int i = 16; i < 80; i++)
+                    for (var i = 16; i < 80; i++)
                     {
                         x[i] = SHA512_sigma_1(x[i - 2]) + x[i - 7] + SHA512_sigma_0(x[i - 15]) + x[i - 16];
                     }
                 }
-                private readonly static UInt64[] SHA512_K = {
+                private readonly static UInt64[] SHA512_K =
+                [
                     0x428a2f98d728ae22, 0x7137449123ef65cd, 0xb5c0fbcfec4d3b2f, 0xe9b5dba58189dbbc,
                     0x3956c25bf348b538, 0x59f111f1b605d019, 0x923f82a4af194f9b, 0xab1c5ed5da6d8118,
                     0xd807aa98a3030242, 0x12835b0145706fbe, 0x243185be4ee4b28c, 0x550c7dc3d5ffb4e2,
@@ -2875,7 +2879,7 @@ namespace Pchp.Library
                     0x06f067aa72176fba, 0x0a637dc5a2c898a6, 0x113f9804bef90dae, 0x1b710b35131c471b,
                     0x28db77f523047d84, 0x32caab7b40c72493, 0x3c9ebe0a15c9bebc, 0x431d67c49c100d4c,
                     0x4cc5d4becb3e42b6, 0x597f299cfc657e2a, 0x5fcb6fab3ad6faec, 0x6c44198c4a475817,
-                };
+                ];
                 #endregion
 
                 private static void SHATransform(ulong[] expandedBuffer, ulong[] state, byte[] block)
@@ -2901,7 +2905,7 @@ namespace Pchp.Library
                     // We are trying to be smart here and avoid as many copies as we can
                     // The perf gain with this method over the straightforward modify and shift 
                     // forward is >= 20%, so it's worth the pain
-                    for (int j = 0; j < 80;)
+                    for (var j = 0; j < 80;)
                     {
                         T1 = h + SHA512_Sigma_1(e) + SHA512_Ch(e, f, g) + SHA512_K[j] + expandedBuffer[j];
                         ee = d + T1;
@@ -2956,14 +2960,16 @@ namespace Pchp.Library
 
                 #endregion
             }
-            abstract class FNV1 : HashPhpResource
+
+            private abstract class FNV1 : HashPhpResource
             {
 
             }
-            abstract class FNV1_32 : HashPhpResource
+
+            private abstract class FNV1_32 : HashPhpResource
             {
-                const uint PHP_FNV1_32_INIT = 0x811c9dc5;
-                const uint PHP_FNV_32_PRIME = 0x01000193;
+                private const uint PHP_FNV1_32_INIT = 0x811c9dc5;
+                private const uint PHP_FNV_32_PRIME = 0x01000193;
 
                 protected UInt32 _state;
 
@@ -2988,7 +2994,7 @@ namespace Pchp.Library
 
                 protected static uint fnv_32_buf(ReadOnlySpan<byte> buf, uint hval, int alternate)
                 {
-                    for (int i = 0; i < buf.Length; i++)
+                    for (var i = 0; i < buf.Length; i++)
                     {
                         if (alternate == 0)
                         {
@@ -3006,7 +3012,8 @@ namespace Pchp.Library
                     return hval;
                 }
             }
-            sealed class FNV132 : FNV1_32
+
+            private sealed class FNV132 : FNV1_32
             {
                 public override HashPhpResource Clone()
                 {
@@ -3023,7 +3030,8 @@ namespace Pchp.Library
                     return true;
                 }
             }
-            sealed class FNV1a32 : FNV1_32
+
+            private sealed class FNV1a32 : FNV1_32
             {
                 public override HashPhpResource Clone()
                 {
@@ -3040,10 +3048,11 @@ namespace Pchp.Library
                     return true;
                 }
             }
-            abstract class FNV1_64 : HashPhpResource
+
+            private abstract class FNV1_64 : HashPhpResource
             {
-                const ulong PHP_FNV1_64_INIT = 0xcbf29ce484222325;
-                const ulong PHP_FNV_64_PRIME = 0x100000001b3;
+                private const ulong PHP_FNV1_64_INIT = 0xcbf29ce484222325;
+                private const ulong PHP_FNV_64_PRIME = 0x100000001b3;
 
                 protected UInt64 _state;
 
@@ -3063,7 +3072,7 @@ namespace Pchp.Library
 
                 protected static ulong fnv_64_buf(ReadOnlySpan<byte> buf, ulong hval, int alternate)
                 {
-                    for (int i = 0; i < buf.Length; i++)
+                    for (var i = 0; i < buf.Length; i++)
                     {
                         if (alternate == 0)
                         {
@@ -3081,7 +3090,8 @@ namespace Pchp.Library
                     return hval;
                 }
             }
-            sealed class FNV164 : FNV1_64
+
+            private sealed class FNV164 : FNV1_64
             {
                 public override HashPhpResource Clone()
                 {
@@ -3098,7 +3108,8 @@ namespace Pchp.Library
                     return true;
                 }
             }
-            sealed class FNV1a64 : FNV1_64
+
+            private sealed class FNV1a64 : FNV1_64
             {
                 public override HashPhpResource Clone()
                 {
@@ -3149,7 +3160,7 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="context"></param>
         /// <returns></returns>
-        static HashPhpResource ValidateHashResource(HashContext context)
+        private static HashPhpResource ValidateHashResource(HashContext context)
         {
             if (context != null)
             {
@@ -3202,7 +3213,7 @@ namespace Pchp.Library
             }
         }
 
-        static HashPhpResource Initialize(HashPhpResource h, byte[] hmac_key = null)
+        private static HashPhpResource Initialize(HashPhpResource h, byte[] hmac_key = null)
         {
             //
             // HMAC
@@ -3229,12 +3240,12 @@ namespace Pchp.Library
                 if (hmac_key.Length != h.BlockSize)
                 {
                     Debug.Assert(hmac_key.Length < h.BlockSize);
-                    byte[] KAligned = new byte[h.BlockSize];
+                    var KAligned = new byte[h.BlockSize];
                     hmac_key.CopyTo(KAligned, 0);
                     hmac_key = KAligned;
                 }
 
-                for (int i = 0; i < hmac_key.Length; ++i)
+                for (var i = 0; i < hmac_key.Length; ++i)
                     hmac_key[i] ^= 0x36;
 
                 h.Update(hmac_key);
@@ -3267,7 +3278,7 @@ namespace Pchp.Library
                 return default(PhpString);
             }
 
-            byte[] hash = hash_final(h);
+            var hash = hash_final(h);
 
             //
             // output
@@ -3277,9 +3288,9 @@ namespace Pchp.Library
                 : new PhpString(StringUtils.BinToHex(hash));
         }
 
-        static byte[] hash_final(HashPhpResource h)
+        private static byte[] hash_final(HashPhpResource h)
         {
-            byte[] hash = h.Final();
+            var hash = h.Final();
 
             //
             // HMAC
@@ -3287,8 +3298,8 @@ namespace Pchp.Library
             if (/*(h.options & HashInitOptions.HASH_HMAC) != 0 &&*/ h.HMACkey != null)
             {
                 /* Convert K to opad -- 0x6A = 0x36 ^ 0x5C */
-                byte[] K = h.HMACkey;
-                for (int i = 0; i < K.Length; ++i)
+                var K = h.HMACkey;
+                for (var i = 0; i < K.Length; ++i)
                     K[i] ^= 0x6A;
 
                 /* Feed this result into the outter hash */
@@ -3315,12 +3326,12 @@ namespace Pchp.Library
             }
 
             // stream context
-            StreamContext sc = StreamContext.GetValid(stream_context, true);
+            var sc = StreamContext.GetValid(stream_context, true);
             if (sc == null)
                 return false;
 
             // read data from file (or URL)
-            using (PhpStream stream = PhpStream.Open(ctx, filename, "rb", StreamOpenOptions.Empty, sc))
+            using (var stream = PhpStream.Open(ctx, filename, "rb", StreamOpenOptions.Empty, sc))
             {
                 if (stream == null)
                     return false;
@@ -3343,7 +3354,7 @@ namespace Pchp.Library
                 return -1;
             }
 
-            PhpStream stream = PhpStream.GetValid(handle);
+            var stream = PhpStream.GetValid(handle);
             if (stream == null)
             {
                 return -1;
@@ -3360,20 +3371,20 @@ namespace Pchp.Library
         /// <param name="stream">The <see cref="PhpStream"/> to read from. Cannot be null.</param>
         /// <param name="length">Maximum number of bytes to read from <paramref name="stream"/>. Or <c>-1</c> to read entire stream.</param>
         /// <returns>Number of bytes read from given <paramref name="stream"/>.</returns>
-        static int HashUpdateFromStream(HashPhpResource/*!*/context, PhpStream/*!*/stream, int length/*=-1*/)
+        private static int HashUpdateFromStream(HashPhpResource/*!*/context, PhpStream/*!*/stream, int length/*=-1*/)
         {
             Debug.Assert(context != null);
             Debug.Assert(stream != null);
 
-            int n = 0;
-            bool done = false;
+            var n = 0;
+            var done = false;
 
             const int buffsize = 4096;
 
             do
             {
                 // read data from stream sub-sequentially to lower memory consumption
-                int bytestoread = (length < 0) ? buffsize : Math.Min(length - n, buffsize);   // read <buffsize> bytes, or up to <length> bytes
+                var bytestoread = (length < 0) ? buffsize : Math.Min(length - n, buffsize);   // read <buffsize> bytes, or up to <length> bytes
                 if (bytestoread == 0)
                     break;
 
@@ -3466,7 +3477,7 @@ namespace Pchp.Library
             return hash_final(context, raw_output);
         }
 
-        static byte[] hash_hmac(HashPhpResource h, byte[] data, byte[] key)
+        private static byte[] hash_hmac(HashPhpResource h, byte[] data, byte[] key)
         {
             Initialize(h, key).Update(data);
             return hash_final(h);
@@ -3518,7 +3529,7 @@ namespace Pchp.Library
         /// </summary>
         public static PhpString hash_pbkdf2(string algo, byte[] password, byte[] salt, int iterations, int length = 0, bool raw_output = false)
         {
-            if (!HashPhpResource.HashAlgorithms.TryGetValue(algo, out HashPhpResource.HashAlgFactory algFactory))
+            if (!HashPhpResource.HashAlgorithms.TryGetValue(algo, out var algFactory))
             {
                 throw new ArgumentException();
             }
@@ -3534,7 +3545,7 @@ namespace Pchp.Library
 
             var result = new PhpString.Blob();
 
-            for (int i = 1; i <= blockCount; i++)
+            for (var i = 1; i <= blockCount; i++)
             {
                 Array.Copy(BitConverter.GetBytes(i), 0, computed_salt, salt.Length, sizeof(int));
 
@@ -3543,7 +3554,7 @@ namespace Pchp.Library
                 var total = hash_hmac(h, computed_salt, password); // init -> update -> final
                 var last = total;
 
-                for (int j = 0; j < iterations; j++)
+                for (var j = 0; j < iterations; j++)
                 {
                     h.Init();   // restart hash algo
 
@@ -3551,7 +3562,7 @@ namespace Pchp.Library
                     Debug.Assert(last.Length == total.Length);
 
                     // total ^= last
-                    for (int t = 0; t < total.Length; t++)
+                    for (var t = 0; t < total.Length; t++)
                     {
                         total[t] ^= last[t];
                     }

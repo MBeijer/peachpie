@@ -17,9 +17,9 @@ namespace Peachpie.CodeAnalysis.FlowAnalysis.Graph
             CallExpression = callExpression;
         }
 
-        BoundBlock Block { get; }
+        private BoundBlock Block { get; }
 
-        BoundRoutineCall CallExpression { get; }
+        private BoundRoutineCall CallExpression { get; }
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ namespace Peachpie.CodeAnalysis.FlowAnalysis.Graph
             }
             else
             {
-                return Array.Empty<Edge>();
+                return [];
             }
         }
 
@@ -73,7 +73,7 @@ namespace Peachpie.CodeAnalysis.FlowAnalysis.Graph
         {
             _incidentEdges.AddOrUpdate(
                 routine,
-                _ => new ConcurrentBag<Edge>() { edge },
+                _ => [edge],
                 (_, edges) => { edges.Add(edge); return edges; });
         }
 

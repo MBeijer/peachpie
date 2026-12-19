@@ -27,7 +27,7 @@ namespace Pchp.Library.Streams
 
         public string[] GetImplementedFilterNames(Context ctx)
         {
-            return new string[] { "zlib.deflate", "zlib.inflate" };
+            return ["zlib.deflate", "zlib.inflate"];
         }
     }
 }

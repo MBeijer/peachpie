@@ -13,9 +13,10 @@ namespace Pchp.Library
     public static partial class PhpDns
     {
         // PHP uses a bit mask, whereas the resolver takes a single wire type.
-        const QueryType A6 = (QueryType)38;
-        static readonly (DnsRecordType Flag, QueryType Query)[] s_types =
-        {
+        private const QueryType A6 = (QueryType)38;
+
+        private static readonly (DnsRecordType Flag, QueryType Query)[] s_types =
+        [
             (DnsRecordType.Ip4Address, QueryType.A),
             (DnsRecordType.NameServer, QueryType.NS),
             (DnsRecordType.Alias, QueryType.CNAME),
@@ -30,11 +31,11 @@ namespace Pchp.Library
             (DnsRecordType.NameAuthorityPointer, QueryType.NAPTR),
             (DnsRecordType.Ip6Address, QueryType.AAAA),
             (DnsRecordType.Any, QueryType.ANY),
-        };
+        ];
 
         // Share the resolver and its TTL-aware cache across requests. Never
         // send local names to a public fallback when DNS is unconfigured.
-        static readonly Lazy<LookupClient> s_resolver = new Lazy<LookupClient>(() =>
+        private static readonly Lazy<LookupClient> s_resolver = new Lazy<LookupClient>(() =>
         {
             var servers = NameServer.ResolveNameServers(fallbackToGooglePublicDns: false).ToArray();
             return servers.Length == 0 ? null : new LookupClient(new LookupClientOptions(servers)
@@ -110,9 +111,9 @@ namespace Pchp.Library
             return answers;
         }
 
-        static string Name(DnsString domain) => domain.Value.TrimEnd('.');
+        private static string Name(DnsString domain) => domain.Value.TrimEnd('.');
 
-        static void AppendRecords(PhpArray result, IEnumerable<DnsResourceRecord> records, QueryType query)
+        private static void AppendRecords(PhpArray result, IEnumerable<DnsResourceRecord> records, QueryType query)
         {
             foreach (var record in records)
             {
@@ -185,7 +186,7 @@ namespace Pchp.Library
                         row["replacement"] = Name(naptr.Replacement);
                         break;
                     case UnknownRecord unknown when (QueryType)record.RecordType == A6:
-                        if (!ReadA6(row, unknown.Data.ToArray())) continue;
+                        if (!ReadA6(row, [.. unknown.Data])) continue;
                         break;
                     default:
                         continue;
@@ -196,11 +197,11 @@ namespace Pchp.Library
         }
 
         // RFC 2874. A6 is obsolete and returned as opaque data by DnsClient.
-        static bool ReadA6(PhpArray row, byte[] data)
+        private static bool ReadA6(PhpArray row, byte[] data)
         {
             if (data.Length == 0 || data[0] > 128) return false;
             int prefix = data[0], offset = prefix / 8;
-            int pos = 1 + 16 - offset;
+            var pos = 1 + 16 - offset;
             if (data.Length < pos) return false;
             var address = new byte[16];
             Array.Copy(data, 1, address, offset, 16 - offset);

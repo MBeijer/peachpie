@@ -95,13 +95,13 @@ namespace Pchp.Library
                 DefaultValue;
         }
 
-        static readonly GetSetDelegate s_emptyGsr = new GetSetDelegate((ctx, s, name, value, action) =>
+        private static readonly GetSetDelegate s_emptyGsr = new GetSetDelegate((ctx, s, name, value, action) =>
         {
             Debug.WriteLine($"INI option '{name}' is not implemented.");
             return PhpValue.False;
         });
 
-        static void AssertGet(string option, IniAction action)
+        private static void AssertGet(string option, IniAction action)
         {
             if (action != IniAction.Get)
             {
@@ -109,7 +109,7 @@ namespace Pchp.Library
             }
         }
 
-        static PhpValue GsrCore(Context ctx, IPhpConfigurationService config, string option, PhpValue value, IniAction action)
+        private static PhpValue GsrCore(Context ctx, IPhpConfigurationService config, string option, PhpValue value, IniAction action)
         {
             switch (option)
             {
@@ -184,7 +184,7 @@ namespace Pchp.Library
             }
         }
 
-        static PhpValue GsrMail(Context ctx, IPhpConfigurationService config, string option, PhpValue value, IniAction action)
+        private static PhpValue GsrMail(Context ctx, IPhpConfigurationService config, string option, PhpValue value, IniAction action)
         {
             switch (option)
             {
@@ -208,7 +208,7 @@ namespace Pchp.Library
             }
         }
 
-        static Dictionary<string, OptionDefinition> s_options = new Dictionary<string, OptionDefinition>(150, StringComparer.Ordinal);
+        private static Dictionary<string, OptionDefinition> s_options = new Dictionary<string, OptionDefinition>(150, StringComparer.Ordinal);
 
         /// <summary>
         /// Gets a number of registered options.
@@ -220,7 +220,7 @@ namespace Pchp.Library
             RegisterStandard();
         }
 
-        static void RegisterStandard()
+        private static void RegisterStandard()
         {
             // single instances of the delegate:
             var gsrcore = new GetSetDelegate(GsrCore);

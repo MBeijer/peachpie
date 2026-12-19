@@ -58,7 +58,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         {
             if (phpdoc != null)
             {
-                int pi = 0;
+                var pi = 0;
                 for (var entry = phpdoc.Entries; entry != null; entry = entry.Next)
                 {
                     if (IsDocTag(entry, "@param"))
@@ -77,13 +77,13 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return null;
         }
 
-        static ReadOnlySpan<char> SliceWord(ReadOnlySpan<char> text)
+        private static ReadOnlySpan<char> SliceWord(ReadOnlySpan<char> text)
         {
             var i = 0;
             while (i < text.Length && char.IsWhiteSpace(text[i])) i++;
             while (i < text.Length && !char.IsWhiteSpace(text[i])) i++;
 
-            return text.Slice(0, i);
+            return text[..i];
         }
 
         public static bool GetEntryText(this IDocEntry entry, out string text)
@@ -98,7 +98,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 if (str.Length > 0 && str[0] == '@')
                 {
                     var tagname = SliceWord(str);
-                    str = str.Slice(tagname.Length).TrimStart();
+                    str = str[tagname.Length..].TrimStart();
                 }
 
                 // 
@@ -128,21 +128,21 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 if (str.Length > 0 && str[0] == '@')
                 {
                     tagname = SliceWord(str).ToString();
-                    str = str.Slice(tagname.Length).TrimStart();
+                    str = str[tagname.Length..].TrimStart();
                 }
                 
                 // typename
                 if (str.Length > 0 && str[0] != '$')
                 {
                     typename = SliceWord(str).ToString();
-                    str = str.Slice(typename.Length).TrimStart();
+                    str = str[typename.Length..].TrimStart();
                 }
 
                 // $varname
                 if (str.Length > 0 && str[0] == '$')
                 {
                     varname = SliceWord(str).ToString();
-                    str = str.Slice(varname.Length).TrimStart();
+                    str = str[varname.Length..].TrimStart();
                 }
 
                 // 

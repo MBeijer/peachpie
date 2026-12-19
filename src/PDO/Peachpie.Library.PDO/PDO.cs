@@ -68,7 +68,7 @@ namespace Peachpie.Library.PDO
         /// <param name="options">The options.</param>
         public void __construct(string dsn, string? username = null, string? password = null, PhpArray? options = null)
         {
-            int doublecolon = dsn.IndexOf(':');
+            var doublecolon = dsn.IndexOf(':');
             if (doublecolon < 0)
             {
                 // lookup dsn alias
@@ -88,7 +88,7 @@ namespace Peachpie.Library.PDO
             }
 
             //
-            string driver = dsn.Remove(doublecolon);
+            var driver = dsn.Remove(doublecolon);
             var connstring = dsn.AsSpan(doublecolon + 1);
 
             // resolve the driver:
@@ -334,7 +334,7 @@ namespace Peachpie.Library.PDO
         }
 
         [PhpHidden]
-        PDOStatement? CreateStatement(string statement, PhpArray? options)
+        private PDOStatement? CreateStatement(string statement, PhpArray? options)
         {
             // TODO: lookup driver_options for `ATTR_STATEMENT_CLASS` instead ?
 

@@ -10,7 +10,7 @@
  Redistributions in binary form must reproduce the above copyright notice, this list of conditions 
  and the following disclaimer in the documentation and/or other materials with the distribution. 
 
- This software is provided by the GPPG project “as is” and any express or implied warranties, 
+ This software is provided by the GPPG project ï¿½as isï¿½ and any express or implied warranties, 
  including, but not limited to the implied warranties of merchantability and fitness for 
  a particular purpose are hereby disclaimed. In no event shall the GPPG project or QUT be liable 
  for any direct, indirect, incidental, special, exemplary, or consequential damages 
@@ -44,7 +44,7 @@ namespace Pchp.Library.Parsers
             if (actions != null)
             {
                 this.parser_table = new Dictionary<int, int>(actions.Length / 2);
-                for (int i = 0; i < actions.Length; i += 2)
+                for (var i = 0; i < actions.Length; i += 2)
                     this.parser_table.Add(actions[i], actions[i + 1]);
             }
             else
@@ -53,7 +53,7 @@ namespace Pchp.Library.Parsers
             if (gotos != null)
             {
                 this.Goto = new Dictionary<int, int>(gotos.Length / 2);
-                for (int i = 0; i < gotos.Length; i += 2)
+                for (var i = 0; i < gotos.Length; i += 2)
                     this.Goto.Add(gotos[i], gotos[i + 1]);
             }
             else
@@ -134,7 +134,7 @@ namespace Pchp.Library.Parsers
 		{
 			if (top >= array.Length)
 			{
-				Item[] newarray = new Item[array.Length * 2];
+				var newarray = new Item[array.Length * 2];
 				System.Array.Copy(array, newarray, top);
 				array = newarray;
 			}
@@ -244,7 +244,7 @@ namespace Pchp.Library.Parsers
                 //if (Trace)
                 //    Console.Error.WriteLine("Entering state {0} ", states[current_state_index].num);
 
-                int action = states[current_state_index].defaultAction;
+                var action = states[current_state_index].defaultAction;
 
                 var current_state_parser_table = states[current_state_index].parser_table;
                 if (current_state_parser_table != null)
@@ -313,7 +313,7 @@ namespace Pchp.Library.Parsers
             //if (Trace)
             //    DisplayRule(rule_nr);
 
-			Rule rule = rules[rule_nr];
+			var rule = rules[rule_nr];
             var/*!*/rule_rhs = rule.rhs;
 
             if (rule_rhs.Length == 1)                   // LHS : RHS{0};
@@ -329,12 +329,12 @@ namespace Pchp.Library.Parsers
 				// $$ = { result of the semantic action };
 				// @$ = @1 + @n;
 
-                int first = rule_rhs.Length - 1;
+                var first = rule_rhs.Length - 1;
 				while (first >= 0 && !value_stack.IsValidPosition(first)) first--;
 
 				if (first > 0)
 				{
-					int last = 0;
+					var last = 0;
 					while (!value_stack.IsValidPosition(last)) last++;
 
 					yypos = CombinePositions(value_stack.PeekPosition(first), value_stack.PeekPosition(last));
@@ -370,7 +370,7 @@ namespace Pchp.Library.Parsers
             DoAction(rule_nr);
 			currentRule = -1;
 
-            for (int i = rule_rhs.Length; i > 0; i--)
+            for (var i = rule_rhs.Length; i > 0; i--)
             {
                 state_stack.Pop();
                 value_stack.Pop();
@@ -394,7 +394,7 @@ namespace Pchp.Library.Parsers
 		
 		protected PositionType GetLeftValidPosition(int symbolIndex)
 		{
-			int index = rules[currentRule].rhs.Length - symbolIndex;
+			var index = rules[currentRule].rhs.Length - symbolIndex;
 			while (!value_stack.IsValidPosition(index)) index++;
 			
             //if (Trace)
@@ -430,8 +430,8 @@ namespace Pchp.Library.Parsers
 			{
                 expected_terminals = new string[current_state_parser_table.Count];
 
-				int i = 0;
-                foreach (int terminal in current_state_parser_table.Keys)
+				var i = 0;
+                foreach (var terminal in current_state_parser_table.Keys)
 					expected_terminals[i++] = TerminalToString(terminal);
 			}
 
@@ -441,7 +441,7 @@ namespace Pchp.Library.Parsers
 
 		internal void ShiftErrorToken()
 		{
-			int old_next = next;
+			var old_next = next;
 			next = errToken;
 
 			Shift(states[current_state_index].parser_table[next]);
@@ -488,7 +488,7 @@ namespace Pchp.Library.Parsers
 		internal bool DiscardInvalidTokens()
 		{
 
-			int action = states[current_state_index].defaultAction;
+			var action = states[current_state_index].defaultAction;
 
             var current_state_parser_table = states[current_state_index].parser_table;
             if (current_state_parser_table != null)

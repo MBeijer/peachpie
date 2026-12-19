@@ -180,7 +180,7 @@ namespace Pchp.Library
 
         #region getprotobyname, getprotobynumber
 
-        static IEnumerable<(string name, ProtocolType type)> EnumerateProtocolTypes()
+        private static IEnumerable<(string name, ProtocolType type)> EnumerateProtocolTypes()
         {
             yield return ("ip", ProtocolType.IP);
             yield return ("icmp", ProtocolType.Icmp);
@@ -206,7 +206,7 @@ namespace Pchp.Library
             yield return ("ipx", ProtocolType.Ipx);
         }
 
-        static readonly Lazy<Dictionary<string, ProtocolType>> s_protoByName = new Lazy<Dictionary<string, ProtocolType>>(() =>
+        private static readonly Lazy<Dictionary<string, ProtocolType>> s_protoByName = new Lazy<Dictionary<string, ProtocolType>>(() =>
         {
             var map = new Dictionary<string, ProtocolType>(19, StringComparer.OrdinalIgnoreCase);
             
@@ -218,7 +218,7 @@ namespace Pchp.Library
             return map;
         });
 
-        static readonly Lazy<Dictionary<ProtocolType, string>> s_protoByNumber = new Lazy<Dictionary<ProtocolType, string>>(() =>
+        private static readonly Lazy<Dictionary<ProtocolType, string>> s_protoByNumber = new Lazy<Dictionary<ProtocolType, string>>(() =>
         {
             var map = new Dictionary<ProtocolType, string>(19);
 
@@ -316,7 +316,7 @@ namespace Pchp.Library
         {
             try
             {
-                IPAddress[] addresses = Dns.GetHostEntryAsync(hostName).Result.AddressList;
+                var addresses = Dns.GetHostEntryAsync(hostName).Result.AddressList;
                 return (addresses.Length > 0) ? addresses[0].ToString() : hostName;
             }
             catch (System.Exception)
@@ -337,10 +337,10 @@ namespace Pchp.Library
             try
             {
 
-                IPAddress[] addresses = Dns.GetHostEntryAsync(hostName).Result.AddressList;
+                var addresses = Dns.GetHostEntryAsync(hostName).Result.AddressList;
                 var result = new PhpArray(addresses.Length);
 
-                foreach (IPAddress address in addresses)
+                foreach (var address in addresses)
                 {
                     result.Add(address.ToString());
                 }

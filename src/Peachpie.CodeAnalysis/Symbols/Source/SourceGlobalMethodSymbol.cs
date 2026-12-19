@@ -19,7 +19,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     sealed partial class SourceGlobalMethodSymbol : SourceRoutineSymbol
     {
-        readonly SourceFileSymbol _file;
+        private readonly SourceFileSymbol _file;
 
         public SourceGlobalMethodSymbol(SourceFileSymbol file)
         {
@@ -28,7 +28,7 @@ namespace Pchp.CodeAnalysis.Symbols
             _file = file;
         }
 
-        internal override Signature SyntaxSignature => new Signature(false, Array.Empty<FormalParam>(), Span.Invalid);
+        internal override Signature SyntaxSignature => new Signature(false, [], Span.Invalid);
 
         internal override TypeRef SyntaxReturnType => null;
 
@@ -38,7 +38,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override IEnumerable<ParameterSymbol> BuildImplicitParams()
         {
-            int index = 0;
+            var index = 0;
 
             // Context <ctx>
             yield return new SpecialParameterSymbol(this, DeclaringCompilation.CoreTypes.Context, SpecialParameterSymbol.ContextName, index++, notNull: true);
@@ -55,7 +55,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override IEnumerable<SourceParameterSymbol> BuildSrcParams(Signature signature)
         {
-            return Array.Empty<SourceParameterSymbol>();
+            return [];
         }
 
         public ParameterSymbol ThisParameter => this.ImplicitParameters.First(p => p.Name == SpecialParameterSymbol.ThisName);
@@ -94,7 +94,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                return ImmutableArray.Create(Location.Create(ContainingFile.SyntaxTree, default(Microsoft.CodeAnalysis.Text.TextSpan)));
+                return [Location.Create(ContainingFile.SyntaxTree, default(Microsoft.CodeAnalysis.Text.TextSpan))];
             }
         }
 

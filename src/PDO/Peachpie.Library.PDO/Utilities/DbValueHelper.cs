@@ -11,8 +11,8 @@ namespace Peachpie.Library.PDO.Utilities
         /// </summary>
         public static object/*!*/AsObject(this bool value) => value ? s_TrueObject : s_FalseObject;
 
-        static readonly object s_TrueObject = (object)true;
+        private static readonly object s_TrueObject = (object)true;
 
-        static readonly object s_FalseObject = (object)false;
+        private static readonly object s_FalseObject = (object)false;
     }
 }

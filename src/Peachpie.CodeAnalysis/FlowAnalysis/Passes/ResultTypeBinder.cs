@@ -40,7 +40,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
         /// <param name="type">The value type.</param>
         /// <param name="hasref">Whether we have the value by ref (addr).</param>
         /// <returns>Resulting expression type.</returns>
-        TypeSymbol BindAccess(BoundExpression expression, TypeSymbol type, bool hasref)
+        private TypeSymbol BindAccess(BoundExpression expression, TypeSymbol type, bool hasref)
         {
             var access = expression.Access;
 
@@ -82,7 +82,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             // resolve the operator
             if (opName != null)
             {
-                var op = DeclaringCompilation.Conversions.ResolveOperator(type, hasref, new[] { opName }, new[] { DeclaringCompilation.CoreTypes.Operators.Symbol });
+                var op = DeclaringCompilation.Conversions.ResolveOperator(type, hasref, [opName], [DeclaringCompilation.CoreTypes.Operators.Symbol]);
                 if (op != null)
                 {
                     expression.BoundConversion = new CommonConversion(true, false, false, false, true, false, op);

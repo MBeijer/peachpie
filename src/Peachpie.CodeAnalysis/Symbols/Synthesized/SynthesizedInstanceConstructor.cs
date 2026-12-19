@@ -185,7 +185,7 @@ namespace Pchp.CodeAnalysis.Symbols
             get
             {
                 // Synthesized constructors of ComImport type are extern
-                NamedTypeSymbol containingType = this.ContainingType;
+                var containingType = this.ContainingType;
                 return (object)containingType != null && false/*containingType.IsComImport*/;
             }
         }

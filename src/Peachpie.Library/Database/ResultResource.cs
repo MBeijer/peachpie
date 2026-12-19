@@ -243,7 +243,7 @@ namespace Pchp.Library.Database
             }
             
             var names = new string[fieldsCount];
-            for (int i = 0; i < fieldsCount; i++)
+            for (var i = 0; i < fieldsCount; i++)
             {
                 names[i] = Reader.GetName(i);
             }
@@ -267,7 +267,7 @@ namespace Pchp.Library.Database
             }
             
             var names = new string[fieldsCount];
-            for (int i = 0; i < fieldsCount; i++)
+            for (var i = 0; i < fieldsCount; i++)
             {
                 names[i] = Reader.GetDataTypeName(i);
             }
@@ -362,7 +362,7 @@ namespace Pchp.Library.Database
         /// <returns>A PHP array containing the data.</returns>
         public PhpArray FetchArray(bool intKeys, bool stringKeys)
         {
-            if (TryReadRow(out object[] oa, out string[] names))
+            if (TryReadRow(out var oa, out var names))
             {
                 var keys = stringKeys && RowCount > 1 ? CurrentSet.GetColumnKeys() : null;
                 var array = new PhpArray(intKeys && stringKeys ? names.Length * 2 : names.Length);
@@ -556,7 +556,7 @@ namespace Pchp.Library.Database
 
             var names = CurrentSet.Names;
 
-            for (int i = 0; i < names.Length; i++)
+            for (var i = 0; i < names.Length; i++)
             {
                 if (string.Equals(names[i], fieldName, StringComparison.OrdinalIgnoreCase))
                 //if (string.Compare(CurrentSet.Names[i], fieldName, true) == 0)

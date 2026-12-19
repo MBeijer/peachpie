@@ -12,7 +12,7 @@ namespace Pchp.Library.Reflection
     [PhpType(PhpTypeAttribute.InheritName), PhpExtension(ReflectionUtils.ExtensionName)]
     public class ReflectionObject : ReflectionClass
     {
-        object? _instance;
+        private object? _instance;
 
         [PhpFieldsOnlyCtor]
         protected ReflectionObject()

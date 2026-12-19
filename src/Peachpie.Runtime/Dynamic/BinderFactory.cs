@@ -19,7 +19,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Cache key of a binder instance.
         /// </summary>
-        readonly struct BinderKey
+        private readonly struct BinderKey
         {
             public readonly int _type;
             public readonly string _name, _name2;
@@ -39,7 +39,7 @@ namespace Pchp.Core.Dynamic
         /// <summary>
         /// Comparer of <see cref="BinderKey"/>.
         /// </summary>
-        sealed class BinderKeyComparer : IEqualityComparer<BinderKey>
+        private sealed class BinderKeyComparer : IEqualityComparer<BinderKey>
         {
             public bool Equals(BinderKey x, BinderKey y)
             {
@@ -62,7 +62,7 @@ namespace Pchp.Core.Dynamic
         /// Cache of instantiated binders.
         /// They hold rules cache which should be shared in order to not bind everythiung over and over.
         /// </summary>
-        readonly static ConcurrentDictionary<BinderKey, CallSiteBinder> _bindersCache = new ConcurrentDictionary<BinderKey, CallSiteBinder>(new BinderKeyComparer());
+        private readonly static ConcurrentDictionary<BinderKey, CallSiteBinder> _bindersCache = new ConcurrentDictionary<BinderKey, CallSiteBinder>(new BinderKeyComparer());
 
         #endregion
 

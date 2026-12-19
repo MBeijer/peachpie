@@ -18,8 +18,7 @@ namespace Pchp.Library.Reflection
         /// Runtime property information.
         /// Cannot be <c>null</c>.
         /// </summary>
-        [PhpHidden]
-        PhpPropertyInfo _pinfo;
+        [PhpHidden] private PhpPropertyInfo _pinfo;
 
         #region Constants
 
@@ -66,7 +65,7 @@ namespace Pchp.Library.Reflection
 
         public int getModifiers()
         {
-            int flags = 0;
+            var flags = 0;
 
             if (_pinfo.IsPublic) flags |= IS_PUBLIC;
             if (_pinfo.IsProtected) flags |= IS_PROTECTED;

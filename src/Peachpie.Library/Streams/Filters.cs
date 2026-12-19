@@ -21,13 +21,14 @@ namespace Pchp.Library.Streams
     [DebuggerDisplay("{DebugType,nq}: {DebugDisplay}")]
     public struct TextElement
     {
-        readonly object _data;
+        private readonly object _data;
 
         /// <summary>
         /// Gets debuggable display string.
         /// </summary>
-        string DebugDisplay => (_data == null) ? string.Empty : (IsText ? GetText() : Encoding.UTF8.GetString(GetBytes()));
-        string DebugType => (_data == null) ? "NULL" : (IsText ? "Unicode" : "Bytes");
+        private string DebugDisplay => (_data == null) ? string.Empty : (IsText ? GetText() : Encoding.UTF8.GetString(GetBytes()));
+
+        private string DebugType    => (_data == null) ? "NULL" : (IsText ? "Unicode" : "Bytes");
 
         public bool IsNull => _data == null;
 
@@ -142,7 +143,7 @@ namespace Pchp.Library.Streams
         /// </summary>
         public TextElement Filter(IEncodingProvider enc, TextElement input, bool closing)
         {
-            string str = input.AsText(enc.StringEncoding);
+            var str = input.AsText(enc.StringEncoding);
 
             if (pending)
             {
@@ -159,14 +160,14 @@ namespace Pchp.Library.Streams
                 pending = str[str.Length - 1] == '\r';
 
                 // Postpone the resolution of \r\n vs. \r to the next filtering if this is not the last one.
-                if (!closing && pending) str = str.Substring(0, str.Length - 1);
+                if (!closing && pending) str = str[..^1];
             }
 
             //
             return new TextElement(str);
         }
 
-        bool pending = false;
+        private bool pending = false;
 
         /// <summary>
         /// Called when the filter is attached to a stream.
@@ -195,7 +196,7 @@ namespace Pchp.Library.Streams
             // return new TextElement(text.Replace("\n", "\r\n"));
 
             StringBuilder sb = null;    // lazily constructed string builder
-            int idx = 0;
+            var idx = 0;
             int pos;
 
             while (idx < text.Length && (pos = IndexOfStandaloneLF(text, idx)) >= 0)
@@ -218,7 +219,7 @@ namespace Pchp.Library.Streams
             return new TextElement(text);
         }
 
-        static int IndexOfStandaloneLF(string value, int startIndex)
+        private static int IndexOfStandaloneLF(string value, int startIndex)
         {
             if (startIndex < value.Length)
             {
@@ -299,17 +300,17 @@ namespace Pchp.Library.Streams
 
     internal class UserFilterFactory : IFilterFactory
     {
-        class UserFilters
+        private class UserFilters
         {
             /// <summary>
             /// List of {name, filter class}.
             /// The filter class is lazily resolved from <see cref="string"/> to <see cref="Pchp.Core.Reflection.PhpTypeInfo"/>.
             /// </summary>
-            readonly List<KeyValuePair<string, object>> _filters = new List<KeyValuePair<string, object>>();
+            private readonly List<KeyValuePair<string, object>> _filters = new List<KeyValuePair<string, object>>();
 
             public bool TryRegisterFilter(string filter, string classname)
             {
-                for (int i = 0; i < _filters.Count; i++)
+                for (var i = 0; i < _filters.Count; i++)
                 {
                     if (_filters[i].Key.EqualsOrdinalIgnoreCase(filter))
                     {
@@ -325,7 +326,7 @@ namespace Pchp.Library.Streams
             {
                 instance = null;
 
-                for (int i = 0; i < _filters.Count; i++)
+                for (var i = 0; i < _filters.Count; i++)
                 {
                     var pair = _filters[i];
 
@@ -370,7 +371,7 @@ namespace Pchp.Library.Streams
                 //
 
                 var arr = new string[_filters.Count];
-                for (int i = 0; i < arr.Length; i++)
+                for (var i = 0; i < arr.Length; i++)
                 {
                     arr[i] = _filters[i].Key;
                 }
@@ -557,7 +558,7 @@ namespace Pchp.Library.Streams
         }
 
         /// <summary>The list of filters factories.</summary>
-		static readonly List<IFilterFactory> _filterFactories = new List<IFilterFactory>()  // NOTE: thread-safety not needed, the list is only being read
+        private static readonly List<IFilterFactory> _filterFactories = new List<IFilterFactory>()  // NOTE: thread-safety not needed, the list is only being read
         {
             new UserFilterFactory(),
         };

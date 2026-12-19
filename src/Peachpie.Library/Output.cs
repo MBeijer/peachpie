@@ -82,7 +82,7 @@ namespace Pchp.Library
 
             ctx.BufferedOutput.IncreaseLevel();
 
-            bool result = true;
+            var result = true;
 
             // skips filter setting if filter is not specified or valid:
             if (filter != null) //  && (result = filter.Bind())) // TODO: PhpCallback.Bind -> Delegate, done by caller
@@ -126,7 +126,7 @@ namespace Pchp.Library
         /// <returns>Whether the content was discarded and the level was decreased.</returns>
         private static bool EndInternal(Context/*!*/ ctx, bool flush)
         {
-            BufferedOutput buf = ctx.BufferedOutput;
+            var buf = ctx.BufferedOutput;
 
             if (buf.Level == 0)
             {
@@ -220,13 +220,13 @@ namespace Pchp.Library
         /// <returns>The array of name => value pairs containing information.</returns>
         public static PhpArray ob_get_status(Context ctx, bool full)
         {
-            BufferedOutput bo = ctx.BufferedOutput;
+            var bo = ctx.BufferedOutput;
             PhpArray result;
 
             if (full)
             {
                 result = new PhpArray(bo.Level);
-                for (int i = 1; i <= bo.Level; i++)
+                for (var i = 1; i <= bo.Level; i++)
                 {
                     result.Add(i, GetLevelStatus(bo, i));
                 }
@@ -343,10 +343,10 @@ namespace Pchp.Library
 
         public static PhpArray ob_list_handlers(Context ctx)
         {
-            BufferedOutput bo = ctx.BufferedOutput;
+            var bo = ctx.BufferedOutput;
             var result = new PhpArray(bo.Level);
 
-            for (int i = 0; i < bo.Level; i++)
+            for (var i = 0; i < bo.Level; i++)
             {
                 result.Add(bo.GetLevelName(i));
             }

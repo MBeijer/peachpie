@@ -24,16 +24,16 @@ namespace Pchp.CodeAnalysis.Symbols
     {
         #region SymbolsCache
 
-        sealed class SymbolsCache<TKey, TSymbol>
+        private sealed class SymbolsCache<TKey, TSymbol>
         {
-            int _cacheVersion = -1;
-            MultiDictionary<TKey, TSymbol> _cacheDict;
-            List<TSymbol> _cacheAll;
+            private int                            _cacheVersion = -1;
+            private MultiDictionary<TKey, TSymbol> _cacheDict;
+            private List<TSymbol>                  _cacheAll;
 
-            readonly SourceSymbolCollection _table;
-            readonly Func<SourceFileSymbol, IEnumerable<TSymbol>> _getter;
-            readonly Func<TSymbol, TKey> _key;
-            readonly Func<TSymbol, bool> _isVisible;
+            private readonly SourceSymbolCollection                       _table;
+            private readonly Func<SourceFileSymbol, IEnumerable<TSymbol>> _getter;
+            private readonly Func<TSymbol, TKey>                          _key;
+            private readonly Func<TSymbol, bool>                          _isVisible;
 
             public SymbolsCache(SourceSymbolCollection table,
                 Func<SourceFileSymbol, IEnumerable<TSymbol>> getter,
@@ -46,11 +46,11 @@ namespace Pchp.CodeAnalysis.Symbols
                 _isVisible = isVisible;
             }
 
-            void EnsureUpdated()
+            private void EnsureUpdated()
             {
                 if (_table._version != _cacheVersion)
                 {
-                    _cacheAll = new List<TSymbol>();
+                    _cacheAll  = [];
                     _cacheDict = new MultiDictionary<TKey, TSymbol>();
 
                     foreach (var f in _table._files.Values)
@@ -106,22 +106,25 @@ namespace Pchp.CodeAnalysis.Symbols
         /// Collection version, increased when a syntax tree is added or removed.
         /// </summary>
         public int Version => _version;
-        int _version = 0;
+
+        private int _version = 0;
 
         /// <summary>
         /// Gets reference to containing compilation object.
         /// </summary>
         public PhpCompilation Compilation => _compilation;
-        readonly PhpCompilation _compilation;
+
+        private readonly PhpCompilation _compilation;
 
         /// <summary>
         /// Set of files.
         /// </summary>
-        readonly Dictionary<string, SourceFileSymbol> _files = new Dictionary<string, SourceFileSymbol>(StringComparer.Ordinal);
-        readonly Dictionary<SyntaxTree, int> _ordinalMap = new Dictionary<SyntaxTree, int>();
+        private readonly Dictionary<string, SourceFileSymbol> _files = new Dictionary<string, SourceFileSymbol>(StringComparer.Ordinal);
 
-        readonly SymbolsCache<QualifiedName, SourceTypeSymbol> _types;
-        readonly SymbolsCache<QualifiedName, SourceFunctionSymbol> _functions;
+        private readonly Dictionary<SyntaxTree, int> _ordinalMap = new Dictionary<SyntaxTree, int>();
+
+        private readonly SymbolsCache<QualifiedName, SourceTypeSymbol>     _types;
+        private readonly SymbolsCache<QualifiedName, SourceFunctionSymbol> _functions;
 
         /// <summary>
         /// Class holding app-static constants defined in compile-time.
@@ -151,7 +154,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 _compilation.Options.Defines);
         }
 
-        void PopulateDefinedConstants(SynthesizedTypeSymbol container, ImmutableDictionary<string, string> defines)
+        private void PopulateDefinedConstants(SynthesizedTypeSymbol container, ImmutableDictionary<string, string> defines)
         {
             if (defines == null || defines.IsEmpty)
             {
@@ -244,7 +247,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                     if (!yieldsInRoutines.ContainsKey(containingRoutine))
                     {
-                        yieldsInRoutines.Add(containingRoutine, new List<IYieldLikeEx>());
+                        yieldsInRoutines.Add(containingRoutine, []);
                     }
                     yieldsInRoutines[containingRoutine].Add(yield);
                 }
@@ -364,7 +367,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     // ambiguity
                     if (alternatives == null)
                     {
-                        alternatives = new List<NamedTypeSymbol>() { first };
+                        alternatives = [first];
                     }
                     alternatives.Add(t);
                 }

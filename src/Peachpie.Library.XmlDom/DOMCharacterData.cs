@@ -221,7 +221,7 @@ namespace Peachpie.Library.XmlDom
 
         internal static DOMText CreateDOMText(string value)
         {
-            DOMText copy = new DOMText();
+            var copy = new DOMText();
             copy.__construct(value);
             return copy;
         }
@@ -268,7 +268,7 @@ namespace Peachpie.Library.XmlDom
 
             if (!IsAssociated)
             {
-                return CreateDOMText(dataImpl.Substring(offset));
+                return CreateDOMText(dataImpl[offset..]);
             }
             else if (XmlCharacterData is XmlText xmlText)
             {
@@ -277,10 +277,10 @@ namespace Peachpie.Library.XmlDom
             else
             {
                 // In case of XmlWhitespace and XmlSignificantWhitespace
-                int count = this.dataLengthImpl - offset;
-                string splitData = XmlCharacterData.Substring(offset, count);
+                var count = this.dataLengthImpl - offset;
+                var splitData = XmlCharacterData.Substring(offset, count);
                 XmlCharacterData.DeleteData(offset, count);
-                XmlText newTextNode = XmlCharacterData.OwnerDocument.CreateTextNode(splitData);
+                var newTextNode = XmlCharacterData.OwnerDocument.CreateTextNode(splitData);
                 XmlCharacterData.ParentNode.InsertAfter(newTextNode, XmlCharacterData);
                 return (DOMText)Create(newTextNode);
             }
@@ -292,10 +292,10 @@ namespace Peachpie.Library.XmlDom
         /// <returns><B>True</B> or <B>false</B>.</returns>
         public bool isWhitespaceInElementContent()
         {
-            string text = nodeValue as string;
+            var text = nodeValue as string;
             if (text == null) return false;
 
-            for (int i = 0; i < text.Length; i++)
+            for (var i = 0; i < text.Length; i++)
             {
                 if (!Char.IsWhiteSpace(text, i)) return false;
             }
@@ -352,7 +352,7 @@ namespace Peachpie.Library.XmlDom
             if (IsAssociated) return new DOMCdataSection(XmlCDataSection);
             else
             {
-                DOMCdataSection copy = new DOMCdataSection();
+                var copy = new DOMCdataSection();
                 copy.__construct(this.dataImpl);
                 return copy;
             }
@@ -448,7 +448,7 @@ namespace Peachpie.Library.XmlDom
             if (IsAssociated) return new DOMComment(XmlComment);
             else
             {
-                DOMComment copy = new DOMComment();
+                var copy = new DOMComment();
                 copy.__construct(this._value);
                 return copy;
             }

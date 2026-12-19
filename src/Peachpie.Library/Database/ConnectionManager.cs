@@ -74,9 +74,9 @@ namespace Pchp.Library.Database
             return connection;
         }
 
-        TConnection GetConnectionByString(string connectionString)
+        private TConnection GetConnectionByString(string connectionString)
         {
-            for (int i = 0; i < _connections.Count; i++)
+            for (var i = 0; i < _connections.Count; i++)
             {
                 var connection = _connections[i];
                 if (connection.ConnectionString == connectionString)

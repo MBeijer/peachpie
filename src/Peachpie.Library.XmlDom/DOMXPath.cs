@@ -80,7 +80,7 @@ namespace Peachpie.Library.XmlDom
 
             if (!isHtmlDocument)
             {
-                XPathNodeIterator iterator = XPathNavigator.Select("//namespace::*[not(. = ../../namespace::*)]");
+                var iterator = XPathNavigator.Select("//namespace::*[not(. = ../../namespace::*)]");
 
                 while (iterator.MoveNext())
                 {
@@ -166,7 +166,7 @@ namespace Peachpie.Library.XmlDom
         /// given <paramref name="expr"/>.</returns>
         public PhpValue evaluate(string expr, DOMNode contextnode = null, bool registerNodeNS = true)
         {
-            XPathNavigator navigator = GetNavigator(contextnode);
+            var navigator = GetNavigator(contextnode);
             if (navigator == null) return PhpValue.Create(false);
 
             var nsManager = registerNodeNS ? NamespaceManagerFull : NamespaceManagerExplicit;
@@ -183,7 +183,7 @@ namespace Peachpie.Library.XmlDom
             }
 
             // the result can be bool, double, string, or iterator
-            XPathNodeIterator iterator = result as XPathNodeIterator;
+            var iterator = result as XPathNodeIterator;
             if (iterator != null)
             {
                 return PhpValue.FromClass(IteratorToList(iterator));
@@ -227,7 +227,7 @@ namespace Peachpie.Library.XmlDom
             if (context == null) return XPathNavigator;
             else
             {
-                XmlNode node = context.XmlNode;
+                var node = context.XmlNode;
 
                 if (node.OwnerDocument != OriginalXmlDocument)
                 {
@@ -241,11 +241,11 @@ namespace Peachpie.Library.XmlDom
 
         private DOMNodeList IteratorToList(XPathNodeIterator iterator)
         {
-            DOMNodeList list = new DOMNodeList();
+            var list = new DOMNodeList();
 
             while (iterator.MoveNext())
             {
-                IHasXmlNode has_node = iterator.Current as IHasXmlNode;
+                var has_node = iterator.Current as IHasXmlNode;
                 if (has_node != null)
                 {
                     var node = DOMNode.Create(has_node.GetNode());

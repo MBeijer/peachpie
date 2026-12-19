@@ -18,7 +18,7 @@ namespace Pchp.Core
         /// Helper generic class holding an app static index.
         /// </summary>
         /// <typeparam name="T">Type of object kept as context static.</typeparam>
-        static class ScriptIndexHolder<T>
+        private static class ScriptIndexHolder<T>
         {
             /// <summary>
             /// Index of the main script contained in type <typeparamref name="T"/>.
@@ -74,8 +74,9 @@ namespace Pchp.Core
             /// <summary>
             /// Emtry method (main method) of the script.
             /// </summary>
-            readonly MainDelegate MainMethod;
-            readonly byte[] _contents;
+            private readonly MainDelegate MainMethod;
+
+            private readonly byte[] _contents;
 
             /// <summary>Size in bytes of the optional file representation.</summary>
             public int FileSize => _contents?.Length ?? 0;
@@ -144,32 +145,32 @@ namespace Pchp.Core
             /// <summary>
             /// Mask of script indexes that has been included.
             /// </summary>
-            ElasticBitArray/*!*/_included;
+            private ElasticBitArray/*!*/_included;
 
             /// <summary>
             /// Maps script paths to their id.
             /// </summary>
-            static readonly Dictionary<string, int> s_scriptsMap = new Dictionary<string, int>(128, CurrentPlatform.PathComparer);
+            private static readonly Dictionary<string, int> s_scriptsMap = new Dictionary<string, int>(128, CurrentPlatform.PathComparer);
 
             /// <summary>
             /// Set of script directories and contained script ids.
             /// </summary>
-            static readonly Dictionary<string, List<int>> s_dirsMap = new Dictionary<string, List<int>>(32, CurrentPlatform.PathComparer);
+            private static readonly Dictionary<string, List<int>> s_dirsMap = new Dictionary<string, List<int>>(32, CurrentPlatform.PathComparer);
 
             /// <summary>
             /// <see cref="s_scriptsMap"/> and <see cref="s_dirsMap"/> lock.
             /// </summary>
-            static readonly ReaderWriterLockSlim s_lock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
+            private static readonly ReaderWriterLockSlim s_lock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
 
             /// <summary>
             /// Scripts marked as to be autoloaded.
             /// </summary>
-            static readonly List<ScriptInfo> s_autoloadfiles = new List<ScriptInfo>();
+            private static readonly List<ScriptInfo> s_autoloadfiles = new List<ScriptInfo>();
 
             /// <summary>
             /// Scripts descriptors corresponding to id.
             /// </summary>
-            static ScriptInfo[] s_scripts = new ScriptInfo[64];
+            private static ScriptInfo[] s_scripts = new ScriptInfo[64];
 
             /// <summary>
             /// Initialize the <see cref="ScriptsMap"/>.
@@ -188,7 +189,7 @@ namespace Pchp.Core
             public static void AutoloadFiles(Context ctx)
             {
                 var files = s_autoloadfiles;
-                for (int i = 0; i < files.Count; i++)
+                for (var i = 0; i < files.Count; i++)
                 {
                     var script = files[i];
 
@@ -212,7 +213,7 @@ namespace Pchp.Core
                 }
             }
 
-            static void AddToMapNoLock(string path, int index)
+            private static void AddToMapNoLock(string path, int index)
             {
                 // remember script {name : index}
 
@@ -232,7 +233,7 @@ namespace Pchp.Core
                 ids.Add(index);
             }
 
-            static void DeclareScript(ScriptInfo script)
+            private static void DeclareScript(ScriptInfo script)
             {
                 Debug.Assert(script.Index >= 0);
 
@@ -248,7 +249,7 @@ namespace Pchp.Core
             /// Associates path with an ID.
             /// Does not declare the script within <see cref="s_scripts"/>.
             /// </summary>
-            static int EnsureScriptIndex(ref string path)
+            private static int EnsureScriptIndex(ref string path)
             {
                 int index;
 
@@ -284,7 +285,7 @@ namespace Pchp.Core
 
             public static ScriptInfo DeclareScript(string path, Type script)
             {
-                int index = EnsureScriptIndex(ref path);
+                var index = EnsureScriptIndex(ref path);
                 var info = new ScriptInfo(index, path, script);
                 DeclareScript(info);
                 return info;
@@ -293,7 +294,7 @@ namespace Pchp.Core
             public static ScriptInfo DeclareScript(string path, MainDelegate main, byte[] contents = null)
             {
                 if (main == null) throw new ArgumentNullException(nameof(main));
-                int index = EnsureScriptIndex(ref path);
+                var index = EnsureScriptIndex(ref path);
                 var info = new ScriptInfo(index, path, (ctx, locals, instance, self) =>
                 {
                     // Delegate scripts have no compiler-generated OnInclude<TScript> prologue.
@@ -305,7 +306,7 @@ namespace Pchp.Core
                 return info;
             }
 
-            static string NormalizeSlashes(string path) => CurrentPlatform.NormalizeSlashes(path);
+            private static string NormalizeSlashes(string path) => CurrentPlatform.NormalizeSlashes(path);
 
             public static void SetIncluded<TScript>(ref ScriptsMap scripts) => ElasticBitArray.SetTrue(ref scripts._included, ScriptIndexHolder<TScript>.Index);
 
@@ -332,7 +333,7 @@ namespace Pchp.Core
                 // trim leading slash
                 if (path[0].IsDirectorySeparator())
                 {
-                    path = path.Slice(1);
+                    path = path[1..];
                 }
 
                 //
@@ -354,7 +355,7 @@ namespace Pchp.Core
                 var attr = Reflection.ReflectionUtils.GetScriptAttribute(script);
                 Debug.Assert(attr != null);
 
-                string path = (attr != null)
+                var path = (attr != null)
                     ? attr.Path
                     : $"?{s_scriptsMap.Count}"; // note: should not happen, see assertion above
 
@@ -402,19 +403,19 @@ namespace Pchp.Core
                     // ./
                     if (PathUtils.IsDirectorySeparator(path[1]))
                     {
-                        return ResolveRelativeScript(working_dir, path.Substring(2), root_path, working_dir);
+                        return ResolveRelativeScript(working_dir, path[2..], root_path, working_dir);
                     }
                     // ../
                     if (path[1] == '.' && path.Length >= 3 && PathUtils.IsDirectorySeparator(path[2]))
                     {
-                        return ResolveRelativeScript(Path.GetDirectoryName(working_dir), path.Substring(3), root_path, working_dir);
+                        return ResolveRelativeScript(Path.GetDirectoryName(working_dir), path[3..], root_path, working_dir);
                     }
                 }
 
                 // 2. repeat for combinations with include_path
                 if (include_path != null)
                 {
-                    for (int i = 0; i < include_path.Length; i++)
+                    for (var i = 0; i < include_path.Length; i++)
                     {
                         script = ResolveRelativeScript(include_path[i], path, root_path, working_dir);
                         if (script.IsValid) return script;
@@ -435,7 +436,7 @@ namespace Pchp.Core
                 return script;
             }
 
-            static ScriptInfo ResolveRelativeScript(string path1, string path2, string root_path, string working_dir)
+            private static ScriptInfo ResolveRelativeScript(string path1, string path2, string root_path, string working_dir)
             {
                 return string.IsNullOrEmpty(path1)
                     ? default(ScriptInfo)
@@ -447,7 +448,7 @@ namespace Pchp.Core
             /// </summary>
             public IEnumerable<ScriptInfo> GetIncludedScripts()
             {
-                for (int i = 0; i < s_scriptsMap.Count; i++)
+                for (var i = 0; i < s_scriptsMap.Count; i++)
                 {
                     if (IsIncluded(i))
                     {

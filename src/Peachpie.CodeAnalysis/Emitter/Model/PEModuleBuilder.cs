@@ -38,20 +38,20 @@ namespace Pchp.CodeAnalysis.Emit
         /// </summary>
         public SynthesizedManager SynthesizedManager { get; }
 
-        Cci.ICustomAttribute _debuggableAttribute, _targetFrameworkAttribute, _phpextensionAttribute, _targetphpversionAttribute, _assemblyinformationalversionAttribute;
+        private Cci.ICustomAttribute _debuggableAttribute, _targetFrameworkAttribute, _phpextensionAttribute, _targetphpversionAttribute, _assemblyinformationalversionAttribute;
 
         protected readonly ConcurrentDictionary<Symbol, Cci.IModuleReference> AssemblyOrModuleSymbolToModuleRefMap = new ConcurrentDictionary<Symbol, Cci.IModuleReference>();
-        readonly ConcurrentDictionary<Symbol, object> _genericInstanceMap = new ConcurrentDictionary<Symbol, object>();
-        readonly PhpRootModuleType _rootModuleType = new PhpRootModuleType();
-        PrivateImplementationDetails _privateImplementationDetails;
-        HashSet<string> _namesOfTopLevelTypes;  // initialized with set of type names within first call to GetTopLevelTypes()
+        private readonly   ConcurrentDictionary<Symbol, object>               _genericInstanceMap                  = new ConcurrentDictionary<Symbol, object>();
+        private readonly   PhpRootModuleType                                  _rootModuleType                      = new PhpRootModuleType();
+        private            PrivateImplementationDetails                       _privateImplementationDetails;
+        private            HashSet<string>                                    _namesOfTopLevelTypes;  // initialized with set of type names within first call to GetTopLevelTypes()
 
         internal readonly CommonModuleCompilationState CompilationState;
 
         /// <summary>
         /// Builders for synthesized static constructors.
         /// </summary>
-        readonly ConcurrentDictionary<Cci.ITypeDefinition, ILBuilder> _cctorBuilders = new ConcurrentDictionary<Cci.ITypeDefinition, ILBuilder>(ReferenceEqualityComparer.Instance);
+        private readonly ConcurrentDictionary<Cci.ITypeDefinition, ILBuilder> _cctorBuilders = new ConcurrentDictionary<Cci.ITypeDefinition, ILBuilder>(ReferenceEqualityComparer.Instance);
 
         protected PEModuleBuilder(
             PhpCompilation compilation,
@@ -147,12 +147,12 @@ namespace Pchp.CodeAnalysis.Emit
                 {
                     var debuggableAttrCtor = (MethodSymbol)this.Compilation.GetWellKnownTypeMember(WellKnownMember.System_Diagnostics_DebuggableAttribute__ctorDebuggingModes);
                     _debuggableAttribute = new SynthesizedAttributeData(debuggableAttrCtor,
-                        ImmutableArray.Create(
-                            new TypedConstant(
+                                                                        [
+                                                                            new TypedConstant(
                                 Compilation.GetWellKnownType(WellKnownType.System_Diagnostics_DebuggableAttribute__DebuggingModes),
                                 TypedConstantKind.Enum,
                                 DebuggableAttribute.DebuggingModes.Default | DebuggableAttribute.DebuggingModes.DisableOptimizations)
-                        ),
+                                                                        ],
                         ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                 }
 
@@ -163,11 +163,12 @@ namespace Pchp.CodeAnalysis.Emit
             if (_targetFrameworkAttribute == null)
             {
                 var targetFrameworkType = (NamedTypeSymbol)this.Compilation.GetTypeByMetadataName("System.Runtime.Versioning.TargetFrameworkAttribute");
-                string targetFramework = _compilation.Options.TargetFramework;
+                var targetFramework = _compilation.Options.TargetFramework;
 
                 _targetFrameworkAttribute = new SynthesizedAttributeData(targetFrameworkType.Constructors[0],
-                    ImmutableArray.Create(new TypedConstant(Compilation.CoreTypes.String.Symbol, TypedConstantKind.Primitive, targetFramework)),
-                    ImmutableArray.Create(new KeyValuePair<string, TypedConstant>("FrameworkDisplayName", new TypedConstant(Compilation.CoreTypes.String.Symbol, TypedConstantKind.Primitive, ""))));
+                                                                         [new TypedConstant(Compilation.CoreTypes.String.Symbol, TypedConstantKind.Primitive, targetFramework)],
+                                                                         [new KeyValuePair<string, TypedConstant>("FrameworkDisplayName", new TypedConstant(Compilation.CoreTypes.String.Symbol, TypedConstantKind.Primitive, ""))]
+                );
             }
 
             yield return _targetFrameworkAttribute;
@@ -177,7 +178,7 @@ namespace Pchp.CodeAnalysis.Emit
             {
                 var phpextensionAttributeCtor = this.Compilation.PhpCorLibrary.GetTypeByMetadataName(CoreTypes.PhpExtensionAttributeFullName).InstanceConstructors.First();
                 _phpextensionAttribute = new SynthesizedAttributeData(phpextensionAttributeCtor,
-                    ImmutableArray.Create(new TypedConstant((ITypeSymbolInternal)Compilation.CreateArrayTypeSymbol(Compilation.CoreTypes.String.Symbol), ImmutableArray<TypedConstant>.Empty)),  // string[] { }
+                                                                      [new TypedConstant((ITypeSymbolInternal)Compilation.CreateArrayTypeSymbol(Compilation.CoreTypes.String.Symbol), ImmutableArray<TypedConstant>.Empty)],  // string[] { }
                     ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
             }
             yield return _phpextensionAttribute;
@@ -191,9 +192,10 @@ namespace Pchp.CodeAnalysis.Emit
                     var parseOptions = this.Compilation.Options.ParseOptions ?? PhpParseOptions.Default;
                     var targetphpversionAttributeCtor = this.Compilation.PhpCorLibrary.GetTypeByMetadataName(CoreTypes.TargetPhpLanguageAttributeFullName).InstanceConstructors.First();
                     _targetphpversionAttribute = new SynthesizedAttributeData(targetphpversionAttributeCtor,
-                        ImmutableArray.Create(
-                            Compilation.CreateTypedConstant(parseOptions.LanguageVersion?.ToString(2)),
-                            Compilation.CreateTypedConstant(parseOptions.AllowShortOpenTags)),
+                                                                              [
+                                                                                  Compilation.CreateTypedConstant(parseOptions.LanguageVersion?.ToString(2)),
+                            Compilation.CreateTypedConstant(parseOptions.AllowShortOpenTags)
+                                                                              ],
                         ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                 }
             }
@@ -212,7 +214,7 @@ namespace Pchp.CodeAnalysis.Emit
                     {
                         _assemblyinformationalversionAttribute = new SynthesizedAttributeData(
                             attr.InstanceConstructors[0],
-                            ImmutableArray.Create(Compilation.CreateTypedConstant(Compilation.SourceAssembly.FileVersion)),
+                            [Compilation.CreateTypedConstant(Compilation.SourceAssembly.FileVersion)],
                             ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
                     }
                 }
@@ -323,7 +325,7 @@ namespace Pchp.CodeAnalysis.Emit
                 if (!_cctorBuilders.TryGetValue(container, out il))
                 {
                     // TODO: Check whether in some cases we cannot skip it
-                    bool areLocalsZeroed = true;
+                    var areLocalsZeroed = true;
 
                     var cctor = SynthesizedManager.EnsureStaticCtor(container); // ensure .cctor is declared
                     _cctorBuilders[container] = il = new ILBuilder(this, new LocalSlotManager(null), _compilation.Options.OptimizationLevel.AsOptimizationLevel(), areLocalsZeroed);
@@ -357,7 +359,7 @@ namespace Pchp.CodeAnalysis.Emit
             }
         }
 
-        void EmitAddScriptReference(ILBuilder il)
+        private void EmitAddScriptReference(ILBuilder il)
         {
             // Context.DllLoader<TScript>
             var tDllLoader_T = this.Compilation.GetTypeByMetadataName(CoreTypes.Context_DllLoader_T);
@@ -414,11 +416,11 @@ namespace Pchp.CodeAnalysis.Emit
             Debug.Assert(_compilation.PhpCorLibrary != null);
             yield return Translate(_compilation.PhpCorLibrary, diagnostics);
 
-            ImmutableArray<ModuleSymbol> modules = SourceModule.ContainingAssembly.Modules;
+            var modules = SourceModule.ContainingAssembly.Modules;
 
-            for (int i = 1; i < modules.Length; i++)
+            for (var i = 1; i < modules.Length; i++)
             {
-                foreach (AssemblySymbol aRef in modules[i].ReferencedAssemblySymbols)
+                foreach (var aRef in modules[i].ReferencedAssemblySymbols)
                 {
                     yield return Translate(aRef, diagnostics);
                 }
@@ -569,7 +571,7 @@ namespace Pchp.CodeAnalysis.Emit
             Cci.TypeReferenceIndexer typeReferenceIndexer = null;
 
             // First time through, we need to collect emitted names of all top level types.
-            HashSet<string> names = (_namesOfTopLevelTypes == null) ? new HashSet<string>() : null;
+            var names = (_namesOfTopLevelTypes == null) ? new HashSet<string>() : null;
 
             //// First time through, we need to push things through NoPiaReferenceIndexer
             //// to make sure we collect all to be embedded NoPia types and members.
@@ -800,12 +802,12 @@ namespace Pchp.CodeAnalysis.Emit
 
         #endregion
 
-        static void AddTopLevelType(HashSet<string> names, Cci.INamespaceTypeDefinition type)
+        private static void AddTopLevelType(HashSet<string> names, Cci.INamespaceTypeDefinition type)
         {
             names?.Add(MetadataHelpers.BuildQualifiedName(type.NamespaceName, Cci.MetadataWriter.GetMangledName(type)));
         }
 
-        static void VisitTopLevelType(Cci.TypeReferenceIndexer noPiaIndexer, Cci.INamespaceTypeDefinition type)
+        private static void VisitTopLevelType(Cci.TypeReferenceIndexer noPiaIndexer, Cci.INamespaceTypeDefinition type)
         {
             noPiaIndexer?.Visit((Cci.ITypeDefinition)type);
         }
@@ -870,9 +872,9 @@ namespace Pchp.CodeAnalysis.Emit
                 return (Cci.IAssemblyReference)reference;
             }
 
-            AssemblyReference asmRef = new AssemblyReference(assembly);
+            var asmRef = new AssemblyReference(assembly);
 
-            AssemblyReference cachedAsmRef = (AssemblyReference)AssemblyOrModuleSymbolToModuleRefMap.GetOrAdd(assembly, asmRef);
+            var cachedAsmRef = (AssemblyReference)AssemblyOrModuleSymbolToModuleRefMap.GetOrAdd(assembly, asmRef);
 
             if (cachedAsmRef == asmRef)
             {
@@ -976,7 +978,7 @@ namespace Pchp.CodeAnalysis.Emit
         {
             object reference;
             Cci.IMethodReference methodRef;
-            NamedTypeSymbol container = methodSymbol.ContainingType;
+            var container = methodSymbol.ContainingType;
 
             Debug.Assert(methodSymbol.IsDefinitionOrDistinct());
 
@@ -995,8 +997,8 @@ namespace Pchp.CodeAnalysis.Emit
             }
             else if (!needDeclaration)
             {
-                bool methodIsGeneric = methodSymbol.IsGenericMethod;
-                bool typeIsGeneric = IsGenericType(container);
+                var methodIsGeneric = methodSymbol.IsGenericMethod;
+                var typeIsGeneric = IsGenericType(container);
 
                 if (methodIsGeneric || typeIsGeneric)
                 {
@@ -1043,7 +1045,7 @@ namespace Pchp.CodeAnalysis.Emit
             DiagnosticBag diagnostics)
         {
             Cci.IMethodReference methodRef;
-            NamedTypeSymbol container = methodSymbol.ContainingType;
+            var container = methodSymbol.ContainingType;
 
             if (IsGenericType(container))
             {
@@ -1214,7 +1216,7 @@ namespace Pchp.CodeAnalysis.Emit
                 object reference;
                 Cci.INamedTypeReference typeRef;
 
-                NamedTypeSymbol container = namedTypeSymbol.ContainingType;
+                var container = namedTypeSymbol.ContainingType;
 
                 if (namedTypeSymbol.Arity > 0)
                 {
@@ -1283,7 +1285,7 @@ namespace Pchp.CodeAnalysis.Emit
 
         internal ImmutableArray<Cci.IParameterTypeInformation> Translate(ImmutableArray<ParameterSymbol> @params)
         {
-            return @params.Cast<Cci.IParameterTypeInformation>().ToImmutableArray();
+            return [.. @params.Cast<Cci.IParameterTypeInformation>()];
         }
 
         internal override Cci.ITypeReference EncTranslateType(ITypeSymbolInternal type, DiagnosticBag diagnostics) =>

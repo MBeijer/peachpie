@@ -47,19 +47,19 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public override IEnumerable<string> MemberNames
         {
-            get { return new[] { _constructor.Name, _invoke.Name }; }
+            get { return [_constructor.Name, _invoke.Name]; }
         }
 
         public override ImmutableArray<Symbol> GetMembers()
         {
-            return ImmutableArray.Create<Symbol>(_constructor, _invoke);
+            return [_constructor, _invoke];
         }
 
         public override ImmutableArray<Symbol> GetMembers(string name)
         {
             return
-                (name.StringsEqual(_constructor.Name, false)) ? ImmutableArray.Create<Symbol>(_constructor) :
-                (name.StringsEqual(_invoke.Name, false)) ? ImmutableArray.Create<Symbol>(_invoke) :
+                (name.StringsEqual(_constructor.Name, false)) ? [_constructor] :
+                (name.StringsEqual(_invoke.Name, false))      ? ImmutableArray.Create<Symbol>(_invoke) :
                 ImmutableArray<Symbol>.Empty;
         }
 
@@ -90,9 +90,11 @@ namespace Pchp.CodeAnalysis.Symbols
             public DelegateConstructor(NamedTypeSymbol containingType, TypeSymbol objectType, TypeSymbol intPtrType)
                 : base(containingType)
             {
-                _parameters = ImmutableArray.Create<ParameterSymbol>(
-                   new SynthesizedParameterSymbol(this, objectType, 0, RefKind.None, "object"),
-                   new SynthesizedParameterSymbol(this, intPtrType, 1, RefKind.None, "method"));
+                _parameters =
+                [
+                    new SynthesizedParameterSymbol(this, objectType, 0, RefKind.None, "object"),
+                   new SynthesizedParameterSymbol(this, intPtrType, 1, RefKind.None, "method")
+                ];
             }
 
             public override ImmutableArray<ParameterSymbol> Parameters
@@ -117,7 +119,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 _returnType = voidReturnTypeOpt ?? typeParams.Last();
 
                 var parameters = new ParameterSymbol[typeParams.Length - ((object)voidReturnTypeOpt != null ? 0 : 1)];
-                for (int i = 0; i < parameters.Length; i++)
+                for (var i = 0; i < parameters.Length; i++)
                 {
                     // we don't need to distinguish between out and ref since this is an internal synthesized symbol:
                     var refKind = !byRefParameters.IsNull && byRefParameters[i] ? RefKind.Ref : RefKind.None;

@@ -4,18 +4,9 @@ using System.IO;
 using System.Numerics;
 using Pchp.Core;
 using Pchp.Library.Streams;
-using SixLabors.Fonts;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Drawing;
-using SixLabors.ImageSharp.Drawing.Processing;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Bmp;
-using SixLabors.ImageSharp.Formats.Gif;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp.Processing.Processors.Transforms;
+using System.Drawing;
+using ImageMagick;
+using ImageMagick.Drawing;
 
 namespace Peachpie.Library.Graphics
 {
@@ -332,7 +323,7 @@ namespace Peachpie.Library.Graphics
             return ImageCopyAndResize(dst_im, src_im,
                 dst_x, dst_y, src_x, src_y,
                 dst_w, dst_h, src_w, src_h,
-                new BicubicResampler());
+                FilterType.Cubic);
         }
 
         /// <summary>
@@ -344,12 +335,12 @@ namespace Peachpie.Library.Graphics
             return ImageCopyAndResize(dst_im, src_im,
                 dst_x, dst_y, src_x, src_y,
                 dst_w, dst_h, src_w, src_h,
-                new NearestNeighborResampler());
+                FilterType.Point);
         }
 
         static bool ImageCopyAndResize(PhpResource dst_im, PhpResource src_im,
             int dst_x, int dst_y, int src_x, int src_y, int dst_w, int dst_h,
-            int src_w, int src_h, IResampler resampler)
+            int src_w, int src_h, FilterType resampler)
         {
             var dst_img = PhpGdImageResource.ValidImage(dst_im);
             var src_img = PhpGdImageResource.ValidImage(src_im);
@@ -397,17 +388,12 @@ namespace Peachpie.Library.Graphics
             }
 
             //
-            using (var cropped = src_img.Image.Clone(o =>
-            {
-                o = o.Crop(new Rectangle(src_x, src_y, src_w, src_h));
-                o = o.Resize(dst_w, dst_h, resampler);
-
-                if (flip_w) o = o.Flip(FlipMode.Horizontal);
-                if (flip_h) o = o.Flip(FlipMode.Vertical);
-            }))
-            {
-                dst_img.Image.Mutate(o => o.DrawImage(cropped, new Point(dst_x, dst_y), new GraphicsOptions { /* GraphicsOptions */ }));
-            }
+            if (src_w <= 0 || src_h <= 0) return false;
+            using var cropped = src_img.Crop(src_x, src_y, src_w, src_h);
+            Resize(cropped, dst_w, dst_h, resampler);
+            if (flip_w) cropped.Flop();
+            if (flip_h) cropped.Flip();
+            dst_img.Image.Composite(cropped, dst_x, dst_y, CompositeOperator.Over);
 
             return true;
         }
@@ -422,12 +408,7 @@ namespace Peachpie.Library.Graphics
         [return: CastToFalse]
         public static PhpResource imagecreate(int x_size, int y_size)
         {
-            var img = imagecreatecommon(x_size, y_size, new BmpConfigurationModule(), BmpFormat.Instance);
-
-            img.Image.Mutate(o => o.BackgroundColor(Color.White));
-            img.AlphaBlending = true;
-
-            return img;
+            return imagecreatecommon(x_size, y_size, MagickColors.White, MagickFormat.Bmp);
         }
 
         /// <summary>
@@ -436,15 +417,10 @@ namespace Peachpie.Library.Graphics
         [return: CastToFalse]
         public static PhpResource imagecreatetruecolor(int x_size, int y_size)
         {
-            var img = imagecreatecommon(x_size, y_size, new PngConfigurationModule(), PngFormat.Instance);
-
-            img.Image.Mutate(o => o.BackgroundColor(Color.Black));
-            img.AlphaBlending = true;
-
-            return img;
+            return imagecreatecommon(x_size, y_size, MagickColors.Black, MagickFormat.Png);
         }
 
-        static PhpGdImageResource imagecreatecommon(int x_size, int y_size, IImageFormatConfigurationModule configuration, IImageFormat format)
+        static PhpGdImageResource imagecreatecommon(int x_size, int y_size, MagickColor background, MagickFormat format)
         {
             if (x_size <= 0 || y_size <= 0)
             {
@@ -452,7 +428,12 @@ namespace Peachpie.Library.Graphics
                 return null;
             }
 
-            return new PhpGdImageResource(x_size, y_size, configuration, format);
+            var image = new MagickImage(background, (uint)x_size, (uint)y_size)
+            {
+                ColorType = ColorType.TrueColorAlpha,
+                Density = new Density(96)
+            };
+            return new PhpGdImageResource(image, format) { AlphaBlending = true };
         }
 
         /// <summary>
@@ -469,9 +450,7 @@ namespace Peachpie.Library.Graphics
 
             try
             {
-                return new PhpGdImageResource(
-                    Image.Load<Rgba32>(image.AsSpan())
-                );
+                return PhpGdImageResource.Decode(image);
             }
             catch
             {
@@ -513,7 +492,7 @@ namespace Peachpie.Library.Graphics
         [return: CastToFalse]
         public static PhpResource imagecreatefromgif(Context ctx, string filename)
         {
-            return imagercreatefromfile(ctx, filename, new GifConfigurationModule());
+            return imagercreatefromfile(ctx, filename, MagickFormat.Gif);
         }
 
         /// <summary>
@@ -522,7 +501,7 @@ namespace Peachpie.Library.Graphics
         [return: CastToFalse]
         public static PhpResource imagecreatefromjpeg(Context ctx, string filename)
         {
-            return imagercreatefromfile(ctx, filename, new JpegConfigurationModule());
+            return imagercreatefromfile(ctx, filename, MagickFormat.Jpeg);
         }
 
         /// <summary>
@@ -531,7 +510,7 @@ namespace Peachpie.Library.Graphics
         [return: CastToFalse]
         public static PhpResource imagecreatefrompng(Context ctx, string filename)
         {
-            return imagercreatefromfile(ctx, filename, new PngConfigurationModule());
+            return imagercreatefromfile(ctx, filename, MagickFormat.Png);
         }
 
         /// <summary>
@@ -561,7 +540,7 @@ namespace Peachpie.Library.Graphics
             return imagercreatefromfile(ctx, filename);
         }
 
-        static PhpGdImageResource imagercreatefromfile(Context ctx, string filename, IImageFormatConfigurationModule formatOpt = null)
+        static PhpGdImageResource imagercreatefromfile(Context ctx, string filename, MagickFormat? formatOpt = null)
         {
             if (string.IsNullOrEmpty(filename))
             {
@@ -569,28 +548,16 @@ namespace Peachpie.Library.Graphics
                 return null;
             }
 
-            var decoderOptions =  (formatOpt == null)
-                ? new DecoderOptions()
-                : new DecoderOptions() { Configuration = new Configuration(formatOpt) }
-                ;
-
-            Image<Rgba32> img = null;
-            
-            using (var stream = Utils.OpenStream(ctx, filename))
+            var data = Utils.ReadPhpBytes(ctx, filename);
+            if (data == null || data.Length == 0) return null;
+            try
             {
-                if (stream != null)
-                {
-                    try
-                    {
-                        img = Image.Load<Rgba32>(decoderOptions, stream);
-                    }
-                    catch { }
-                }
+                return PhpGdImageResource.Decode(data, formatOpt);
             }
-
-            return (img != null)
-                ? new PhpGdImageResource(img)
-                : null;
+            catch (Exception ex) when (ex is MagickException or InvalidDataException)
+            {
+                return null;
+            }
         }
 
         #endregion
@@ -622,7 +589,7 @@ namespace Peachpie.Library.Graphics
             if (img == null)
                 return -1;
 
-            return img.Image.Width;
+            return (int)img.Image.Width;
         }
 
         /// <summary>
@@ -635,7 +602,7 @@ namespace Peachpie.Library.Graphics
             if (img == null)
                 return -1;
 
-            return img.Image.Height;
+            return (int)img.Image.Height;
         }
 
         /// <summary>
@@ -713,141 +680,31 @@ namespace Peachpie.Library.Graphics
                 | (blue & 0x0000FF);
         }
 
-        static Rgba32 FromRGB(long color) => new Rgba32((uint)color | 0xff000000u);
-
-        /// <summary>
-        /// Php Alpha is reversed map. PHP: 0 -> PNG,ImageSharp:255, PHP: 127 -> PNG,ImageSharp: 0. This method converts an alpha part of a color from PHP/ImageSharp to ImageSharp/PHP.
-        /// </summary>
-        /// <param name="color"></param>
-        /// <returns>Converted color</returns>
-        static Rgba32 FromRGBA(long color) => (color != (long)ColorValues.TRANSPARENT) ? PHPColorToRgba((uint)color) : (Rgba32)Color.Transparent;
-
-        /// <summary>
-        /// Converts Rgba32 to PHP color with PHP's alpha format (in range 0-127).
-        /// </summary>
-        /// <param name="rgba">The color.</param>
-        static long RgbaToPHPColor(this Rgba32 rgba)
+        // PHP packs ARGB with 0 for opaque and 127 for transparent.
+        static MagickColor FromRGBA(long color)
         {
-            byte transparency = GetPhpTransparency(rgba);
-
-            return (rgba.Rgba & 0x00ffffffu) | ((uint)transparency << 24);
+            if (color == (long)ColorValues.TRANSPARENT) return MagickColors.Transparent;
+            var transparency = (int)(color >> 24) & 127;
+            byte alpha = transparency == 127 ? (byte)0 : (byte)(255 - transparency * 2);
+            return new MagickColor((byte)(color >> 16), (byte)(color >> 8), (byte)color, alpha);
         }
 
-        /// <summary>
-        /// Gets transparency in range of [0..127] where 127 is fully transparent color.
-        /// </summary>
-        static byte GetPhpTransparency(this Rgba32 rgba)
+        static long RgbaToPHPColor(this IMagickColor<byte> color) =>
+            RGBA(color.R, color.G, color.B, color.GetPhpTransparency());
+
+        static int GetPhpTransparency(this IMagickColor<byte> color) => (255 - color.A) / 2;
+
+        static void Resize(MagickImage image, int width, int height, FilterType filter)
         {
-            return (byte)((0xff - rgba.A) / 2);
+            image.FilterType = filter;
+            image.Resize(new MagickGeometry((uint)width, (uint)height) { IgnoreAspectRatio = true });
         }
 
-        static Rgba32 PHPColorToRgba(uint color)
+        static IDrawables<byte> BuiltInFont(int id)
         {
-            byte transparency = (byte)((color >> 24) & 0xffu);
-            byte alpha = (transparency >= 0x7f) ? (byte)0 : (byte)(255 - transparency * 2);
-
-            return new Rgba32((color & 0x00ffffffu) | ((uint)alpha << 24));
-        }
-
-        //private static int PHPColorToPHPAlpha(int color) => FromRGBA(color).A; // not correct
-        //private static int PHPColorToRed(int color) => FromRGBA(color).R;
-        //private static int PHPColorToGreen(int color) => FromRGBA(color).G;
-        //private static int PHPColorToBlue(long color) => FromRGBA(color).B;
-
-        private static Rgba32 GetAlphaColor(PhpGdImageResource img, long col)
-        {
-            return img.AlphaBlending ? FromRGBA(col) : FromRGB(col);
-        }
-
-        /// <summary>
-        /// Can be 1, 2, 3, 4, 5 for built-in fonts in latin2 encoding (where higher numbers corresponding to larger fonts) or any of your own font identifiers registered with imageloadfont().
-        /// </summary>
-        static Font CreateFontById(int fontInd)
-        {
-            // TODO: cache statically
-
-            // Get the first available of specified sans serif system fonts
-            var result = SystemFonts.TryGet("Consolas", out var fontFamily) || SystemFonts.TryGet("Lucida Console", out fontFamily) || SystemFonts.TryGet("Arial", out fontFamily) || SystemFonts.TryGet("Verdana", out fontFamily) || SystemFonts.TryGet("Tahoma", out fontFamily);
-
-            // Couldn't find the system font.
-            if (!result)
-                return null;
-
-            // Use Bold if required and available
-            var fontStyle = FontStyle.Regular;
-            if (fontInd == 3 || fontInd >= 5)
-            {
-                if (fontFamily.TryGetMetrics(FontStyle.Bold, out _))
-                {
-                    fontStyle = FontStyle.Bold;
-                }
-            }
-
-            // Make the font size equivalent to the original PHP version
-            int fontSize = 8;
-            if (fontInd > 1) fontSize += 4;
-            if (fontInd > 3) fontSize += 4;
-
-            return fontFamily.CreateFont(fontSize, fontStyle);
-        }
-
-        static Font CreateFontByFontFile(Context ctx, string font_file, double size)
-        {
-            if (string.IsNullOrEmpty(font_file))
-            {
-                PhpException.Throw(PhpError.Warning, Resources.filename_cannot_be_empty);
-                return null;
-            }
-
-            var font_stream = PhpStream.Open(ctx, font_file, "rb");
-            if (font_stream == null)
-            {
-                PhpException.Throw(PhpError.Warning, Resources.invalid_font_filename, font_file);
-                return null;
-            }
-
-            // Font preparation
-            FontFamily family;
-
-            try
-            {
-                family = new FontCollection().Add(font_stream.RawStream); // TODO: perf: global font collection cache
-            }
-            catch
-            {
-                PhpException.Throw(PhpError.Warning, Resources.invalid_font_filename, font_file);
-                return null;
-            }
-            finally
-            {
-                font_stream.Dispose();
-            }
-
-            FontStyle style;
-
-            if (family.TryGetMetrics(FontStyle.Regular, out _))
-            {
-                style = FontStyle.Regular;
-            }
-            else if (family.TryGetMetrics(FontStyle.Bold, out _))
-            {
-                style = FontStyle.Bold;
-            }
-            else if (family.TryGetMetrics(FontStyle.Italic, out _))
-            {
-                style = FontStyle.Italic;
-            }
-            else if (family.TryGetMetrics(FontStyle.BoldItalic, out _))
-            {
-                style = FontStyle.BoldItalic;
-            }
-            else
-            {
-                throw new InvalidDataException();
-            }
-
-            //
-            return family.CreateFont((float)size, style);
+            var file = id == 3 || id >= 5 ? "IBMPlexMono-Bold.ttf" : "IBMPlexMono-Regular.ttf";
+            return new Drawables().Font(Path.Combine(AppContext.BaseDirectory, "Peachpie.GD", file))
+                .FontPointSize(id <= 1 ? 8 : id <= 3 ? 12 : 16);
         }
 
         #endregion
@@ -870,7 +727,9 @@ namespace Peachpie.Library.Graphics
                 return false;
             }
 
-            image[x, y] = FromRGBA(color);
+            var pixel = FromRGBA(color);
+            using var pixels = image.GetPixels();
+            pixels.SetPixel(x, y, new byte[] { pixel.R, pixel.G, pixel.B, pixel.A });
 
             return true;
         }
@@ -887,7 +746,9 @@ namespace Peachpie.Library.Graphics
             }
 
             var image = img.Image;
-            return image[x, y].RgbaToPHPColor();
+            if (x < 0 || y < 0 || x >= image.Width || y >= image.Height) return -1;
+            using var pixels = image.GetPixels();
+            return pixels.GetPixel(x, y).ToColor().RgbaToPHPColor();
         }
 
         /// <summary>
@@ -908,7 +769,7 @@ namespace Peachpie.Library.Graphics
             var img = PhpGdImageResource.ValidImage(image);
             if (img != null)
             {
-                // always enabled.
+                img.AntiAlias = enabled;
                 return true;
             }
 
@@ -929,25 +790,27 @@ namespace Peachpie.Library.Graphics
                 switch (filtertype)
                 {
                     case FilterTypes.GRAYSCALE:
-                        img.Image.Mutate(o => o.Grayscale());
+                        img.Image.Grayscale();
+                        img.Image.ColorSpace = ColorSpace.sRGB;
+                        img.Image.ColorType = ColorType.TrueColorAlpha;
                         return true;
 
                     case FilterTypes.CONTRAST:
                         // -100 = max contrast, 0 = no change, +100 = min contrast (note the direction!)
-                        img.Image.Mutate(o => o.Contrast(arg1 / 100.0f));
+                        img.Image.BrightnessContrast(new Percentage(0), new Percentage(-Math.Clamp(arg1, -100, 100)), Channels.RGB);
                         return true;
 
                     case FilterTypes.BRIGHTNESS:
                         // -255 = min brightness, 0 = no change, +255 = max brightness
-                        img.Image.Mutate(o => o.Brightness(arg1 / 255.0f));
+                        img.Image.Evaluate(Channels.RGB, EvaluateOperator.Add, Math.Clamp(arg1, -255, 255));
                         return true;
 
                     case FilterTypes.NEGATE:
-                        img.Image.Mutate(o => o.Invert());
+                        img.Image.Negate(Channels.RGB);
                         return true;
 
                     case FilterTypes.GAUSSIAN_BLUR:
-                        img.Image.Mutate(o => o.BoxBlur(arg1));
+                        img.Image.GaussianBlur(0, Math.Max(1, arg1));
                         return true;
 
                     case FilterTypes.COLORIZE:
@@ -1008,7 +871,9 @@ namespace Peachpie.Library.Graphics
             }
 
             //
-            var rotated = img.Image.Clone(o => o.Rotate((float)-angle));
+            var rotated = new MagickImage(img.Image) { BackgroundColor = FromRGBA(bgcolor) };
+            rotated.Rotate(-angle);
+            rotated.ResetPage();
             return new PhpGdImageResource(rotated, img.Format);
         }
 
@@ -1027,17 +892,7 @@ namespace Peachpie.Library.Graphics
                 return false;
             }
 
-            var rect = new RectangleF(x1, y1, x2 - x1, y2 - y1);
-
-            var opt = new DrawingOptions
-            {
-                GraphicsOptions =
-                {
-                    Antialias = img.AntiAlias
-                }
-            };
-
-            img.Image.Mutate(o => o.Draw(opt, FromRGBA(col), 1.0f, rect));
+            img.Stroke(FromRGBA(col)).Rectangle(x1, y1, x2, y2).Draw(img.Image);
 
             return true;
         }
@@ -1053,19 +908,7 @@ namespace Peachpie.Library.Graphics
                 return false;
             }
 
-            var rect = new RectangleF(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
-
-            if (col == (int)ColorValues.TILED)
-            {
-                if (img.tiled != null)
-                {
-                    img.Image.Mutate(o => o.Fill(img.tiled, rect));
-                }
-            }
-            else
-            {
-                img.Image.Mutate(o => o.Fill(FromRGBA(col), rect));
-            }
+            img.Fill(FromRGBA(col), col == IMG_COLOR_TILED).Rectangle(x1, y1, x2, y2).Draw(img.Image);
 
             return true;
         }
@@ -1091,9 +934,8 @@ namespace Peachpie.Library.Graphics
                 return false;
             }
 
-            img.tiled = new ImageBrush(imgTile.Image);
-
-            return false;
+            img.SetTile(imgTile);
+            return true;
         }
 
         #endregion
@@ -1102,46 +944,48 @@ namespace Peachpie.Library.Graphics
 
         static PhpArray/*[8]*/imagettf(Context ctx, PhpGdImageResource img, double size, double angle, int x, int y, long color, string font_file, string text)
         {
-            var font = CreateFontByFontFile(ctx, font_file, size);
-
-            if (font == null)
+            if (string.IsNullOrEmpty(font_file))
             {
+                PhpException.Throw(PhpError.Warning, Resources.filename_cannot_be_empty);
                 return null;
             }
 
-            var rendererOptions = new TextOptions(font);
-            var textsize = TextMeasurer.MeasureSize(text, rendererOptions);
-
-            // text transformation:
-            var matrix = (angle == 0.0) ? Matrix3x2.Identity : Matrix3x2.CreateRotation((float)(angle * -2.0 * Math.PI / 360.0f));
-            matrix.Translation = new Vector2(x, y);
-
-            // draw the text:
-            if (img != null)
+            var path = Path.GetFullPath(font_file, ctx.WorkingDirectory);
+            if (!File.Exists(path))
             {
-                // TODO: col < 0 => turn off antialiasing
-                var rgbaColor = FromRGBA(Math.Abs(color));
-                if (angle == 0.0)
+                PhpException.Throw(PhpError.Warning, Resources.invalid_font_filename, font_file);
+                return null;
+            }
+
+            var matrix = Matrix3x2.CreateRotation((float)(-angle * Math.PI / 180));
+            matrix.Translation = new Vector2(x, y);
+            float width, height;
+            try
+            {
+                var drawing = new Drawables().Font(path).FontPointSize(size);
+                var metrics = drawing.FontTypeMetrics(text);
+                width = (float)metrics.TextWidth;
+                height = (float)metrics.TextHeight;
+                if (img != null)
                 {
-                    // Horizontal version is optimized by ImageSharp
-                    img.Image.Mutate(o => o.DrawText(text, font, rgbaColor, new PointF(x, y - font.Size)));
+                    if (color < 0) drawing.DisableTextAntialias();
+                    drawing.FillColor(FromRGBA(Math.Abs(color))).Translation(x, y)
+                        .Rotation(-angle).Text(0, 0, text).Draw(img.Image);
                 }
-                else
-                {
-                    // Obtain and fill the particular glyphs if rotated
-                    var path = new PathBuilder(matrix).AddLine(0, 0, textsize.Width, 0).Build();
-                    var glyphs = TextBuilder.GenerateGlyphs(text, path, rendererOptions);
-                    img.Image.Mutate(o => o.Fill(rgbaColor, glyphs));
-                }
+            }
+            catch (MagickException)
+            {
+                PhpException.Throw(PhpError.Warning, Resources.invalid_font_filename, font_file);
+                return null;
             }
 
             // calculate drawn text boundaries:
             var pts = new Vector2[]
             {
-                new Vector2(0, textsize.Height), // lower left
-                new Vector2(textsize.Width, textsize.Height), // lower right
-                new Vector2(textsize.Width, 0), // upper right
-                new Vector2(0, 0), // upper left
+                new Vector2(0, 0),
+                new Vector2(width, 0),
+                new Vector2(width, -height),
+                new Vector2(0, -height),
             };
 
             for (int i = 0; i < pts.Length; i++)
@@ -1213,11 +1057,7 @@ namespace Peachpie.Library.Graphics
             var img = PhpGdImageResource.ValidImage(im);
             if (img != null)
             {
-                var opt = new DrawingOptions();
-                opt.GraphicsOptions.Antialias = img.AntiAlias;
-                img.Image.Mutate(
-                    o => o.DrawLine(opt, GetAlphaColor(img, color), 1.0f, new PointF[] { new PointF(x1, y1), new PointF(x2, y2) })
-                );
+                img.Stroke(FromRGBA(color)).Line(x1, y1, x2, y2).Draw(img.Image);
 
                 return true;
             }
@@ -1264,18 +1104,10 @@ namespace Peachpie.Library.Graphics
 
             try
             {
-                using (var cropped = src.Image.Clone(o => o
-                        .Crop(new Rectangle(src_x, src_y, src_w, src_h))
-                        .Resize(new Size(src_w, src_h))))
-                {
-                    dst.Image.Mutate<Rgba32>(
-                        o => o.DrawImage(
-                            cropped,
-                            opacity: opacity,
-                            backgroundLocation: new Point(dst_x, dst_y)
-                        )
-                    );
-                }
+                using var cropped = src.Crop(src_x, src_y, src_w, src_h);
+                if (opacity < 1)
+                    cropped.Evaluate(Channels.Alpha, EvaluateOperator.Multiply, opacity);
+                dst.Image.Composite(cropped, dst_x, dst_y, CompositeOperator.Over);
             }
             catch (Exception ex)
             {
@@ -1302,8 +1134,11 @@ namespace Peachpie.Library.Graphics
         /// </summary> 
         public static bool imagejpeg(Context ctx, PhpResource im, PhpValue to = default(PhpValue), int quality = 75)
         {
-            var jpegoptions = new JpegEncoder() { Quality = Math.Min(Math.Max(quality, 0), 100) };
-            return imagesave(ctx, im, to, (img, stream) => img.SaveAsJpeg(stream, jpegoptions));
+            return imagesave(ctx, im, to, (img, stream) =>
+            {
+                img.Quality = (uint)Math.Clamp(quality, 1, 100);
+                img.Write(stream, MagickFormat.Jpeg);
+            });
         }
 
         /// <summary>
@@ -1327,17 +1162,7 @@ namespace Peachpie.Library.Graphics
         /// </summary> 
         public static bool imagegif(Context ctx, PhpResource im, PhpValue to = default(PhpValue))
         {
-            return imagesave(ctx, im, to, (img, stream) =>
-            {
-                // use the source's encoder:
-                var encoder = img.Configuration.ImageFormatsManager.GetEncoder(GifFormat.Instance) as GifEncoder;
-
-                // or use default encoding options
-                encoder ??= new GifEncoder(); // TODO: ColorTableMode from allocated colors count?
-
-                img.Mutate(o => o.BackgroundColor(Color.Transparent));
-                img.SaveAsGif(stream, encoder);
-            });
+            return imagesave(ctx, im, to, (img, stream) => img.Write(stream, MagickFormat.Gif));
         }
 
         /// <summary>
@@ -1345,11 +1170,10 @@ namespace Peachpie.Library.Graphics
         /// </summary> 
         public static bool imagepng(Context ctx, PhpResource im, PhpValue to = default(PhpValue), int quality = 6, int filters = 0)
         {
-            var compressionlevel = (PngCompressionLevel)Math.Min(Math.Max(quality, 0), 9);    // compression level 0 - 9
-
             return imagesave(ctx, im, to, (img, stream) =>
             {
-                img.SaveAsPng(stream, new PngEncoder() { CompressionLevel = compressionlevel });
+                img.Settings.SetDefine(MagickFormat.Png, "compression-level", Math.Clamp(quality, 0, 9).ToString());
+                img.Write(stream, MagickFormat.Png);
             });
         }
 
@@ -1361,7 +1185,7 @@ namespace Peachpie.Library.Graphics
         /// <param name="to">Optional. Filename or stream. If not specified, the function saves the image to output stream.</param>
         /// <param name="saveaction">Callback that actually saves the image to given stream. Called when all checks pass.</param>
         /// <returns>True if save succeeded.</returns>
-        static bool imagesave(Context ctx, PhpResource im, PhpValue to/* = null*/, Action<Image<Rgba32>, Stream> saveaction)
+        static bool imagesave(Context ctx, PhpResource im, PhpValue to/* = null*/, Action<MagickImage, Stream> saveaction)
         {
             Debug.Assert(saveaction != null);
 
@@ -1374,12 +1198,13 @@ namespace Peachpie.Library.Graphics
 
             try
             {
+                using var output = new MagickImage(img.Image);
                 // not specified stream or filename -> save to the output stream
                 if (Operators.IsEmpty(to)) // ~ is default or empty
                 {
                     using (var ms = new MemoryStream())
                     {
-                        saveaction(img.Image, ms);
+                        saveaction(output, ms);
 
                         // use WriteAsync() always
                         ms.Position = 0;
@@ -1392,9 +1217,9 @@ namespace Peachpie.Library.Graphics
                 var filename = to.ToStringOrNull();
                 if (filename != null)
                 {
-                    using (var stream = File.OpenWrite(System.IO.Path.Combine(ctx.WorkingDirectory, filename)))
+                    using (var stream = File.Create(System.IO.Path.Combine(ctx.WorkingDirectory, filename)))
                     {
-                        saveaction(img.Image, stream);
+                        saveaction(output, stream);
                     }
 
                     return true;
@@ -1412,7 +1237,7 @@ namespace Peachpie.Library.Graphics
 
                 using (var ms = new MemoryStream())
                 {
-                    saveaction(img.Image, ms);
+                    saveaction(output, ms);
 
                     phpstream.WriteBytes(ms.ToArray());
                     phpstream.Flush();
@@ -1458,7 +1283,7 @@ namespace Peachpie.Library.Graphics
                 return -1;
             }
 
-            return img.transparentColor.Rgba;
+            return img.transparentColor.RgbaToPHPColor();
         }
 
         /// <summary>
@@ -1524,12 +1349,7 @@ namespace Peachpie.Library.Graphics
             if (img == null)
                 return false;
 
-            var ellipse = new EllipsePolygon(cx, cy, w, h);
-
-            var opt = new DrawingOptions();
-            opt.GraphicsOptions.Antialias = img.AntiAlias;
-
-            img.Image.Mutate(o => o.Draw(opt, GetAlphaColor(img, col), 1.0f, ellipse));
+            img.Stroke(FromRGBA(col)).Ellipse(cx, cy, w / 2.0, h / 2.0, 0, 360).Draw(img.Image);
 
             return true;
         }
@@ -1543,19 +1363,7 @@ namespace Peachpie.Library.Graphics
             if (img == null)
                 return false;
 
-            var ellipse = new EllipsePolygon(cx, cy, w, h);
-            var opt = new DrawingOptions();
-            opt.GraphicsOptions.Antialias = img.AntiAlias;
-
-            if (img.tiled != null)
-            {
-                img.Image.Mutate(o => o.Fill(opt, img.tiled, ellipse));
-            }
-            else
-            {
-                var brush = new SolidBrush(GetAlphaColor(img, col));
-                img.Image.Mutate(o => o.Fill(opt, brush, ellipse));
-            }
+            img.Fill(FromRGBA(col), col == IMG_COLOR_TILED).Ellipse(cx, cy, w / 2.0, h / 2.0, 0, 360).Draw(img.Image);
 
             return true;
         }
@@ -1689,19 +1497,13 @@ namespace Peachpie.Library.Graphics
             }
 
             if (x < 0 || y < 0) return true;
-            if (x > img.Image.Width || y > img.Image.Height) return true;
+            if (x >= img.Image.Width || y >= img.Image.Height) return true;
 
-            var font = CreateFontById(fontInd);
-            var color = FromRGBA(col);
-
-            var opt = new DrawingOptions();
-            opt.GraphicsOptions.Antialias = img.AntiAlias;
-
-            if (up)
-                img.Image.Mutate(o => o.Rotate(90).DrawText(opt, text, font, new Color(color), new PointF(img.Image.Height - y, x)).Rotate(-90));
-            else
-                img.Image.Mutate<Rgba32>(context => context.DrawText(opt, text, font, color, new PointF(x, y)));
-
+            var font = BuiltInFont(fontInd);
+            if (!img.AntiAlias) font.DisableTextAntialias();
+            var baseline = font.FontTypeMetrics(text).Ascent;
+            font.FillColor(FromRGBA(col)).Translation(x, y).Rotation(up ? -90 : 0)
+                .Text(0, baseline, text).Draw(img.Image);
 
             return true;
         }
@@ -1725,45 +1527,12 @@ namespace Peachpie.Library.Graphics
         /// <summary>
         /// Returns the pixel size of a character in the specified font.
         /// </summary>
-        static FontRectangle imagefontsize(int fontInd)
+        static SizeF imagefontsize(int fontInd)
         {
-            if (fontInd <= 0)
-            {
-                return FontRectangle.Empty;
-            }
-
-            var arr = _imagefontsize;
-            if (arr != null && fontInd < arr.Length && arr[fontInd] != default)
-            {
-                return arr[fontInd];
-            }
-
-            // measure
-            var font = CreateFontById(fontInd);
-            if (font != null)
-            {
-                var size = TextMeasurer.MeasureSize("X", new TextOptions(font));
-
-                if (arr == null || arr.Length <= fontInd)
-                {
-                    Array.Resize(ref arr, fontInd + 1);
-                    _imagefontsize = arr;
-                }
-
-                arr[fontInd] = size;
-
-                return size;
-            }
-            else
-            {
-                throw new NotSupportedException();
-            }
+            if (fontInd <= 0) return SizeF.Empty;
+            var metrics = BuiltInFont(fontInd).FontTypeMetrics("X");
+            return new SizeF((float)metrics.TextWidth, (float)metrics.TextHeight);
         }
-
-        /// <summary>
-        /// Cached pixel sizes of a built-in font character.
-        /// </summary>
-        static FontRectangle[] _imagefontsize;
 
         #endregion
 
@@ -1779,9 +1548,9 @@ namespace Peachpie.Library.Graphics
                 return false;
 
             if (x < 0 || y < 0) return true;
-            if (x > img.Image.Width || y > img.Image.Height) return true;
+            if (x >= img.Image.Width || y >= img.Image.Height) return true;
 
-            img.Image.Mutate(o => o.ApplyProcessor(new FloodFillProcessor(new Point(x, y), FromRGBA(col), false, Color.Red)));
+            img.Image.FloodFill(FromRGBA(col), x, y);
 
             return true;
         }
@@ -1796,9 +1565,9 @@ namespace Peachpie.Library.Graphics
                 return false;
 
             if (x < 0 || y < 0) return true;
-            if (x > img.Image.Width || y > img.Image.Height) return true;
+            if (x >= img.Image.Width || y >= img.Image.Height) return true;
 
-            img.Image.Mutate(o => o.ApplyProcessor(new FloodFillProcessor(new Point(x, y), FromRGBA(col), true, FromRGBA(border))));
+            img.Image.InverseFloodFill(FromRGBA(col), x, y, FromRGBA(border));
 
             return true;
         }
@@ -1832,85 +1601,30 @@ namespace Peachpie.Library.Graphics
             long range = 0;
             AdjustAnglesAndSize(ref w, ref h, ref s, ref e, ref range);
 
-            // Path Builder object to be used in all the branches
-            var pathBuilder = new PathBuilder();
-            var color = FromRGBA(col);
-
-            var pen = new SolidPen(color, 1);
-
-            // edge points, used for both pie and chord
-            PointF startingPoint = new PointF(cx + (int)(Math.Cos(s * Math.PI / 180) * (w / 2.0)), cy + (int)(Math.Sin(s * Math.PI / 180) * (h / 2.0)));
-            PointF endingPoint = new PointF(cx + (int)(Math.Cos(e * Math.PI / 180) * (w / 2.0)), cy + (int)(Math.Sin(e * Math.PI / 180) * (h / 2.0)));
-
-            image.Mutate<Rgba32>(context =>
+            var points = new System.Collections.Generic.List<PointD>();
+            var sweep = (int)((range % 360 + 360) % 360);
+            if (sweep == 0) sweep = 360;
+            var step = style.HasFlag(FilledArcStyles.CHORD) ? sweep : 1;
+            for (int i = 0; i <= sweep; i += step)
             {
-                // All PIE variants - IMG_ARC_PIE = 0
-                if ((style & FilledArcStyles.CHORD) == 0)
+                var angle = (s + i) * Math.PI / 180.0;
+                points.Add(new PointD(cx + Math.Cos(angle) * w / 2.0, cy + Math.Sin(angle) * h / 2.0));
+            }
+
+            if (!style.HasFlag(FilledArcStyles.NOFILL))
+            {
+                points.Add(new PointD(cx, cy));
+                img.Fill(FromRGBA(col), col == IMG_COLOR_TILED).Polygon(points).Draw(image);
+            }
+            else
+            {
+                if (style.HasFlag(FilledArcStyles.EDGED))
                 {
-                    // Negative range means that starting point is greater than the ending one. Then we will create a correct arc by using the rest to 360 from range from the starting point
-                    while (range < 0)
-                        range += 360;
-
-                    // Calculate the arc points, one point per degree
-                    var lastPoint = startingPoint;
-                    for (int angle = s + 1; angle < s + range; angle++)
-                    {
-                        var nextPoint = new PointF(cx + (int)(Math.Cos(angle * Math.PI / 180) * (w / 2.0)), cy + (int)(Math.Sin(angle * Math.PI / 180) * (h / 2.0)));
-
-                        pathBuilder.AddLine(lastPoint, nextPoint);
-                        lastPoint = nextPoint;
-                    }
-                    pathBuilder.AddLine(lastPoint, endingPoint);
-
-                    // Draw the prepared lines or fill the pie
-                    if (style == (FilledArcStyles.PIE | FilledArcStyles.NOFILL))
-                    {
-                        context.Draw(pen, pathBuilder.Build());
-                    }
-                    else
-                    {
-                        //Add the lines to the center
-                        pathBuilder.AddLine(endingPoint, new PointF(cx, cy));
-                        pathBuilder.AddLine(new PointF(cx, cy), startingPoint);
-
-                        if (style == (FilledArcStyles.PIE | FilledArcStyles.NOFILL | FilledArcStyles.EDGED))
-                        {
-                            context.Draw(pen, pathBuilder.Build());
-                        }
-                        else
-                        {
-                            //Last not-excluded option for PIE, a simple filled PIE
-                            context.Fill(color, pathBuilder.Build());
-                        }
-                    }
+                    points.Add(new PointD(cx, cy));
+                    points.Add(points[0]);
                 }
-                //The other exclusive branch - IMG_ARC_CHORD
-                else
-                {
-                    pathBuilder.AddLine(startingPoint, endingPoint);
-
-                    if (style == (FilledArcStyles.CHORD | FilledArcStyles.NOFILL))
-                    {
-                        context.Draw(pen, pathBuilder.Build());
-                    }
-                    else
-                    {
-                        //Add the lines to the center
-                        pathBuilder.AddLine(endingPoint, new PointF(cx, cy));
-                        pathBuilder.AddLine(new PointF(cx, cy), startingPoint);
-
-                        if (style == (FilledArcStyles.CHORD | FilledArcStyles.NOFILL | FilledArcStyles.EDGED))
-                        {
-                            context.Draw(pen, pathBuilder.Build());
-                        }
-                        else
-                        {
-                            // Last remaining option is to fill the chord arc
-                            context.Fill(color, pathBuilder.Build());
-                        }
-                    }
-                }
-            });
+                img.Stroke(FromRGBA(col)).Polyline(points).Draw(image);
+            }
             return true;
         }
 
@@ -1948,11 +1662,10 @@ namespace Peachpie.Library.Graphics
             if (s > 360) s = s - (s / 360) * 360;
         }
 
-        #region TODO (Convert from System.Drawing to ImageSharp)
+        #region Palette functions
 
         #region imagecolorstotal
 
-        // NOTE: See https://github.com/SixLabors/ImageSharp/issues/488
         /// <summary>
         /// Find out the number of colors in an image's palette
         /// </summary>
@@ -2082,9 +1795,9 @@ namespace Peachpie.Library.Graphics
                 return false;
             }
 
-            var pointsF = GetPointFsFromArray(points, num_points);
+            var pointsF = GetPointDsFromArray(points, num_points);
 
-            img.Image.Mutate(o => o.DrawLine(new SolidPen(FromRGBA(color), 1.0f), pointsF));
+            img.Stroke(FromRGBA(color)).Polyline(pointsF).Draw(img.Image);
 
             return true;
         }
@@ -2114,35 +1827,21 @@ namespace Peachpie.Library.Graphics
                 return false;
             }
 
-            var points = GetPointFsFromArray(point, num_points);
+            var points = GetPointDsFromArray(point, num_points);
 
-            if (filled)
-            {
-                var brush = col switch
-                {
-                    (long)ColorValues.TILED => img.tiled,
-                    (long)ColorValues.STYLED => img.styled,
-                    (long)ColorValues.BRUSHED => img.brushed,
-                    _ => new SolidBrush(FromRGBA(col))
-                };
-
-                img.Image.Mutate(o => o.FillPolygon(brush, points));
-            }
-            else
-            {
-                img.Image.Mutate(o => o.DrawPolygon(new SolidPen(FromRGBA(col), 1.0f), points));
-            }
+            var drawing = filled ? img.Fill(FromRGBA(col), col == IMG_COLOR_TILED) : img.Stroke(FromRGBA(col));
+            drawing.Polygon(points).Draw(img.Image);
 
             return true;
         }
 
         /// <summary>
-        /// Gets a SixLabors representation of point from PhpArray
+        /// Read the polygon coordinates from a PHP array.
         /// </summary>
-        private static PointF[] GetPointFsFromArray(PhpArray point, int num_points)
+        private static PointD[] GetPointDsFromArray(PhpArray point, int num_points)
         {
             var enumerator = point.GetFastEnumerator();
-            var points = new PointF[num_points];
+            var points = new PointD[num_points];
             for (int i = 0; i < points.Length; i++)
             {
                 enumerator.MoveNext();
@@ -2150,7 +1849,7 @@ namespace Peachpie.Library.Graphics
                 enumerator.MoveNext();
                 var y = (float)enumerator.CurrentValue.ToDouble();
 
-                points[i] = new PointF(x, y);
+                points[i] = new PointD(x, y);
             }
             return points;
         }
@@ -2194,14 +1893,14 @@ namespace Peachpie.Library.Graphics
             switch (mode)
             {
                 case IMG_FLIP_HORIZONTAL:
-                    img.Image.Mutate(o => o.Flip(FlipMode.Horizontal));
+                    img.Image.Flop();
                     break;
                 case IMG_FLIP_VERTICAL:
-                    img.Image.Mutate(o => o.Flip(FlipMode.Vertical));
+                    img.Image.Flip();
                     break;
                 case IMG_FLIP_BOTH:
-                    img.Image.Mutate(o => o.Flip(FlipMode.Horizontal));
-                    img.Image.Mutate(o => o.Flip(FlipMode.Vertical));
+                    img.Image.Flop();
+                    img.Image.Flip();
                     break;
                 default:
                     return false;
@@ -2231,19 +1930,8 @@ namespace Peachpie.Library.Graphics
                 return null;
             }
 
-            // Makes bigger image and then crops it. 
-            if (rectangle.X + rectangle.Width > img.Image.Width ||
-                rectangle.Y + rectangle.Height > img.Image.Height)
-            {
-                var resized = new PhpGdImageResource(new Image<Rgba32>(
-                    Math.Max(rectangle.X + rectangle.Width, img.Image.Width),
-                    Math.Max(rectangle.Y + rectangle.Height, img.Image.Height)),
-                    img.Format);
-                resized.Image.Mutate(o => o.DrawImage(img.Image, 1).Crop(rectangle));
-                return resized;
-            }
-
-            return new PhpGdImageResource(img.Image.Clone(o => o.Crop(rectangle)), img.Format);
+            if (rectangle.Width <= 0 || rectangle.Height <= 0) return null;
+            return new PhpGdImageResource(img.Crop(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height), img.Format);
         }
 
         /// <summary>
@@ -2270,20 +1958,21 @@ namespace Peachpie.Library.Graphics
                 return null;
             }
 
-            new_height = new_height < 0 ? (img.Image.Height / img.Image.Width) * new_width : new_height;
-            new_width = new_width < 0 ? (img.Image.Width / img.Image.Height) * new_height : new_width;
+            if (new_height < 0) new_height = (int)Math.Round((double)img.Image.Height * new_width / img.Image.Width);
+            if (new_width < 0) new_width = (int)Math.Round((double)img.Image.Width * new_height / img.Image.Height);
+            if (new_width <= 0 || new_height <= 0) return null;
 
-            IResampler res = null;
+            FilterType res;
             switch (mode)
             {
                 case IMG_NEAREST_NEIGHBOUR:
-                    res = new NearestNeighborResampler();
+                    res = FilterType.Point;
                     break;
                 case IMG_BICUBIC:
-                    res = new BicubicResampler();
+                    res = FilterType.Cubic;
                     break;
                 case IMG_BILINEAR_FIXED:
-                    res = new TriangleResampler();
+                    res = FilterType.Triangle;
                     break;
                 case IMG_BICUBIC_FIXED:
                     throw new NotSupportedException();
@@ -2291,7 +1980,9 @@ namespace Peachpie.Library.Graphics
                     return null;
             }
 
-            return new PhpGdImageResource(img.Image.Clone(o => o.Resize(new_width, new_height, res)), img.Format);
+            var scaled = new MagickImage(img.Image);
+            Resize(scaled, new_width, new_height, res);
+            return new PhpGdImageResource(scaled, img.Format);
         }
 
         /// <summary>
@@ -2320,36 +2011,20 @@ namespace Peachpie.Library.Graphics
 
             // Check Arguments if clip exists
             if (!TryGetRectangle(clip, out Rectangle sourceBox))
-                sourceBox = new Rectangle(0, 0, img.Image.Width, img.Image.Height);
+                sourceBox = new Rectangle(0, 0, (int)img.Image.Width, (int)img.Image.Height);
+            if (sourceBox.Width <= 0 || sourceBox.Height <= 0 || affineMatrix.GetDeterminant() == 0) return null;
 
-            // Calculate translation
-            var extent = new PointF[4]
-            {
-                new PointF(0, 0),
-                new PointF(sourceBox.Width, 0),
-                new PointF(sourceBox.Width, sourceBox.Height),
-                new PointF(0, sourceBox.Height)
-            };
-
-            for (int i = 0; i < extent.Length; i++)
-                extent[i] = ApplyAffineToPointF(extent[i], affineMatrix);
-
-            PointF min = extent[0];
-            for (int i = 1; i < 4; i++)
-            {
-                if (min.X > extent[i].X)
-                    min.X = extent[i].X;
-                if (min.Y > extent[i].Y)
-                    min.Y = extent[i].Y;
-            }
-
-            var translationMatrix = new Matrix3x2(1, 0, 0, 1, -min.X, -min.Y);
-
-            AffineTransformBuilder builder =
-                new AffineTransformBuilder().AppendMatrix(affineMatrix).AppendMatrix(translationMatrix);
-
-            var transformed = img.Image.Clone(o => o.Crop(sourceBox).Transform(builder, new TriangleResampler()));
-
+            // Supply the exact transformed canvas. Bestfit adds a one-pixel border on each side.
+            var horizontal = Vector2.TransformNormal(new Vector2(sourceBox.Width, 0), affineMatrix);
+            var vertical = Vector2.TransformNormal(new Vector2(0, sourceBox.Height), affineMatrix);
+            var min = Vector2.Min(horizontal, Vector2.Zero) + Vector2.Min(vertical, Vector2.Zero);
+            var size = Vector2.Abs(horizontal) + Vector2.Abs(vertical);
+            var viewport = new MagickGeometry(0, 0, (uint)Math.Ceiling(size.X), (uint)Math.Ceiling(size.Y));
+            var transformed = img.Crop(sourceBox.X, sourceBox.Y, sourceBox.Width, sourceBox.Height);
+            transformed.VirtualPixelMethod = VirtualPixelMethod.Transparent;
+            transformed.Distort(new DistortSettings(DistortMethod.AffineProjection) { Viewport = viewport },
+                affineMatrix.M11, affineMatrix.M12, affineMatrix.M21, affineMatrix.M22, -min.X, -min.Y);
+            transformed.ResetPage();
             return new PhpGdImageResource(transformed, img.Format);
         }
 
@@ -2368,13 +2043,6 @@ namespace Peachpie.Library.Graphics
                     number = default;
                     return false;
             }
-        }
-
-        private static PointF ApplyAffineToPointF(PointF point, Matrix3x2 affine)
-        {
-            var x = point.X;
-            var y = point.Y;
-            return new PointF(x * affine.M11 + y * affine.M21 + affine.M31, x * affine.M12 + y * affine.M22 + affine.M32);
         }
 
         /// <summary>
@@ -2583,7 +2251,7 @@ namespace Peachpie.Library.Graphics
                 return null;
             }
 
-            return new PhpArray(2) { img.Image.Metadata.HorizontalResolution, img.Image.Metadata.VerticalResolution };
+            return new PhpArray(2) { img.Image.Density.X, img.Image.Density.Y };
         }
 
         /// <summary>
@@ -2602,17 +2270,8 @@ namespace Peachpie.Library.Graphics
             if (res_x < 0 || res_y < 0)
                 return false;
 
-            if (res_x != 0)
-            {
-                img.Image.Metadata.HorizontalResolution = res_x;
-
-                if (res_y != 0)
-                    img.Image.Metadata.VerticalResolution = res_y;
-            }
-            else if (res_y != 0)
-            {
-                img.Image.Metadata.VerticalResolution = res_y;
-            }
+            var density = img.Image.Density;
+            img.Image.Density = new Density(res_x == 0 ? density.X : res_x, res_y == 0 ? density.Y : res_y);
 
             return true;
         }

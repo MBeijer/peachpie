@@ -12,7 +12,7 @@ namespace Pchp.Core
     /// </summary>
     public static class PhpValueConverter
     {
-        static class GenericConverter<T>
+        private static class GenericConverter<T>
         {
             //public static readonly Func<T, PhpValue> s_toPhpValue = (Func<T, PhpValue>)Create_T_to_PhpValue();
             public static readonly Func<PhpValue, T> s_fromPhpValue = (Func<PhpValue, T>)Create_PhpValue_to_T();
@@ -38,7 +38,7 @@ namespace Pchp.Core
             //    throw new NotImplementedException();
             //}
 
-            static Delegate Create_PhpValue_to_T()
+            private static Delegate Create_PhpValue_to_T()
             {
                 if (typeof(T) == typeof(PhpValue)) return Utilities.FuncExtensions.Identity<PhpValue>();
                 if (typeof(T) == typeof(PhpAlias)) return new Func<PhpValue, PhpAlias>(x => x.AsPhpAlias());
@@ -106,11 +106,11 @@ namespace Pchp.Core
             }
         }
 
-        static class DictionaryConverter<T>
+        private static class DictionaryConverter<T>
         {
             public static readonly Func<PhpValue, T> s_fromPhpValue = Create_PhpValue_to_Dictionary();
 
-            static Func<PhpValue, T> Create_PhpValue_to_Dictionary()
+            private static Func<PhpValue, T> Create_PhpValue_to_Dictionary()
             {
                 if (typeof(T).IsGenericType)
                 {
@@ -132,7 +132,7 @@ namespace Pchp.Core
             /// <summary>
             /// <see cref="MethodInfo"/> of <see cref="Create_PhpValue_to_Dictionary_K_V{K,V}"/>.
             /// </summary>
-            static MethodInfo s_Create_PhpValue_to_Dictionary_K_V => typeof(DictionaryConverter<T>).GetMethod(nameof(Create_PhpValue_to_Dictionary_K_V), Array.Empty<Type>());
+            private static MethodInfo s_Create_PhpValue_to_Dictionary_K_V => typeof(DictionaryConverter<T>).GetMethod(nameof(Create_PhpValue_to_Dictionary_K_V), Array.Empty<Type>());
 
             public static Func<PhpValue, Dictionary<K, V>> Create_PhpValue_to_Dictionary_K_V<K, V>() => new Func<PhpValue, Dictionary<K, V>>(x => x.ToDictionary<K, V>());
         }

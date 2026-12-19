@@ -175,7 +175,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        ImmutableArray<BoundTypeRef> Create(IList<Ast.TypeRef> trefs, SemanticsBinder binder, SourceTypeSymbol self, bool nullClassSemantic = false)
+        private ImmutableArray<BoundTypeRef> Create(IList<Ast.TypeRef> trefs, SemanticsBinder binder, SourceTypeSymbol self, bool nullClassSemantic = false)
         {
             return trefs.SelectAsArray(t =>
             {

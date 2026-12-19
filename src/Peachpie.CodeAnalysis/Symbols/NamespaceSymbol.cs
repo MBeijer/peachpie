@@ -75,7 +75,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                return ImmutableArray.Create(this);
+                return [this];
             }
         }
 
@@ -183,9 +183,9 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </returns>
         internal NamespaceSymbol LookupNestedNamespace(ImmutableArray<string> names)
         {
-            NamespaceSymbol scope = this;
+            var scope = this;
 
-            foreach (string name in names)
+            foreach (var name in names)
             {
                 NamespaceSymbol nextScope = null;
 

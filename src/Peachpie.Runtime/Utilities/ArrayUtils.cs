@@ -27,7 +27,7 @@ namespace Pchp.Core.Utilities
 
         #endregion
 
-        static Exception ArgumentNullException(string pname) => new ArgumentNullException(pname);
+        private static Exception ArgumentNullException(string pname) => new ArgumentNullException(pname);
 
         /// <summary>
         /// Writes a sequence of bytes to the current stream and advances the current position within this stream by the number of bytes written.
@@ -64,7 +64,7 @@ namespace Pchp.Core.Utilities
                 return false;
             }
 
-            for (int i = 0; i < first.Length; i++)
+            for (var i = 0; i < first.Length; i++)
             {
                 if (comparer.Equals(first[i], second[i]) == false)
                 {
@@ -106,7 +106,7 @@ namespace Pchp.Core.Utilities
             if (array.Length == 0)
                 return;
 
-            for (int i = offset; i < count + offset; i++)
+            for (var i = offset; i < count + offset; i++)
             {
                 array[i] = value;
             }
@@ -126,12 +126,12 @@ namespace Pchp.Core.Utilities
                 throw ArgumentNullException(nameof(array));
             }
 
-            int i = 0;
-            int j = array.Length - 1;
+            var i = 0;
+            var j = array.Length - 1;
             while (i < j)
             {
-                int m = (i + j) >> 1;
-                char cm = array[m];
+                var m = (i + j) >> 1;
+                var cm = array[m];
                 if (c == cm) return m;
 
                 if (c > cm)
@@ -170,7 +170,7 @@ namespace Pchp.Core.Utilities
             var target = result.AsSpan();
 
             first.AsSpan().CopyTo(target);
-            second.AsSpan().CopyTo(target.Slice(first.Length));
+            second.AsSpan().CopyTo(target[first.Length..]);
 
             return result;
         }
@@ -252,7 +252,7 @@ namespace Pchp.Core.Utilities
             }
 
             var arr = new TElement[list.Count];
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
             {
                 arr[i] = selector(list[i]);
             }
@@ -277,7 +277,7 @@ namespace Pchp.Core.Utilities
             }
 
             var result = new TResult[array.Length];
-            for (int i = 0; i < result.Length; i++)
+            for (var i = 0; i < result.Length; i++)
             {
                 result[i] = func(array[i]);
             }

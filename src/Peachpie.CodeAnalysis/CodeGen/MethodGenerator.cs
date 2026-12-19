@@ -20,7 +20,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 {
     internal sealed class MethodGenerator
     {
-        static Cci.DebugSourceDocument CreateDebugSourceDocument(string normalizedPath, MethodSymbol method)
+        private static Cci.DebugSourceDocument CreateDebugSourceDocument(string normalizedPath, MethodSymbol method)
         {
             // TODO: method might be synthesized and we create an incomplete DebugSourceDocument
 
@@ -118,9 +118,9 @@ namespace Pchp.CodeAnalysis.CodeGen
             }
 
             // TODO: Check whether in some cases we cannot skip it
-            bool areLocalsZeroed = true;
+            var areLocalsZeroed = true;
 
-            ILBuilder il = new ILBuilder(moduleBuilder, localSlotManager, optimizations.AsOptimizationLevel(), areLocalsZeroed);
+            var il = new ILBuilder(moduleBuilder, localSlotManager, optimizations.AsOptimizationLevel(), areLocalsZeroed);
             try
             {
                 StateMachineMoveNextBodyDebugInfo stateMachineMoveNextDebugInfo = null;

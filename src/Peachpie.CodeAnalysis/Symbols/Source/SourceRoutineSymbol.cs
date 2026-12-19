@@ -35,8 +35,8 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>Internal true/false values. Initially all false.</summary>
         protected CommonFlags _commonflags;
 
-        ControlFlowGraph _cfg;
-        LocalsTable _locals;
+        private ControlFlowGraph _cfg;
+        private LocalsTable      _locals;
 
         /// <summary>
         /// Lazily bound semantic block.
@@ -124,14 +124,15 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         internal abstract SourceFileSymbol ContainingFile { get; }
 
-        ImmutableArray<AttributeData> _lazyAttributes;
+        private ImmutableArray<AttributeData> _lazyAttributes;
 
         public override ImmutableArray<Location> Locations =>
-            ImmutableArray.Create(
-                Location.Create(
+        [
+            Location.Create(
                     ContainingFile.SyntaxTree,
                     Syntax is ILangElement element ? element.Span.ToTextSpan() : default
-            ));
+            )
+        ];
 
         public override bool IsUnreachable => (Flags & RoutineFlags.IsUnreachable) != 0;
 
@@ -167,9 +168,9 @@ namespace Pchp.CodeAnalysis.Symbols
         public virtual void GetDiagnostics(DiagnosticBag diagnostic)
         {
             // check mandatory behind and optional parameter
-            bool foundopt = false;
+            var foundopt = false;
             var ps = SyntaxSignature.FormalParamsFixed();
-            for (int i = 0; i < ps.Length; i++)
+            for (var i = 0; i < ps.Length; i++)
             {
                 var p = ps[i];
                 if (p == null)
@@ -272,7 +273,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 if (_implicitParameters.IsDefault)
                 {
-                    ImmutableInterlocked.InterlockedInitialize(ref _implicitParameters, BuildImplicitParams().ToImmutableArray());
+                    ImmutableInterlocked.InterlockedInitialize(ref _implicitParameters, [.. BuildImplicitParams()]);
                 }
 
                 var currentImplicitParameters = _implicitParameters;
@@ -303,7 +304,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        SourceParameterSymbol SourceVarargsParam
+        private SourceParameterSymbol SourceVarargsParam
         {
             get
             {
@@ -357,7 +358,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 if (_implicitVarArg != null)
                 {
                     // implicit params replaces all the optional arguments!!
-                    int mandatory = ImplicitParameters.Length + this.SourceParameters.TakeWhile(p => p.Initializer == null).Count();
+                    var mandatory = ImplicitParameters.Length + this.SourceParameters.TakeWhile(p => p.Initializer == null).Count();
                     _implicitVarArg.UpdateOrdinal(mandatory);
                 }
 
@@ -405,9 +406,11 @@ namespace Pchp.CodeAnalysis.Symbols
                 var srcparams = SourceParameters;
                 var implicitVarArgs = VarargsParam;
 
-                var result = new List<ParameterSymbol>(ImplicitParameters.Length + srcparams.Length);
-
-                result.AddRange(ImplicitParameters);
+                List<ParameterSymbol> result =
+                [
+                    with(ImplicitParameters.Length + srcparams.Length),
+                    .. ImplicitParameters,
+                ];
 
                 if (implicitVarArgs == null)
                 {
@@ -416,7 +419,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 else
                 {
                     // implicitVarArgs replaces optional srcparams
-                    for (int i = 0; i < srcparams.Length && srcparams[i].Ordinal < implicitVarArgs.Ordinal; i++)
+                    for (var i = 0; i < srcparams.Length && srcparams[i].Ordinal < implicitVarArgs.Ordinal; i++)
                     {
                         result.Add(srcparams[i]);
                     }
@@ -491,7 +494,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public IReadOnlyList<SourceCustomAttribute> SourceAttributes => this.GetAttributes().OfTypeToReadOnlyList<AttributeData, SourceCustomAttribute>();
 
-        ImmutableArray<AttributeData> PopulateSourceAttributes()
+        private ImmutableArray<AttributeData> PopulateSourceAttributes()
         {
             var attrs = ImmutableArray<AttributeData>.Empty;
 
@@ -541,7 +544,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 var returnType = this.ReturnType;
                 if (returnType != null && (returnType.IsReferenceType || returnType.Is_PhpValue())) // only if it makes sense to check for NULL
                 {
-                    return ImmutableArray.Create<AttributeData>(DeclaringCompilation.CreateNullableAttribute(NullableContextUtils.NotAnnotatedAttributeValue));
+                    return [DeclaringCompilation.CreateNullableAttribute(NullableContextUtils.NotAnnotatedAttributeValue)];
                 }
             }
 
@@ -588,7 +591,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             var overrides = ContainingType.ResolveOverrides(DiagnosticBag.GetInstance());   // Gets override resolution matrix. This is already resolved and does not cause an overhead.
 
-            for (int i = 0; i < overrides.Length; i++)
+            for (var i = 0; i < overrides.Length; i++)
             {
                 if (overrides[i].Override == this)
                 {

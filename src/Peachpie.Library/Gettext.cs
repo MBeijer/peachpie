@@ -85,7 +85,7 @@ namespace Pchp.Library
         {
             public string Domain { get; set; } = DefaultDomain;
 
-            readonly Dictionary<string, string> domainDirectoryMap = new Dictionary<string, string>();
+            private readonly Dictionary<string, string> domainDirectoryMap = new Dictionary<string, string>();
 
             public void BindTextDomain(string domain, string directory) => domainDirectoryMap[domain] = directory;
 
@@ -100,8 +100,8 @@ namespace Pchp.Library
         private static FlaggedCatalog? TryGetCatalog(Context ctx, string? domainOverride = null)
         {
             var translationCtx = ctx.GetStatic<TranslationContext>();
-            string domain = domainOverride ?? translationCtx.Domain;
-            string? localeDir = translationCtx.GetLocaleDir(domain);
+            var domain = domainOverride ?? translationCtx.Domain;
+            var localeDir = translationCtx.GetLocaleDir(domain);
 
             if (localeDir == null)
                 return null;
@@ -141,7 +141,7 @@ namespace Pchp.Library
         [return: CastToFalse]
         public static string? bindtextdomain(Context ctx, string domain, string directory)
         {
-            string localeDir = FileSystemUtils.AbsolutePath(ctx, directory);
+            var localeDir = FileSystemUtils.AbsolutePath(ctx, directory);
             var culture = Locale.GetCulture(ctx, Locale.Category.All);
 
             var catalog = GetOrLoadCatalog(new CacheKey() { LocaleDir = localeDir, Culture = culture, Domain = domain });

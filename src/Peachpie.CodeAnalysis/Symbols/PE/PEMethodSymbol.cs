@@ -140,28 +140,28 @@ namespace Pchp.CodeAnalysis.Symbols
 
             public void InitializeIsCastToFalse(bool isCastToFalse)
             {
-                int bitsToSet = (isCastToFalse ? IsCastToFalseBit : 0) | IsCastToFalsePopulatedBit;
+                var bitsToSet = (isCastToFalse ? IsCastToFalseBit : 0) | IsCastToFalsePopulatedBit;
                 Debug.Assert(BitsAreUnsetOrSame(_bits, bitsToSet));
                 ThreadSafeFlagOperations.Set(ref _bits, bitsToSet);
             }
 
             public void InitializeIsPhpHidden(bool isPhpHidden)
             {
-                int bitsToSet = (isPhpHidden ? IsPhpHiddenBit : 0) | IsPhpHiddenPopulatedBit;
+                var bitsToSet = (isPhpHidden ? IsPhpHiddenBit : 0) | IsPhpHiddenPopulatedBit;
                 Debug.Assert(BitsAreUnsetOrSame(_bits, bitsToSet));
                 ThreadSafeFlagOperations.Set(ref _bits, bitsToSet);
             }
 
             public void InitializeIsFieldsOnlyCtor(bool isFieldsOnlyCtor)
             {
-                int bitsToSet = (isFieldsOnlyCtor ? IsPhpFieldsOnlyCtorBit : 0) | IsPhpFieldsOnlyCtorPopulatedBit;
+                var bitsToSet = (isFieldsOnlyCtor ? IsPhpFieldsOnlyCtorBit : 0) | IsPhpFieldsOnlyCtorPopulatedBit;
                 Debug.Assert(BitsAreUnsetOrSame(_bits, bitsToSet));
                 ThreadSafeFlagOperations.Set(ref _bits, bitsToSet);
             }
 
             public void InitializeIsExtensionMethod(bool isExtensionMethod)
             {
-                int bitsToSet = (isExtensionMethod ? IsExtensionMethodBit : 0) | IsExtensionMethodIsPopulatedBit;
+                var bitsToSet = (isExtensionMethod ? IsExtensionMethodBit : 0) | IsExtensionMethodIsPopulatedBit;
                 Debug.Assert(BitsAreUnsetOrSame(_bits, bitsToSet));
                 ThreadSafeFlagOperations.Set(ref _bits, bitsToSet);
             }
@@ -169,14 +169,14 @@ namespace Pchp.CodeAnalysis.Symbols
             public void InitializeMethodKind(MethodKind methodKind)
             {
                 Debug.Assert((int)methodKind == ((int)methodKind & MethodKindMask));
-                int bitsToSet = (((int)methodKind & MethodKindMask) << MethodKindOffset) | MethodKindIsPopulatedBit;
+                var bitsToSet = (((int)methodKind & MethodKindMask) << MethodKindOffset) | MethodKindIsPopulatedBit;
                 Debug.Assert(BitsAreUnsetOrSame(_bits, bitsToSet));
                 ThreadSafeFlagOperations.Set(ref _bits, bitsToSet);
             }
 
             public void InitializeIsExplicitOverride(bool isExplicitFinalizerOverride, bool isExplicitClassOverride)
             {
-                int bitsToSet =
+                var bitsToSet =
                     (isExplicitFinalizerOverride ? IsExplicitFinalizerOverrideBit : 0) |
                     (isExplicitClassOverride ? IsExplicitClassOverrideBit : 0) |
                     IsExplicitOverrideIsPopulatedBit;
@@ -241,7 +241,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Ensures <see cref="_uncommonFields"/> are created.
         /// </summary>
-        UncommonFields AccessUncommonFields()
+        private UncommonFields AccessUncommonFields()
         {
             var retVal = _uncommonFields;
             return retVal ?? InterlockedOperations.Initialize(ref _uncommonFields, new UncommonFields());
@@ -251,16 +251,16 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #region Fields
 
-        readonly MethodDefinitionHandle _handle;
-        readonly string _name;
-        readonly PENamedTypeSymbol _containingType;
-        private Symbol _associatedPropertyOrEventOpt;
-        private PackedFlags _packedFlags;
-        private readonly ushort _flags;     // MethodAttributes
-        private readonly ushort _implFlags; // MethodImplAttributes
-        private SignatureData _lazySignature;
-        private ImmutableArray<MethodSymbol> _lazyExplicitMethodImplementations;
-        private ImmutableArray<TypeParameterSymbol> _lazyTypeParameters;
+        private readonly MethodDefinitionHandle              _handle;
+        private readonly string                              _name;
+        private readonly PENamedTypeSymbol                   _containingType;
+        private          Symbol                              _associatedPropertyOrEventOpt;
+        private          PackedFlags                         _packedFlags;
+        private readonly ushort                              _flags;     // MethodAttributes
+        private readonly ushort                              _implFlags; // MethodImplAttributes
+        private          SignatureData                       _lazySignature;
+        private          ImmutableArray<MethodSymbol>        _lazyExplicitMethodImplementations;
+        private          ImmutableArray<TypeParameterSymbol> _lazyTypeParameters;
         
         /// <summary>
         /// A single field to hold optional auxiliary data.
@@ -387,14 +387,14 @@ namespace Pchp.CodeAnalysis.Symbols
                 var containingPEModuleSymbol = _containingType.ContainingPEModule;
 
                 // Could this possibly be an extension method?
-                bool alreadySet = _packedFlags.IsExtensionMethodIsPopulated;
-                bool checkForExtension = alreadySet
+                var alreadySet = _packedFlags.IsExtensionMethodIsPopulated;
+                var checkForExtension = alreadySet
                     ? _packedFlags.IsExtensionMethod
                     : this.MethodKind == MethodKind.Ordinary
                         && IsValidExtensionMethodSignature()
                         && _containingType.MightContainExtensionMethods;
 
-                bool isExtensionMethod = false;
+                var isExtensionMethod = false;
                 if (checkForExtension)
                 {
                     containingPEModuleSymbol.LoadCustomAttributesFilterExtensions(_handle,
@@ -862,7 +862,7 @@ namespace Pchp.CodeAnalysis.Symbols
             SignatureHeader signatureHeader;
             BadImageFormatException mrEx;
             ParamInfo<TypeSymbol>[] paramInfo = new MetadataDecoder(moduleSymbol, this).GetSignatureForMethod(_handle, out signatureHeader, out mrEx);
-            bool makeBad = (mrEx != null);
+            var makeBad = (mrEx != null);
 
             // If method is not generic, let's assign empty list for type parameters
             if (!signatureHeader.IsGeneric &&
@@ -871,14 +871,14 @@ namespace Pchp.CodeAnalysis.Symbols
                 ImmutableInterlocked.InterlockedInitialize(ref _lazyTypeParameters, ImmutableArray<TypeParameterSymbol>.Empty);
             }
 
-            int count = paramInfo.Length - 1;
+            var count = paramInfo.Length - 1;
             ImmutableArray<ParameterSymbol> @params;
             bool isBadParameter;
 
             if (count > 0)
             {
                 var builder = ImmutableArray.CreateBuilder<ParameterSymbol>(count);
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     builder.Add(PEParameterSymbol.Create(moduleSymbol, this, i, paramInfo[i + 1], out isBadParameter));
                     if (isBadParameter)
@@ -934,7 +934,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 else
                 {
                     var ownedParams = ImmutableArray.CreateBuilder<TypeParameterSymbol>(gpHandles.Count);
-                    for (int i = 0; i < gpHandles.Count; i++)
+                    for (var i = 0; i < gpHandles.Count; i++)
                     {
                         ownedParams.Add(new PETypeParameterSymbol(moduleSymbol, this, (ushort)i, gpHandles[i]));
                     }

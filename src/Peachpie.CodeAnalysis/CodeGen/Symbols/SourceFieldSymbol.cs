@@ -81,7 +81,7 @@ namespace Pchp.CodeAnalysis.Symbols
             fldplace.EmitStore(cg.Builder);
         }
 
-        TypeSymbol EmitLoadSourceValue(CodeGenerator cg)
+        private TypeSymbol EmitLoadSourceValue(CodeGenerator cg)
         {
             if (_traitmember is FieldSymbol f)
             {

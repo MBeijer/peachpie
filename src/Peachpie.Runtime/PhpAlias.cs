@@ -150,7 +150,7 @@ namespace Pchp.Core
 
     sealed class PhpValueAlias : PhpAlias
     {
-        PhpValue _value;
+        private PhpValue _value;
 
         public PhpValueAlias(PhpValue value, int refcount = 1)
             : base(refcount)

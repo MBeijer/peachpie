@@ -45,7 +45,7 @@ namespace Pchp.Core
             }
         }
 
-        static NumberFormatInfo? s_invariantNumberFormatInfo;
+        private static NumberFormatInfo? s_invariantNumberFormatInfo;
 
         /// <summary>
         /// Gets value indicating whether the application is a web application.
@@ -85,7 +85,8 @@ namespace Pchp.Core
                     : StringUtils.Concat(RootPath.AsSpan(), CurrentPlatform.DirectorySeparator, reldir);
             }
         }
-        ScriptInfo _mainScriptFile;
+
+        private ScriptInfo _mainScriptFile;
 
         /// <summary>
         /// Root directory (web root or console app root) where loaded scripts are relative to.
@@ -106,7 +107,8 @@ namespace Pchp.Core
                 _rootPath = CurrentPlatform.NormalizeSlashes((value ?? throw new ArgumentNullException()).TrimEndSeparator());
             }
         }
-        string _rootPath = string.Empty;
+
+        private string _rootPath = string.Empty;
 
         /// <summary>
         /// Current working directory.
@@ -123,7 +125,8 @@ namespace Pchp.Core
         /// By default, this is reflected from the compiled PHP script.
         /// </summary>
         public TargetPhpLanguageAttribute? TargetPhpLanguage { get => s_targetPhpLanguageAttribute; }
-        static TargetPhpLanguageAttribute? s_targetPhpLanguageAttribute;
+
+        private static TargetPhpLanguageAttribute? s_targetPhpLanguageAttribute;
 
         /// <summary>
         /// Gets value indicating whether not defined classes should be automatically included when used for the first time.

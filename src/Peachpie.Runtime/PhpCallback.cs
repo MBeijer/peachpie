@@ -56,7 +56,7 @@ namespace Pchp.Core
     public abstract class PhpCallback : IPhpCallable
     {
         [Flags]
-        enum CallbackFlags
+        private enum CallbackFlags
         {
             Default = 0,
 
@@ -71,7 +71,7 @@ namespace Pchp.Core
             InvalidThrowsException = 2,
         }
 
-        CallbackFlags _flags = CallbackFlags.Default;
+        private CallbackFlags _flags = CallbackFlags.Default;
 
         /// <summary>
         /// Resolved routine to be invoked.
@@ -124,7 +124,7 @@ namespace Pchp.Core
         #region PhpCallbacks
 
         [DebuggerDisplay("{_lazyResolved,nq}()")]
-        sealed class CallableCallback : PhpCallback
+        private sealed class CallableCallback : PhpCallback
         {
             public CallableCallback(PhpCallable callable)
             {
@@ -141,12 +141,12 @@ namespace Pchp.Core
         }
 
         [DebuggerDisplay("{_function,nq}()")]
-        sealed class FunctionCallback : PhpCallback
+        private sealed class FunctionCallback : PhpCallback
         {
             /// <summary>
             /// Name of the function to be called.
             /// </summary>
-            readonly string _function;
+            private readonly string _function;
 
             public FunctionCallback(string function)
             {
@@ -165,14 +165,14 @@ namespace Pchp.Core
 
             public override bool Equals(PhpCallback other) => base.Equals(other) || Equals(other as FunctionCallback);
 
-            bool Equals(FunctionCallback other) => other != null && other._function == _function;
+            private bool Equals(FunctionCallback other) => other != null && other._function == _function;
         }
 
         [DebuggerDisplay("{_class,nq}::{_method,nq}()")]
-        sealed class MethodCallback : PhpCallback
+        private sealed class MethodCallback : PhpCallback
         {
-            readonly string _class, _method;
-            readonly RuntimeTypeHandle _callerCtx;
+            private readonly string            _class, _method;
+            private readonly RuntimeTypeHandle _callerCtx;
 
             /// <summary>
             /// Target object instance.
@@ -188,7 +188,7 @@ namespace Pchp.Core
 
             public override PhpValue ToPhpValue() => $"{_class}::{_method}";
 
-            PhpCallable BindCore(PhpTypeInfo tinfo)
+            private PhpCallable BindCore(PhpTypeInfo tinfo)
             {
                 if (tinfo != null)
                 {
@@ -223,7 +223,7 @@ namespace Pchp.Core
                 return PhpValue.Null;
             }
 
-            PhpTypeInfo ResolveType(Context ctx) => ctx.ResolveType(_class, _callerCtx, true);
+            private PhpTypeInfo ResolveType(Context ctx) => ctx.ResolveType(_class, _callerCtx, true);
 
             protected override PhpCallable BindCore(Context ctx)
             {
@@ -244,17 +244,17 @@ namespace Pchp.Core
 
             public override bool Equals(PhpCallback other) => base.Equals(other) || Equals(other as MethodCallback);
 
-            bool Equals(MethodCallback other) => other != null && other._class == _class && other._method == _method;
+            private bool Equals(MethodCallback other) => other != null && other._class == _class && other._method == _method;
         }
 
         [DebuggerDisplay("{DebuggerDisplay,nq}")]
-        sealed class ArrayCallback : PhpCallback
+        private sealed class ArrayCallback : PhpCallback
         {
-            string DebuggerDisplay => $"[{_obj.DisplayString}, {_method}]()";
+            private string DebuggerDisplay => $"[{_obj.DisplayString}, {_method}]()";
 
-            readonly PhpValue _obj;
-            readonly string _method;
-            readonly RuntimeTypeHandle _callerCtx;
+            private readonly PhpValue          _obj;
+            private readonly string            _method;
+            private readonly RuntimeTypeHandle _callerCtx;
 
             /// <summary>
             /// Target object instance as provided.
@@ -270,7 +270,7 @@ namespace Pchp.Core
 
             public override PhpValue ToPhpValue() => PhpValue.Create(new PhpArray(2) { _obj, _method });
 
-            PhpCallable BindCore(Context ctx, PhpTypeInfo tinfo, object target)
+            private PhpCallable BindCore(Context ctx, PhpTypeInfo tinfo, object target)
             {
                 if (tinfo != null)
                 {
@@ -285,11 +285,11 @@ namespace Pchp.Core
                     int colIndex;
                     if (routine == null && (colIndex = _method.IndexOf("::", StringComparison.Ordinal)) > 0)
                     {
-                        var methodTypeInfo = ctx.ResolveType(_method.Substring(0, colIndex), _callerCtx, true);
+                        var methodTypeInfo = ctx.ResolveType(_method[..colIndex], _callerCtx, true);
                         if (methodTypeInfo != null && methodTypeInfo.Type.IsAssignableFrom(tinfo.Type))
                         {
                             tinfo = methodTypeInfo;
-                            routine = (PhpMethodInfo)methodTypeInfo.GetVisibleMethod(_method.Substring(colIndex + 2), _callerCtx);
+                            routine = (PhpMethodInfo)methodTypeInfo.GetVisibleMethod(_method[(colIndex + 2)..], _callerCtx);
                         }
                     }
 
@@ -348,7 +348,7 @@ namespace Pchp.Core
                 return PhpValue.Null;
             }
 
-            void ResolveType(Context ctx, out PhpTypeInfo tinfo, out object target)
+            private void ResolveType(Context ctx, out PhpTypeInfo tinfo, out object target)
             {
                 if ((target = _obj.AsObject()) != null)
                 {
@@ -362,13 +362,13 @@ namespace Pchp.Core
 
             protected override PhpCallable BindCore(Context ctx)
             {
-                ResolveType(ctx, out var tinfo, out object target);
+                ResolveType(ctx, out var tinfo, out var target);
                 return BindCore(ctx, tinfo, target);
             }
 
             public override PhpCallable BindToStatic(Context ctx, PhpTypeInfo @static)
             {
-                ResolveType(ctx, out PhpTypeInfo tinfo, out object target);
+                ResolveType(ctx, out var tinfo, out var target);
 
                 //
 
@@ -384,9 +384,9 @@ namespace Pchp.Core
 
             public override bool Equals(PhpCallback other) => base.Equals(other) || Equals(other as ArrayCallback);
 
-            bool Equals(ArrayCallback other) => other != null && EqualsObj(other._obj, _obj) && other._method == _method;
+            private bool Equals(ArrayCallback other) => other != null && EqualsObj(other._obj, _obj) && other._method == _method;
 
-            static bool EqualsObj(PhpValue a, PhpValue b)
+            private static bool EqualsObj(PhpValue a, PhpValue b)
             {
                 // avoid incomparable object comparison
                 var targetSelf = a.AsObject();
@@ -401,7 +401,7 @@ namespace Pchp.Core
         }
 
         [DebuggerDisplay("empty callback")]
-        sealed class EmptyCallback : PhpCallback
+        private sealed class EmptyCallback : PhpCallback
         {
             public EmptyCallback() { }
 
@@ -417,7 +417,7 @@ namespace Pchp.Core
         }
 
         [DebuggerDisplay("invalid callback")]
-        sealed class InvalidCallback : PhpCallback
+        private sealed class InvalidCallback : PhpCallback
         {
             public InvalidCallback()
             {
@@ -454,7 +454,7 @@ namespace Pchp.Core
                     (idx = function.IndexOf(':', 1, function.Length - 2)) < 0 ||
                     (function[idx + 1] != ':'))
                         ? (PhpCallback)new FunctionCallback(function)   // "::" not found in a valid position
-                        : new MethodCallback(function.Remove(idx), function.Substring(idx + 2), callerCtx) { Target = callerObj };
+                        : new MethodCallback(function.Remove(idx), function[(idx + 2)..], callerCtx) { Target = callerObj };
             }
 
             return CreateInvalid();
@@ -568,7 +568,7 @@ namespace Pchp.Core
             => (ctx, arguments) => 
             {
                 using var buffer = MemoryPool<PhpValue>.Shared.Rent(arguments.Length + 1);
-                var curryArgs = buffer.Memory.Span.Slice(0, arguments.Length + 1);
+                var curryArgs = buffer.Memory.Span[..(arguments.Length + 1)];
                 buffer.Memory.Span[0] = name;
                 arguments.CopyTo(curryArgs[1..]);
                 return invokable(ctx, target, curryArgs);

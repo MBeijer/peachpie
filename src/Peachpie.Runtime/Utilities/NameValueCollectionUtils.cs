@@ -20,8 +20,8 @@ namespace Pchp.Core.Utilities
             return name.Replace('.', '_').Replace(' ', '_');
         }
 
-        static readonly Func<string, string> s_rawnamefunc = FuncExtensions.Identity<string>();
-        static readonly Func<string, string> s_encodenamefunc = EncodeTopLevelName;
+        private static readonly Func<string, string> s_rawnamefunc    = FuncExtensions.Identity<string>();
+        private static readonly Func<string, string> s_encodenamefunc = EncodeTopLevelName;
 
         public static PhpArray EnsureItemArray(PhpArray array, IntStringKey key)
         {
@@ -98,7 +98,7 @@ namespace Pchp.Core.Utilities
             if (left > 0 && left < name.Length - 1 && (right = name.IndexOf(']', left + 1)) >= 0)
             {
                 // the variable name is a key to the "array", dots are replaced by underscores in top-level name:
-                key = new IntStringKey(namefunc(name.Substring(0, left)));
+                key = new IntStringKey(namefunc(name[..left]));
 
                 // ensures that all [] operators in the chain except for the last one are applied on an array:
                 for (; ; )

@@ -14,7 +14,7 @@ namespace Pchp.Library.Spl
     [PhpType(PhpTypeAttribute.InheritName), PhpExtension(SplExtension.Name)]
     public class SplObjectStorage : Countable, Iterator, Serializable, ArrayAccess
     {
-        struct Keys
+        private struct Keys
         {
             public static readonly IntStringKey Object = new IntStringKey("obj");
             public static readonly IntStringKey Info = new IntStringKey("inf");
@@ -210,7 +210,7 @@ namespace Pchp.Library.Spl
         public virtual PhpValue offsetGet(PhpValue offset)
         {
             var obj = offset.AsObject();
-            if (obj != null && this.storage.TryGetValue(Keys.MakeKey(obj), out PhpValue value))
+            if (obj != null && this.storage.TryGetValue(Keys.MakeKey(obj), out var value))
             {
                 return value.Array[Keys.Info];
             }
@@ -362,7 +362,7 @@ namespace Pchp.Library.Spl
         {
 
             var flattenedStorage = new PhpArray(storage.Count * 2);
-            int i = 0;
+            var i = 0;
             var e = storage.GetFastEnumerator();
             while (e.MoveNext())
             {

@@ -116,8 +116,8 @@ namespace Pchp.CodeAnalysis.Symbols
             // A property is bogus and must be accessed by calling its accessors directly if the
             // accessor signatures do not agree, both with each other and with the property,
             // or if it has parameters and is not an indexer or indexed property.
-            bool callMethodsDirectly = !DoSignaturesMatch(module, metadataDecoder, propertyParams, _getMethod, getMethodParams, _setMethod, setMethodParams) ||
-                MustCallMethodsDirectlyCore();
+            var callMethodsDirectly = !DoSignaturesMatch(module, metadataDecoder, propertyParams, _getMethod, getMethodParams, _setMethod, setMethodParams) ||
+                                      MustCallMethodsDirectlyCore();
 
             if (!callMethodsDirectly)
             {
@@ -244,7 +244,7 @@ namespace Pchp.CodeAnalysis.Symbols
                         // The difference between the accessibilities of the overriding and overridden accessors
                         // will be accommodated later, when we check for CS0507 (ERR_CantChangeAccessOnOverride).
 
-                        bool crossedAssemblyBoundaryWithoutInternalsVisibleTo = false;
+                        var crossedAssemblyBoundaryWithoutInternalsVisibleTo = false;
                         Accessibility getAccessibility = Accessibility.NotApplicable;
                         Accessibility setAccessibility = Accessibility.NotApplicable;
                         PropertySymbol curr = this;
@@ -252,10 +252,10 @@ namespace Pchp.CodeAnalysis.Symbols
                         {
                             if (getAccessibility == Accessibility.NotApplicable)
                             {
-                                MethodSymbol getMethod = curr.GetMethod;
+                                var getMethod = curr.GetMethod;
                                 if ((object)getMethod != null)
                                 {
-                                    Accessibility overriddenAccessibility = getMethod.DeclaredAccessibility;
+                                    var overriddenAccessibility = getMethod.DeclaredAccessibility;
                                     getAccessibility = overriddenAccessibility == Accessibility.ProtectedOrInternal && crossedAssemblyBoundaryWithoutInternalsVisibleTo
                                         ? Accessibility.Protected
                                         : overriddenAccessibility;
@@ -264,10 +264,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
                             if (setAccessibility == Accessibility.NotApplicable)
                             {
-                                MethodSymbol setMethod = curr.SetMethod;
+                                var setMethod = curr.SetMethod;
                                 if ((object)setMethod != null)
                                 {
-                                    Accessibility overriddenAccessibility = setMethod.DeclaredAccessibility;
+                                    var overriddenAccessibility = setMethod.DeclaredAccessibility;
                                     setAccessibility = overriddenAccessibility == Accessibility.ProtectedOrInternal && crossedAssemblyBoundaryWithoutInternalsVisibleTo
                                         ? Accessibility.Protected
                                         : overriddenAccessibility;
@@ -279,7 +279,7 @@ namespace Pchp.CodeAnalysis.Symbols
                                 break;
                             }
 
-                            PropertySymbol next = curr.OverriddenProperty;
+                            var next = curr.OverriddenProperty;
 
                             if ((object)next == null)
                             {
@@ -550,8 +550,8 @@ namespace Pchp.CodeAnalysis.Symbols
             Debug.Assert((getMethodParams == null) == ((object)getMethod == null));
             Debug.Assert((setMethodParams == null) == ((object)setMethod == null));
 
-            bool hasGetMethod = getMethodParams != null;
-            bool hasSetMethod = setMethodParams != null;
+            var hasGetMethod = getMethodParams != null;
+            var hasSetMethod = setMethodParams != null;
 
             if (hasGetMethod && !metadataDecoder.DoPropertySignaturesMatch(propertyParams, getMethodParams, comparingToSetter: false, compareParamByRef: true, compareReturnType: true))
             {
@@ -606,7 +606,7 @@ namespace Pchp.CodeAnalysis.Symbols
             var numAccessorParams = accessorParams.Length;
 
             var parameters = new ParameterSymbol[propertyParams.Length - 1];
-            for (int i = 1; i < propertyParams.Length; i++) // from 1 to skip property/return type
+            for (var i = 1; i < propertyParams.Length; i++) // from 1 to skip property/return type
             {
                 // NOTE: this is a best guess at the Dev10 behavior.  The actual behavior is
                 // in the unmanaged helper code that Dev10 uses to load the metadata.

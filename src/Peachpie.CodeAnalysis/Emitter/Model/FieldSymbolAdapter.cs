@@ -21,7 +21,7 @@ namespace Pchp.CodeAnalysis.Symbols
     {
         Cci.ITypeReference Cci.IFieldReference.GetType(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             var customModifiers = this.CustomModifiers;
             var isFixed = this.IsFixed;
@@ -73,7 +73,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.ITypeReference Cci.ITypeMemberReference.GetContainingType(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             Debug.Assert(this.IsDefinitionOrDistinct());
 
@@ -105,7 +105,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         Cci.IDefinition Cci.IReference.AsDefinition(EmitContext context)
         {
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             return ResolvedFieldImpl(moduleBeingBuilt);
         }

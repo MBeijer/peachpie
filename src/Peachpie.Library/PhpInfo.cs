@@ -96,7 +96,7 @@ namespace Pchp.Library
 
         #region InfoWriter
 
-        abstract class InfoWriter : IDisposable
+        private abstract class InfoWriter : IDisposable
         {
             readonly protected TextWriter _output;
 
@@ -157,7 +157,7 @@ namespace Pchp.Library
             {
                 using (var enumerator = rows.GetEnumerator())
                 {
-                    bool opened = false;
+                    var opened = false;
 
                     if (header != null)
                     {
@@ -200,7 +200,7 @@ namespace Pchp.Library
             }
         }
 
-        sealed class HtmlInfoWriter : InfoWriter
+        private sealed class HtmlInfoWriter : InfoWriter
         {
             public HtmlInfoWriter(TextWriter output) : base(output)
             {
@@ -248,7 +248,7 @@ namespace Pchp.Library
             public override void TableRow(params string[] values)
             {
                 _output.Write("<tr>");
-                for (int i = 0; i < values.Length; i++)
+                for (var i = 0; i < values.Length; i++)
                 {
                     _output.Write($"<td class=\"{(i == 0 ? "e" : "v")}\">{WebUtility.HtmlEncode(values[i])}</td>");
                 }
@@ -270,7 +270,7 @@ namespace Pchp.Library
             }
         }
 
-        sealed class CliInfoWriter : InfoWriter
+        private sealed class CliInfoWriter : InfoWriter
         {
             public CliInfoWriter(TextWriter output) : base(output)
             {
@@ -321,7 +321,7 @@ namespace Pchp.Library
             }
         }
 
-        static InfoWriter/*!*/CreateInfoWriter(Context/*!*/ctx)
+        private static InfoWriter/*!*/CreateInfoWriter(Context/*!*/ctx)
         {
             if (ctx.IsWebApplication)
                 return new HtmlInfoWriter(ctx.Output);
@@ -368,21 +368,21 @@ namespace Pchp.Library
             return true;
         }
 
-        static string AsYesNo(bool value) => value ? InfoResources.Yes : InfoResources.No;
-        static string Export(Context ctx, PhpValue value) => Library.Variables.print_r(ctx, value, true).ToString(ctx).Trim();
+        private static string AsYesNo(bool value)                 => value ? InfoResources.Yes : InfoResources.No;
+        private static string Export(Context ctx, PhpValue value) => Library.Variables.print_r(ctx, value, true).ToString(ctx).Trim();
 
-        static IEnumerable<string[]> General(Context ctx)
+        private static IEnumerable<string[]> General(Context ctx)
         {
-            yield return new[] { "System", $"{GetOsName()} {System.Environment.MachineName} {RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}" };
-            yield return new[] { InfoResources.Compiler, $"{InfoResources.Peachpie} {Core.Utilities.ContextExtensions.GetRuntimeInformationalVersion()}" };
-            yield return new[] { "Architecture", RuntimeInformation.ProcessArchitecture.ToString() };
-            yield return new[] { "Debug Build", AsYesNo(Core.Utilities.ContextExtensions.IsDebugRuntime()) };
-            yield return new[] { "IPv6 Support", AsYesNo(System.Net.Sockets.Socket.OSSupportsIPv6) };
-            yield return new[] { "Registered PHP Streams", string.Join(", ", Streams.StreamWrapper.GetSystemWrapperSchemes()) };
-            yield return new[] { "Registered Stream Filters", string.Join(", ", Streams.PhpFilter.GetFilterNames(ctx)) };
+            yield return ["System", $"{GetOsName()} {System.Environment.MachineName} {RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}"];
+            yield return [InfoResources.Compiler, $"{InfoResources.Peachpie} {Core.Utilities.ContextExtensions.GetRuntimeInformationalVersion()}"];
+            yield return ["Architecture", RuntimeInformation.ProcessArchitecture.ToString()];
+            yield return ["Debug Build", AsYesNo(Core.Utilities.ContextExtensions.IsDebugRuntime())];
+            yield return ["IPv6 Support", AsYesNo(System.Net.Sockets.Socket.OSSupportsIPv6)];
+            yield return ["Registered PHP Streams", string.Join(", ", Streams.StreamWrapper.GetSystemWrapperSchemes())];
+            yield return ["Registered Stream Filters", string.Join(", ", Streams.PhpFilter.GetFilterNames(ctx))];
         }
 
-        static string GetOsName()
+        private static string GetOsName()
         {
             foreach (var osDesc in typeof(OSPlatform).GetTypeInfo().GetProperties(BindingFlags.Public | BindingFlags.Static).Where(p => p.PropertyType == typeof(OSPlatform)).Select(p => new { Prop = p, Val = (OSPlatform)p.GetValue(null) }))
             {
@@ -394,11 +394,11 @@ namespace Pchp.Library
             return InfoResources.UnknownOS;
         }
 
-        static void Configuration(Context ctx, InfoWriter writer)
+        private static void Configuration(Context ctx, InfoWriter writer)
         {
             writer.Header(InfoResources.Configuration);
 
-            foreach (string ext in Context.GetLoadedExtensions())
+            foreach (var ext in Context.GetLoadedExtensions())
             {
                 //container.EchoTag("h2", ext);
             }
@@ -414,13 +414,13 @@ namespace Pchp.Library
             }
         }
 
-        static void Env(Context ctx, InfoWriter writer)
+        private static void Env(Context ctx, InfoWriter writer)
         {
             writer.Header(InfoResources.Environment);
-            writer.Table(ctx, ctx.Env, new[] { InfoResources.Variable, InfoResources.Value });
+            writer.Table(ctx, ctx.Env, [InfoResources.Variable, InfoResources.Value]);
         }
 
-        static void Variables(Context ctx, InfoWriter writer)
+        private static void Variables(Context ctx, InfoWriter writer)
         {
             writer.Header("Variables");
             writer.Table(
@@ -430,15 +430,16 @@ namespace Pchp.Library
                 ((IDictionary<IntStringKey, PhpValue>)ctx.Cookie).Select(pair => new[] { $"$_COOKIE['{pair.Key}']", Export(ctx, pair.Value) }).Concat(
                 ((IDictionary<IntStringKey, PhpValue>)ctx.Server).Select(pair => new[] { $"$_SERVER['{pair.Key}']", Export(ctx, pair.Value) })
                 )))),
-                new[] { InfoResources.Variable, InfoResources.Value });
+                [InfoResources.Variable, InfoResources.Value]
+            );
         }
 
-        static void Credits(InfoWriter writer)
+        private static void Credits(InfoWriter writer)
         {
             writer.Header(InfoResources.Credits);
 
             // TODO: creditz, can we pull it from git?
-            writer.Table(new string[][] { }, new[] { "Contribution", "Authors" });
+            writer.Table(new string[][] { }, ["Contribution", "Authors"]);
         }
     }
 }

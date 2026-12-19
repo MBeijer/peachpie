@@ -31,7 +31,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
         }
 
-        FlowState _flowState;
+        private FlowState _flowState;
 
         /// <summary>
         /// Comparer to sort the blocks in the ascending order of <see cref="Ordinal"/>.
@@ -74,7 +74,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// <summary>
         /// Set of blocks making call to this routine (callers) (may be from another CFG) waiting for return type of this routine.
         /// </summary>
-        HashSet<BoundBlock> _subscribers;
+        private HashSet<BoundBlock> _subscribers;
 
         /// <summary>
         /// Return type last seen by subscribers.

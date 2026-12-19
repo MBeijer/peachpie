@@ -11,12 +11,12 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal class SynthesizedPropertySymbol : PropertySymbol
     {
-        readonly NamedTypeSymbol _containing;
-        readonly Accessibility _accessibility;
-        readonly MethodSymbol _setMethod, _getMethod;
-        readonly string _name;
-        readonly bool _isStatic;
-        readonly TypeSymbol _type;
+        private readonly NamedTypeSymbol _containing;
+        private readonly Accessibility   _accessibility;
+        private readonly MethodSymbol    _setMethod, _getMethod;
+        private readonly string          _name;
+        private readonly bool            _isStatic;
+        private readonly TypeSymbol      _type;
 
         internal override IEnumerable<AttributeData> GetCustomAttributesToEmit(CommonModuleCompilationState compilationState)
         {

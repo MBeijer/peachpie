@@ -47,8 +47,8 @@ namespace Pchp.Core
         {
             public LevelElement(int index)
             {
-                this.Index = index;
-                this.buffers = new List<BufferElement>();
+                this.Index   = index;
+                this.buffers = [];
             }
 
             /// <summary>
@@ -68,14 +68,14 @@ namespace Pchp.Core
             /// </summary>
             public readonly int Index;
 
-            public int size;                   // the size (chars + bytes) of all data stored in the buffers list
-            public int[] freeSpace = { 0, 0 };    // the number of free bytes/chars in the last byte/char buffer of buffers
+            public int                 size;                   // the size (chars + bytes) of all data stored in the buffers list
+            public int[]               freeSpace = [0, 0];    // the number of free bytes/chars in the last byte/char buffer of buffers
             public List<BufferElement> buffers;          // the list of buffers where data are stored   // TODO: PhpString
-            public bool containsByteData;      // whether any buffer in the buffers list is of type byte[]
-            public bool containsCharData;      // whether any buffer in the buffers list is of type char[]
-            public IPhpCallable filter;        // user supplied filtering callback
-            public object userData;            // arbitrary data supplied by the user
-            public string levelName;           // the PHP name of the level, can be null
+            public bool                containsByteData;      // whether any buffer in the buffers list is of type byte[]
+            public bool                containsCharData;      // whether any buffer in the buffers list is of type char[]
+            public IPhpCallable        filter;        // user supplied filtering callback
+            public object              userData;            // arbitrary data supplied by the user
+            public string              levelName;           // the PHP name of the level, can be null
         }
 
         #endregion
@@ -85,7 +85,7 @@ namespace Pchp.Core
         /// <summary>
         /// The list of LevelElements.
         /// </summary>
-        readonly List<LevelElement> _levels;
+        private readonly List<LevelElement> _levels;
 
         // the current level of buffering (usually the last one); null iff the buffering is disabled
         private LevelElement _level;
@@ -93,7 +93,7 @@ namespace Pchp.Core
         /// <summary>
         /// Minimal sizes of buffers. 
         /// </summary>
-        internal readonly int[] _minBufferSize = { 2 * 1024, 20 * 1024 };
+        internal readonly int[] _minBufferSize = [2 * 1024, 20 * 1024];
 
         /// <summary>
         /// The writer through which character data will be written.
@@ -120,7 +120,7 @@ namespace Pchp.Core
         /// <summary>
         /// Runtime context.
         /// </summary>
-        readonly Context _ctx;
+        private readonly Context _ctx;
 
         /// <summary>
         /// Current buffer level starting from 1. Zero if buffering is disabled.
@@ -148,11 +148,11 @@ namespace Pchp.Core
         {
             Debug.Assert(ctx != null);
 
-            _ctx = ctx;
+            _ctx      = ctx;
             _charSink = charSink;
             _byteSink = byteSink;
-            Stream = new BufferedOutputStream(this);
-            _levels = new List<LevelElement>();
+            Stream    = new BufferedOutputStream(this);
+            _levels   = [];
 
             if (enableBuffering)
             {
@@ -190,7 +190,7 @@ namespace Pchp.Core
             Debug.Assert(level != null);
 
             int chunk;
-            int kind = binary ? 1 : 0;
+            var kind = binary ? 1 : 0;
 
             // close binary buffer:
             level.freeSpace[1 - kind] = 0;
@@ -205,7 +205,7 @@ namespace Pchp.Core
             if (level.freeSpace[kind] == 0)
             {
                 // computes the size of buffer to be allocated as min{sizeNeeded,dafaultBufferSize}:
-                int size = sizeNeeded;
+                var size = sizeNeeded;
                 if (size < _minBufferSize[kind])
                 {
                     size = _minBufferSize[kind];
@@ -264,7 +264,7 @@ namespace Pchp.Core
         /// Checks output buffer is not disabled.
         /// </summary>
         /// <exception cref="InvalidOperationException">When buffering is disabled (<see cref="_level"/> is <c>null</c>).</exception>
-        void ThrowIfDisabled()
+        private void ThrowIfDisabled()
         {
             if (_level == null)
                 throw new InvalidOperationException(Resources.ErrResources.output_buffering_disabled);
@@ -281,7 +281,7 @@ namespace Pchp.Core
 
             if (flush) InternalFlush();
 
-            int top = _levels.Count - 1;
+            var top = _levels.Count - 1;
             _levels.RemoveAt(top);
 
             if (top != 0)
@@ -440,7 +440,7 @@ namespace Pchp.Core
         /// </summary>
         public void FlushAll()
         {
-            for (int i = _levels.Count - 1; i >= 0; i--)
+            for (var i = _levels.Count - 1; i >= 0; i--)
             {
                 _level = _levels[i];
                 InternalFlush();
@@ -484,7 +484,7 @@ namespace Pchp.Core
                     // NOTE: avoid calling non-async on ASP.NET Core 3.0; consider changing to async
 
                     // writes top-level data to sinks:
-                    for (int i = 0; i < _level.buffers.Count; i++)
+                    for (var i = 0; i < _level.buffers.Count; i++)
                     {
                         var element = _level.buffers[i];
                         if (element.data is char[] chars)
@@ -586,7 +586,7 @@ namespace Pchp.Core
                 // contains characters only:
                 var result = ObjectPools.GetStringBuilder(); // new StringBuilder(_level.size);
 
-                for (int i = 0; i < _level.buffers.Count; i++)
+                for (var i = 0; i < _level.buffers.Count; i++)
                 {
                     var element = _level.buffers[i];
                     result.Append((char[])element.data, 0, element.size);
@@ -614,7 +614,7 @@ namespace Pchp.Core
                 // contains both bytes and characters:
                 var result = new PhpString.Blob();
 
-                for (int i = 0; i < _level.buffers.Count; i++)
+                for (var i = 0; i < _level.buffers.Count; i++)
                 {
                     var element = _level.buffers[i];
 
@@ -719,7 +719,7 @@ namespace Pchp.Core
         {
             int position;
             Array buffer;
-            int length = count;
+            var length = count;
             int chunk;
 
             // writes initial sequence of characters to buffer:
@@ -763,7 +763,7 @@ namespace Pchp.Core
 
             int position;
             Array buffer;
-            int length = value.Length;
+            var length = value.Length;
             int chunk;
 
             // writes initial sequence of characters to buffer:
@@ -809,7 +809,7 @@ namespace Pchp.Core
         public int FindLevelByFilter(IPhpCallable filter)
         {
             if (_levels != null && filter != null)
-                for (int i = 0; i < Level; i++)
+                for (var i = 0; i < Level; i++)
                     if (ReferenceEquals(_levels[i].filter, filter))
                         return i;
 

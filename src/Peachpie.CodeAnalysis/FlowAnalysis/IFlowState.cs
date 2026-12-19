@@ -77,12 +77,12 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Valid indexes starts from <c>1</c>.
         /// </summary>
-        int _index;
+        private int _index;
 
         /// <summary>
         /// The variable name.
         /// </summary>
-        VariableName _name;
+        private VariableName _name;
 
         /// <summary>
         /// Gets value indicating the handle is valid.

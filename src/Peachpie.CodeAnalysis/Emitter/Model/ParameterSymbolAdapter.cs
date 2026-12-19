@@ -49,7 +49,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 return null;
             }
 
-            ConstantValue constant = this.ExplicitDefaultConstantValue;
+            var constant = this.ExplicitDefaultConstantValue;
             TypeSymbol type;
             if (constant.SpecialType != SpecialType.None)
             {
@@ -212,7 +212,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(this.IsDefinitionOrDistinct());
 
-            PEModuleBuilder moduleBeingBuilt = (PEModuleBuilder)context.Module;
+            var moduleBeingBuilt = (PEModuleBuilder)context.Module;
 
             if (this.IsDefinition &&
                 object.ReferenceEquals(this.ContainingModule, moduleBeingBuilt.SourceModule))

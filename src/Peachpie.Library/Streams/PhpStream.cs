@@ -151,7 +151,7 @@ namespace Pchp.Library.Streams
         /// <returns>The protocol portion of the given URL or <c>"file"</c>o for local files.</returns>
         internal static string GetSchemeInternal(string path, out string filename)
         {
-            int colon_index = path.IndexOf(':');
+            var colon_index = path.IndexOf(':');
             if (colon_index == -1)
             {
                 // No scheme, no root directory, it's a relative path.
@@ -174,8 +174,8 @@ namespace Pchp.Library.Streams
             }
 
             // Otherwise it is an URL (including file://), set the filename and return the scheme.
-            filename = path.Substring(colon_index + "://".Length);
-            return path.Substring(0, colon_index);
+            filename = path[(colon_index + "://".Length)..];
+            return path[..colon_index];
         }
 
         /// <summary>
@@ -361,8 +361,8 @@ namespace Pchp.Library.Streams
         public static bool CheckAccess(string filename, CheckAccessMode mode, CheckAccessOptions options)
         {
             Debug.Assert(Path.IsPathRooted(filename));
-            string url = FileSystemUtils.StripPassword(filename);
-            bool quiet = (options & CheckAccessOptions.Quiet) > 0;
+            var url = FileSystemUtils.StripPassword(filename);
+            var quiet = (options & CheckAccessOptions.Quiet) > 0;
 
             switch (mode)
             {
@@ -546,9 +546,9 @@ namespace Pchp.Library.Streams
         protected virtual int RawLength()
         {
             if (!CanSeek) return -1;
-            int current = RawTell();
+            var current = RawTell();
             if ((current < 0) || !RawSeek(0, SeekOrigin.End)) return -1;
-            int rv = RawTell();
+            var rv = RawTell();
             if ((rv < 0) || !RawSeek(current, SeekOrigin.Begin)) return -1;
             return rv;
         }
@@ -635,7 +635,7 @@ namespace Pchp.Library.Streams
                     if ((readBuffers == null) || (readBuffers.Count == 0)) return true;
 
                     // There is at least one buffer, check position.
-                    int firstLength = readBuffers.Peek().Length;
+                    var firstLength = readBuffers.Peek().Length;
                     if (firstLength > readPosition) return false;
 
                     if (ReadBufferLength == 0) return true;
@@ -648,7 +648,7 @@ namespace Pchp.Library.Streams
 
         private int ReadBufferScan(out int nlpos)
         {
-            int total = 0;
+            var total = 0;
             nlpos = -1;
             if (readBuffers == null) return 0;
 
@@ -693,14 +693,14 @@ namespace Pchp.Library.Streams
         /// data as returned from the last stream filter or <b>null</b> in case of an error or <c>EOF</c>.</returns>
         protected TextElement ReadFiltered(int chunkSize)
         {
-            byte[] chunk = new byte[chunkSize];
+            var chunk = new byte[chunkSize];
             var filtered = TextElement.Null;
 
             while (filtered.IsNull)
             {
                 // Read data until there is an output or error or EOF.
                 if (RawEof) return TextElement.Null;
-                int read = RawRead(chunk, 0, chunkSize);
+                var read = RawRead(chunk, 0, chunkSize);
                 if (read <= 0)
                 {
                     // Error or EOF.
@@ -709,13 +709,13 @@ namespace Pchp.Library.Streams
 
                 if (read < chunkSize)
                 {
-                    byte[] sub = new byte[read];
+                    var sub = new byte[read];
                     Array.Copy(chunk, 0, sub, 0, read);
                     chunk = sub;
                 }
                 filtered = new TextElement(chunk);
 
-                bool closing = RawEof;
+                var closing = RawEof;
 
                 if (textReadFilter != null)
                 {
@@ -726,7 +726,7 @@ namespace Pchp.Library.Streams
                 if (readFilters != null)
                 {
                     // After that apply the user-filters.
-                    foreach (IFilter f in readFilters)
+                    foreach (var f in readFilters)
                     {
                         if (filtered.IsNull)
                         {
@@ -768,7 +768,7 @@ namespace Pchp.Library.Streams
             Debug.Assert(readBuffers.Count > 0);
 
             var data = readBuffers.Dequeue();
-            int length = data.Length;
+            var length = data.Length;
             Debug.Assert(length > 0);
 
             // Add the new offset to the total one.
@@ -793,14 +793,14 @@ namespace Pchp.Library.Streams
         {
             if (length == 0) return string.Empty;
 
-            string peek = readBuffers.Peek().AsText(_encoding.StringEncoding);
+            var peek = readBuffers.Peek().AsText(_encoding.StringEncoding);
             if (peek == null) throw new InvalidOperationException(ErrResources.buffers_must_not_be_empty);
             Debug.Assert(peek.Length >= readPosition);
 
             if (peek.Length - readPosition >= length)
             {
                 // Great! We can just take a substring.
-                string res = peek.Substring(readPosition, length);
+                var res = peek.Substring(readPosition, length);
                 readPosition += length;
 
                 if (peek.Length == readPosition)
@@ -859,11 +859,11 @@ namespace Pchp.Library.Streams
         {
             if (length == 0) return ArrayUtils.EmptyBytes;
 
-            byte[] peek = readBuffers.Peek().AsBytes(_encoding.StringEncoding);
+            var peek = readBuffers.Peek().AsBytes(_encoding.StringEncoding);
             Debug.Assert(peek.Length >= readPosition);
 
             //
-            byte[] data = new byte[length];
+            var data = new byte[length];
 
             if (peek.Length - readPosition >= length)
             {
@@ -882,10 +882,10 @@ namespace Pchp.Library.Streams
             else
             {
                 // Start building the data from the remainder in the buffer.
-                int buffered = this.ReadBufferLength;
+                var buffered = this.ReadBufferLength;
                 if (buffered < length) length = buffered;
 
-                int copied = peek.Length - readPosition;
+                var copied = peek.Length - readPosition;
                 Array.Copy(peek, readPosition, data, 0, copied); readPosition += copied;
                 length -= copied;
 
@@ -1045,21 +1045,21 @@ namespace Pchp.Library.Streams
             {
                 // The stream is a "pure" unbuffered. Read just the first packet.
                 var packet = TextElement.Null;
-                bool done = false;
+                var done = false;
                 while (!done)
                 {
-                    int count = (length > 0) ? length : readChunkSize;
+                    var count = (length > 0) ? length : readChunkSize;
                     packet = ReadFiltered(count);
                     if (packet.IsNull) return TextElement.Null;
 
-                    int filteredLength = packet.Length;
+                    var filteredLength = packet.Length;
                     done = filteredLength > 0;
                     readFilteredCount += filteredLength;
 
                     if (ending)
                     {
                         // If the data contains the EOLN, store the rest into the buffers, otherwise return the whole packet.
-                        int eoln = FindEoln(packet, 0);
+                        var eoln = FindEoln(packet, 0);
                         if (eoln > 0)
                         {
                             SplitData(packet, eoln, out var rv, out var enq);
@@ -1073,7 +1073,7 @@ namespace Pchp.Library.Streams
 
             // Try to fill the buffers with enough data (to satisfy length).
             int nlpos, buffered = ReadBufferScan(out nlpos), read = 0, newLength = length;
-            TextElement data = TextElement.Null;
+            var data = TextElement.Null;
 
             if (ending && (nlpos >= readPosition))
             {
@@ -1115,7 +1115,7 @@ namespace Pchp.Library.Streams
                     if (ending && !data.IsNull)
                     {
                         // Find the EOLN in the most recently read buffer.
-                        int eoln = FindEoln(data, 0);
+                        var eoln = FindEoln(data, 0);
                         if (eoln >= 0)
                         {
                             // Read all the data up to (and including) the EOLN.
@@ -1208,11 +1208,11 @@ namespace Pchp.Library.Streams
             //if (this.IsText)
             if (data.IsText)
             {
-                string s = data.GetText();
+                var s = data.GetText();
                 if (upto < s.Length - 1)
                 {
-                    left = new TextElement(s.Substring(0, upto + 1));
-                    right = new TextElement(s.Substring(upto + 2));
+                    left  = new TextElement(s[..(upto + 1)]);
+                    right = new TextElement(s[(upto + 2)..]);
                 }
                 else
                 {
@@ -1247,8 +1247,8 @@ namespace Pchp.Library.Streams
         {
             if (upto < s.Length - 1)
             {
-                left = s.Substring(0, upto + 1);
-                right = s.Substring(upto + 2);
+                left  = s[..(upto + 1)];
+                right = s[(upto + 2)..];
             }
             else
             {
@@ -1260,7 +1260,7 @@ namespace Pchp.Library.Streams
         /// <summary>
         /// Splits a <see cref="string"/> to "upto" bytes at left, ignores "separator" and the rest or <c>null</c> at right.
         /// </summary>
-        static void SplitStringAt(string str, int upto, int separator, out string left, out string right)
+        private static void SplitStringAt(string str, int upto, int separator, out string left, out string right)
         {
             if (upto < str.Length)
             {
@@ -1268,7 +1268,7 @@ namespace Pchp.Library.Streams
 
                 if (upto + separator < str.Length)
                 {
-                    right = str.Substring(upto + separator);
+                    right = str[(upto + separator)..];
                 }
                 else
                 {
@@ -1318,7 +1318,7 @@ namespace Pchp.Library.Streams
             {
                 // Read one block without storing it in the buffers.
                 data = ReadFiltered(readChunkSize);
-                int filteredLength = data.Length;
+                var filteredLength = data.Length;
                 readFilteredCount += filteredLength;
             }
             else
@@ -1449,13 +1449,13 @@ namespace Pchp.Library.Streams
 
             if (ending != null)
             {
-                int pos = (ending.Length == 1) ? str.IndexOf(ending[0]) : str.IndexOf(ending);
+                var pos = (ending.Length == 1) ? str.IndexOf(ending[0]) : str.IndexOf(ending);
                 if (pos >= 0)
                 {
                     SplitStringAt(str, pos, ending.Length, out var left, out var right);
                     if (right != null)
                     {
-                        int returnedLength = right.Length;
+                        var returnedLength = right.Length;
                         var rightElement = this.IsBinary
                             ? new TextElement(_encoding.StringEncoding.GetBytes(right))
                             : new TextElement(right);
@@ -1475,7 +1475,7 @@ namespace Pchp.Library.Streams
                                     Debug.Assert(data.Length > readPosition);
                                     data = this.IsBinary
                                         ? new TextElement(data.GetBytes().Slice(readPosition))
-                                        : new TextElement(data.GetText().Substring(readPosition));
+                                        : new TextElement(data.GetText()[readPosition..]);
                                     readPosition = 0;
                                 }
                                 newBuffers.Enqueue(data);
@@ -1601,18 +1601,18 @@ namespace Pchp.Library.Streams
             // Stream may not have been used for output yet.
             if ((writeBufferSize == 0) || (writeBuffer == null)) return true;
 
-            int flushPosition = 0;
+            var flushPosition = 0;
             while (flushPosition < writePosition)
             {
                 // Send as much data as possible to the underlying stream.
-                int written = RawWrite(writeBuffer, flushPosition, writePosition - flushPosition);
+                var written = RawWrite(writeBuffer, flushPosition, writePosition - flushPosition);
 
                 if (written <= 0)
                 {
                     // An error occured. Clear flushed data and return.
                     if (flushPosition > 0)
                     {
-                        byte[] buf = new byte[writeBufferSize];
+                        var buf = new byte[writeBufferSize];
                         Array.Copy(writeBuffer, flushPosition, buf, 0, writePosition - flushPosition);
                         writeBuffer = buf;
                     }
@@ -1678,12 +1678,12 @@ namespace Pchp.Library.Streams
 
             Debug.Assert(!data.IsNull);
 
-            int consumed = data.Length;
+            var consumed = data.Length;
             writeFilteredCount += consumed;
             if (writeFilters != null)
             {
                 // Process the data through the custom write filters first.
-                foreach (IFilter f in writeFilters)
+                foreach (var f in writeFilters)
                 {
                     if (data.IsNull)
                     {
@@ -1703,7 +1703,7 @@ namespace Pchp.Library.Streams
             }
 
             // From now on, the data is treated just as binary
-            byte[] bin = data.AsBytes(_encoding.StringEncoding);
+            var bin = data.AsBytes(_encoding.StringEncoding);
             if (bin.Length == 0)
             {
                 return consumed;
@@ -1727,7 +1727,7 @@ namespace Pchp.Library.Streams
                     return consumed;
                 }
 
-                int copied = 0;
+                var copied = 0;
 
                 // Use the buffer for small data only
                 if (writeBufferSize > bin.Length)
@@ -1747,7 +1747,7 @@ namespace Pchp.Library.Streams
                     // If the binary data is really big, write it directly to stream.
                     while (copied < bin.Length)
                     {
-                        int written = RawWrite(bin, copied, bin.Length - copied);
+                        var written = RawWrite(bin, copied, bin.Length - copied);
                         if (written <= 0)
                         {
                             PhpException.Throw(PhpError.Warning, ErrResources.stream_write_failed, copied.ToString(), bin.Length.ToString());
@@ -1769,10 +1769,10 @@ namespace Pchp.Library.Streams
             else
             {
                 // No write buffer. Write the data directly.
-                int copied = 0;
+                var copied = 0;
                 while (copied < bin.Length)
                 {
-                    int written = RawWrite(bin, copied, bin.Length - copied);
+                    var written = RawWrite(bin, copied, bin.Length - copied);
                     if (written <= 0)
                     {
                         PhpException.Throw(PhpError.Warning, ErrResources.stream_write_failed, copied.ToString(), bin.Length.ToString());
@@ -1809,13 +1809,13 @@ namespace Pchp.Library.Streams
             }
 
             // This is supported by any stream.
-            int current = Tell();
-            int newpos = -1;
+            var current = Tell();
+            var newpos = -1;
             if (whence == SeekOrigin.Begin) newpos = offset;
             else if (whence == SeekOrigin.Current) newpos = current + offset;
             else if (whence == SeekOrigin.End)
             {
-                int len = RawLength();
+                var len = RawLength();
                 if (len >= 0) newpos = len + offset;
             }
 
@@ -1828,10 +1828,10 @@ namespace Pchp.Library.Streams
                 case FileAccess.Read:
                     // ReadBufferLength counts only unread bytes. The head buffer also
                     // retains the bytes before the current position.
-                    int bufferStart = current - readPosition;
+                    var bufferStart = current - readPosition;
                     if (readBuffers?.Count > 0 && newpos >= bufferStart && newpos < readFilteredCount)
                     {
-                        int position = newpos - bufferStart;
+                        var position = newpos - bufferStart;
                         while (position >= readBuffers.Peek().Length)
                         {
                             position -= readBuffers.Peek().Length;
@@ -2015,7 +2015,7 @@ namespace Pchp.Library.Streams
 
         public static PhpStream GetValid(PhpResource handle, FileAccess desiredAccess)
         {
-            PhpStream result = GetValid(handle);
+            var result = GetValid(handle);
 
             if (result != null)
             {
@@ -2161,7 +2161,7 @@ namespace Pchp.Library.Streams
                         if ((currentAccess == FileAccess.Write) && CanSeek)
                         {
                             // Flush the write buffers, switch to reading at the write position
-                            int offset = Tell();
+                            var offset = Tell();
                             FlushWriteBuffer();
                             writeOffset = writePosition = 0;
                             currentAccess = value;
@@ -2179,7 +2179,7 @@ namespace Pchp.Library.Streams
                         if ((currentAccess == FileAccess.Read) && CanSeek)
                         {
                             // Drop the read buffers, switch to writing at the read position
-                            int offset = Tell();
+                            var offset = Tell();
                             //DropReadBuffer();
                             readBuffers = null;
                             readOffset = readPosition = 0;

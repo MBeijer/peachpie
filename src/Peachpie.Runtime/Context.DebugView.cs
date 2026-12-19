@@ -14,9 +14,9 @@ namespace Pchp.Core
         protected virtual string DebugDisplay => "Context";
 
         /// <summary>Content in debug view.</summary>
-        sealed class ContextDebugView
+        private sealed class ContextDebugView
         {
-            readonly Context _ctx;
+            private readonly Context _ctx;
 
             public ContextDebugView(Context ctx)
             {

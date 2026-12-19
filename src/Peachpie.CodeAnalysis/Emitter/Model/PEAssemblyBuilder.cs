@@ -15,8 +15,8 @@ namespace Pchp.CodeAnalysis.Emit
 {
     internal sealed class PEAssemblyBuilder : PEModuleBuilder, Cci.IAssemblyReference
     {
-        readonly SourceAssemblySymbol _sourceAssembly;
-        ImmutableArray<Cci.IFileReference> _lazyFiles;
+        private readonly SourceAssemblySymbol               _sourceAssembly;
+        private          ImmutableArray<Cci.IFileReference> _lazyFiles;
 
         /// <summary>
         /// The behavior of the C# command-line compiler is as follows:
@@ -35,7 +35,7 @@ namespace Pchp.CodeAnalysis.Emit
         /// <remarks>
         /// In cases 1 and 2b, we expect (metadataName == sourceAssembly.MetadataName).
         /// </remarks>
-        readonly string _metadataName;
+        private readonly string _metadataName;
 
         public PEAssemblyBuilder(
             SourceAssemblySymbol sourceAssembly,
@@ -59,7 +59,7 @@ namespace Pchp.CodeAnalysis.Emit
         {
             get
             {
-                AssemblyNameFlags result = _sourceAssembly.Flags & ~AssemblyNameFlags.PublicKey;
+                var result = _sourceAssembly.Flags & ~AssemblyNameFlags.PublicKey;
 
                 if (!this.PublicKey.IsDefaultOrEmpty)
                     result |= AssemblyNameFlags.PublicKey;
@@ -103,7 +103,7 @@ namespace Pchp.CodeAnalysis.Emit
                 try
                 {
                     var modules = _sourceAssembly.Modules;
-                    for (int i = 1; i < modules.Length; i++)
+                    for (var i = 1; i < modules.Length; i++)
                     {
                         builder.Add((Cci.IFileReference)Translate(modules[i] as IAssemblySymbolInternal, context.Diagnostics));
                     }
@@ -137,9 +137,9 @@ namespace Pchp.CodeAnalysis.Emit
         protected override void AddEmbeddedResourcesFromAddedModules(ArrayBuilder<Cci.ManagedResource> builder, DiagnosticBag diagnostics)
         {
             var modules = _sourceAssembly.Modules;
-            int count = modules.Length;
+            var count = modules.Length;
 
-            for (int i = 1; i < count; i++)
+            for (var i = 1; i < count; i++)
             {
                 var file = (Cci.IFileReference)Translate(modules[i] as IAssemblySymbolInternal, diagnostics);
 

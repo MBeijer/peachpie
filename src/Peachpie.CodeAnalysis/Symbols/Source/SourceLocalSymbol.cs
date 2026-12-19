@@ -50,7 +50,7 @@ namespace Pchp.CodeAnalysis.Symbols
     internal class SourceLocalSymbol : Symbol, ILocalSymbol, ILocalSymbolInternal
     {
         readonly protected SourceRoutineSymbol _routine;
-        readonly string _name;
+        private readonly   string              _name;
 
         public SourceLocalSymbol(SourceRoutineSymbol routine, string name, TextSpan span)
         {
@@ -152,7 +152,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
     internal class SynthesizedLocalSymbol : SourceLocalSymbol
     {
-        readonly TypeSymbol _type;
+        private readonly TypeSymbol _type;
 
         public SynthesizedLocalSymbol(SourceRoutineSymbol routine, string name, TypeSymbol type)
             : base(routine, name + "'", default(TextSpan))

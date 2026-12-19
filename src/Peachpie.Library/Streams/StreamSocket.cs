@@ -271,7 +271,7 @@ namespace Pchp.Library.Streams
             }
 
             //
-            int port = 0;
+            var port = 0;
 
             if (TryParseSocketAddr(localSocket, out _, out var protocol, ref port, out var address))
             {
@@ -644,12 +644,9 @@ namespace Pchp.Library.Streams
 
         #region Connect
 
-        static SslStream OpenSslStream(Socket socket, string remoteHost, CryptoMethod cryptomethod)
+        private static SslStream OpenSslStream(Socket socket, string remoteHost, CryptoMethod cryptomethod)
         {
-            var sslstream = new SslStream(new NetworkStream(socket, System.IO.FileAccess.ReadWrite, false), false,
-                            null, //(sender, certificate, chain, sslPolicyErrors) => true,
-                            null, //(sender, targetHost, localCertificates, remoteCertificate, acceptableIssuers) => ??,
-                            EncryptionPolicy.AllowNoEncryption);
+            var sslstream = new SslStream(new NetworkStream(socket, System.IO.FileAccess.ReadWrite, false), false);
 
             // TODO: cryptomethod -> SslProtocols
 
@@ -666,7 +663,7 @@ namespace Pchp.Library.Streams
             return sslstream;
         }
 
-        static bool TryParseSocketAddr(string addressString, out bool isSsl, out ProtocolType protocol, ref int port, out IPAddress address)
+        private static bool TryParseSocketAddr(string addressString, out bool isSsl, out ProtocolType protocol, ref int port, out IPAddress address)
         {
             isSsl = false;
             protocol = ProtocolType.Tcp;
@@ -706,7 +703,7 @@ namespace Pchp.Library.Streams
                     return false;
                 }
 
-                addressString = addressString.Substring(protoIdx + protoSeparator.Length);
+                addressString = addressString[(protoIdx + protoSeparator.Length)..];
             }
 
             var colonIdx = addressString.IndexOf(':');

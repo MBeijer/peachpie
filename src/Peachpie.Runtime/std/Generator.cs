@@ -32,12 +32,12 @@ public class Generator : Iterator
     /// <summary>
     /// Lifted local variables from the state machine function.
     /// </summary>
-    readonly PhpArray _locals;
+    private readonly PhpArray _locals;
 
     /// <summary>
     /// Temporal locals of the state machine function.
     /// </summary>
-    readonly PhpArray _tmpLocals;
+    private readonly PhpArray _tmpLocals;
 
     /// <summary>
     /// Bound `$this` for non-static enumerator methods, <c>null</c> for static ones.
@@ -76,13 +76,15 @@ public class Generator : Iterator
     /// <summary>
     /// Helper variables used for <see cref="rewind"/> and <see cref="checkIfRunToFirstYieldIfNotRun"/>
     /// </summary>
-    bool _runToFirstYield; // Might get replaced by _state logic
-    bool _runAfterFirstYield;
+    private bool _runToFirstYield; // Might get replaced by _state logic
+
+    private bool _runAfterFirstYield;
 
     #endregion
 
     #region HelperLocalProperties
-    bool isInValidState { get => (_state >= 0); }
+
+    private bool isInValidState { get => (_state >= 0); }
     #endregion  
 
     #region Constructors

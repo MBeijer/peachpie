@@ -15,9 +15,9 @@ namespace Pchp.CodeAnalysis.Errors
     /// </summary>
     internal class ErrorSink : IErrorSink<Span>
     {
-        readonly PhpSyntaxTree _syntaxTree;
+        private readonly PhpSyntaxTree _syntaxTree;
 
-        List<Diagnostic> _diagnostics;
+        private List<Diagnostic> _diagnostics;
 
         public ErrorSink(PhpSyntaxTree syntaxTree)
         {

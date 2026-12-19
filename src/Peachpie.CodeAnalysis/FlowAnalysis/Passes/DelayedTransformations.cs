@@ -30,7 +30,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
         public bool Apply()
         {
-            bool changed = false;
+            var changed = false;
 
             foreach (var routine in UnreachableRoutines)
             {

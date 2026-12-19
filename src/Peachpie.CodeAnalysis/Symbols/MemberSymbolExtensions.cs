@@ -259,10 +259,10 @@ namespace Pchp.CodeAnalysis.Symbols
         internal static NamespaceOrTypeSymbol OfMinimalArity(this IEnumerable<NamespaceOrTypeSymbol> symbols)
         {
             NamespaceOrTypeSymbol minAritySymbol = null;
-            int minArity = Int32.MaxValue;
+            var minArity = Int32.MaxValue;
             foreach (var symbol in symbols)
             {
-                int arity = GetMemberArity(symbol);
+                var arity = GetMemberArity(symbol);
                 if (arity < minArity)
                 {
                     minArity = arity;
@@ -463,17 +463,17 @@ namespace Pchp.CodeAnalysis.Symbols
                     returnTypeCustomModifiers = ImmutableArray<CustomModifier>.Empty;
                     break;
                 case SymbolKind.Field:
-                    FieldSymbol field = (FieldSymbol)member;
+                    var field = (FieldSymbol)member;
                     returnType = field.Type;
                     returnTypeCustomModifiers = ImmutableArray<CustomModifier>.Empty;
                     break;
                 case SymbolKind.Method:
-                    MethodSymbol method = (MethodSymbol)member;
+                    var method = (MethodSymbol)member;
                     returnType = method.ReturnType;
                     returnTypeCustomModifiers = method.ReturnTypeCustomModifiers;
                     break;
                 case SymbolKind.Property:
-                    PropertySymbol property = (PropertySymbol)member;
+                    var property = (PropertySymbol)member;
                     returnType = property.Type;
                     returnTypeCustomModifiers = property.TypeCustomModifiers;
                     break;

@@ -23,11 +23,11 @@ namespace Peachpie.Library.XmlDom
                 throw new ArgumentNullException(nameof(qualifiedName));
             }
 
-            int index = qualifiedName.IndexOf(':');
+            var index = qualifiedName.IndexOf(':');
             if (index >= 0)
             {
-                prefix = qualifiedName.Substring(0, index);
-                localName = qualifiedName.Substring(index + 1);
+                prefix    = qualifiedName[..index];
+                localName = qualifiedName[(index + 1)..];
             }
             else
             {
@@ -217,13 +217,13 @@ namespace Peachpie.Library.XmlDom
             LoadHtml(xmldoc, htmldoc.DocumentNode);
         }
 
-        static XmlAttribute CreateAttributeFromHtml(XmlDocument xmldoc, HtmlAttribute html_attr)
+        private static XmlAttribute CreateAttributeFromHtml(XmlDocument xmldoc, HtmlAttribute html_attr)
         {
             var name = html_attr.OriginalName;
 
             // https://github.com/peachpiecompiler/peachpie/issues/791
             // HtmlAgilityPack may leave closing "/" as a part of attribute name, trim it
-            if (name.LastChar() == '/') name = name.Substring(0, name.Length - 1);
+            if (name.LastChar() == '/') name = name[..^1];
 
             //
             var element_attr = xmldoc.CreateAttribute(name);
@@ -237,7 +237,7 @@ namespace Peachpie.Library.XmlDom
             return element_attr;
         }
 
-        static XmlElement EnsureNode(XmlNode root, string elementName, XmlElement? existing = null)
+        private static XmlElement EnsureNode(XmlNode root, string elementName, XmlElement? existing = null)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
 
@@ -259,7 +259,7 @@ namespace Peachpie.Library.XmlDom
             return node;
         }
 
-        static XmlNode AppendChildElement(XmlNode containing, XmlNode node)
+        private static XmlNode AppendChildElement(XmlNode containing, XmlNode node)
         {
             if (containing == null) throw new ArgumentNullException(nameof(containing));
             if (node == null) throw new ArgumentNullException(nameof(node));
@@ -331,7 +331,7 @@ namespace Peachpie.Library.XmlDom
             return node;
         }
 
-        static void LoadHtml(this XmlNode containing, HtmlNode node)
+        private static void LoadHtml(this XmlNode containing, HtmlNode node)
         {
             //var dtd = HtmlXmlDtdResolver.DefaultDtd;
             var xmldoc = containing.GetXmlDocument();
@@ -380,7 +380,7 @@ namespace Peachpie.Library.XmlDom
 
                     // attributes
                     var attrs = node.Attributes;
-                    for (int ai = 0; ai < attrs.Count; ai++)
+                    for (var ai = 0; ai < attrs.Count; ai++)
                     {
                         if (element_attrs == null)
                         {
@@ -421,13 +421,13 @@ namespace Peachpie.Library.XmlDom
         /// <summary>
         /// The string must contain only the following characters 0x20; 0x10; 0x13; and 0x9;
         /// </summary>
-        static bool IsNullOrWhiteSpaceOnly(string str)
+        private static bool IsNullOrWhiteSpaceOnly(string str)
         {
             // NOTE: String.IsNullOrWhiteSpace() treats all Unicode whitespaces! for use with XmlWhitespace we only allow &#20; &#10; &#13; and &#9;
 
             if (str != null)
             {
-                for (int i = 0; i < str.Length; i++)
+                for (var i = 0; i < str.Length; i++)
                 {
                     var ch = str[i];
                     if (ch != ' '/*32*/ && ch != '\n' && ch != '\r' && ch != '\t')
@@ -446,7 +446,7 @@ namespace Peachpie.Library.XmlDom
         /// <summary>
         /// Simple parser getting words subsequently.
         /// </summary>
-        static bool ConsumeToken(string text, ref int pos, out ReadOnlySpan<char> token)
+        private static bool ConsumeToken(string text, ref int pos, out ReadOnlySpan<char> token)
         {
             if (text == null)
             {
@@ -468,7 +468,7 @@ namespace Peachpie.Library.XmlDom
             }
 
             // word:
-            int start = pos;
+            var start = pos;
             if (text[pos] == '\"')
             {
                 pos++;
@@ -503,10 +503,12 @@ namespace Peachpie.Library.XmlDom
             return token.Length != 0; // token found and valid (not '>')
         }
 
-        readonly static HashSet<string> s_headtags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "meta", "title", "style", "base", "link", "script", "noscript",
-        };
+        private readonly static HashSet<string> s_headtags =
+        [
+            with(StringComparer.OrdinalIgnoreCase),
+            "meta", "title", "style",
+            "base", "link", "script", "noscript",
+        ];
 
         /// <summary>
         /// Gets value indicating the element should be nested in <c>html/head</c> node.
@@ -525,11 +527,11 @@ namespace Peachpie.Library.XmlDom
             {
                 name = "html"; // default
 
-                int pos = doctypeprefix.Length;
-                int index = 0; // token index
+                var pos = doctypeprefix.Length;
+                var index = 0; // token index
 
                 // <!DOCTYPE {NAME} PUBLIC|SYSTEM {ID1} {ID2}>
-                string pub = string.Empty;
+                var pub = string.Empty;
 
                 while (ConsumeToken(text, ref pos, out var token))
                 {

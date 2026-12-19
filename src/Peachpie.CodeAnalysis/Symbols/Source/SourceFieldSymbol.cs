@@ -52,12 +52,12 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #endregion
 
-        readonly SourceTypeSymbol _containingType;
-        readonly string _fieldName;
+        private readonly SourceTypeSymbol _containingType;
+        private readonly string           _fieldName;
 
-        readonly PhpPropertyKind _fieldKind;
+        private readonly PhpPropertyKind _fieldKind;
 
-        readonly Location _location;
+        private readonly Location _location;
 
         /// <summary>
         /// Optional associated PHPDoc block defining the field type hint.
@@ -67,17 +67,17 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Declared accessibility - private, protected or public.
         /// </summary>
-        readonly Accessibility _accessibility;
+        private readonly Accessibility _accessibility;
 
-        readonly BoundExpression _initializer;
+        private readonly BoundExpression _initializer;
 
         /// <summary>
         /// Optional. Typed constant or typed field.
         /// In case of field, we must asusme the value can be referenced (wrapped into PhpAlias).
         /// </summary>
-        readonly TypeRef _typeRef;
+        private readonly TypeRef _typeRef;
 
-        ImmutableArray<AttributeData> _attributes;
+        private ImmutableArray<AttributeData> _attributes;
 
         /// <summary>
         /// Gets enumeration of property source attributes.
@@ -105,9 +105,10 @@ namespace Pchp.CodeAnalysis.Symbols
                 return ReferenceEquals(_originaldefinition, this) ? null : _originaldefinition;
             }
         }
-        FieldSymbol _originaldefinition;
 
-        FieldSymbol ResolveOverridenDefinition()
+        private FieldSymbol _originaldefinition;
+
+        private FieldSymbol ResolveOverridenDefinition()
         {
             // lookup base types whether this field declaration isn't a redefinition
             if (this.FieldKind == PhpPropertyKind.InstanceField)
@@ -164,7 +165,8 @@ namespace Pchp.CodeAnalysis.Symbols
                 return _fieldAccessorProperty;
             }
         }
-        PropertySymbol _fieldAccessorProperty;
+
+        private PropertySymbol _fieldAccessorProperty;
 
         public SourceFieldSymbol(
             SourceTypeSymbol type, string name, Location location, Accessibility accessibility,
@@ -213,7 +215,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         public override bool IsVolatile => false;
 
-        public override ImmutableArray<Location> Locations => ImmutableArray.Create(_location);
+        public override ImmutableArray<Location> Locations => [_location];
 
         internal override bool HasRuntimeSpecialName => false;
 

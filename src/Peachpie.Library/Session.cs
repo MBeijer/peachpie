@@ -210,7 +210,7 @@ namespace Pchp.Library
 
         #region Nested class: SessionConfiguration
 
-        sealed class SessionConfiguration : IPhpSessionConfiguration
+        private sealed class SessionConfiguration : IPhpSessionConfiguration
         {
             public const string DefaultSessionName = "PEACHSESSID";
 
@@ -292,7 +292,7 @@ namespace Pchp.Library
 
         #endregion
 
-        static SessionConfiguration GetSessionConfiguration(this IPhpConfigurationService config)
+        private static SessionConfiguration GetSessionConfiguration(this IPhpConfigurationService config)
         {
             return (SessionConfiguration)config.Get<IPhpSessionConfiguration>();
         }
@@ -302,17 +302,17 @@ namespace Pchp.Library
         /// <summary>
         /// Implementation of our <see cref="PhpSessionHandler"/> that uses provided <see cref="SessionHandlerInterface"/>.
         /// </summary>
-        sealed class UserHandlerInternal : PhpSessionHandler
+        private sealed class UserHandlerInternal : PhpSessionHandler
         {
-            readonly SessionHandlerInterface/*!*/_handler;
+            private readonly SessionHandlerInterface/*!*/_handler;
 
-            static System.DateTime _gc_last = System.DateTime.UtcNow;
-            static readonly object _gc_lock = new object();
-            const int _gc_maxlifetime = 1440;
+            private static          System.DateTime _gc_last        = System.DateTime.UtcNow;
+            private static readonly object          _gc_lock        = new object();
+            private const           int             _gc_maxlifetime = 1440;
 
-            bool _isnewsession;
-            string _lazyid = null;
-            string _lazyname;
+            private bool   _isnewsession;
+            private string _lazyid = null;
+            private string _lazyname;
 
             public UserHandlerInternal(SessionHandlerInterface handler)
             {
@@ -322,7 +322,7 @@ namespace Pchp.Library
             /// <summary>
             /// Checks whether to perform gc.
             /// </summary>
-            static bool GarbageCollectionCheck()
+            private static bool GarbageCollectionCheck()
             {
                 var perform_gc = _gc_last.AddSeconds(_gc_maxlifetime) < System.DateTime.UtcNow;
                 if (perform_gc)
@@ -469,10 +469,11 @@ namespace Pchp.Library
         /// <summary>
         /// Implementats <see cref="SessionHandlerInterface"/> with callback functions.
         /// </summary>
-        sealed class CustomSessionHandler : SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
+        private sealed class CustomSessionHandler : SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
         {
-            readonly Context _ctx;
-            readonly IPhpCallable
+            private readonly Context _ctx;
+
+            private readonly IPhpCallable
                 _open, _close, _read, _write,
                 _destroy, _gc,
                 _create_sid, _validate_sid, _update_timestamp;
@@ -543,7 +544,7 @@ namespace Pchp.Library
         /// <summary>
         /// Gets <see cref="IHttpPhpContext"/> if available. Otherwise <c>null</c> is returned and warning thrown.
         /// </summary>
-        static IHttpPhpContext GetHttpPhpContext(Context ctx)
+        private static IHttpPhpContext GetHttpPhpContext(Context ctx)
         {
             var webctx = ctx.HttpPhpContext;
             if (webctx == null)
@@ -558,7 +559,7 @@ namespace Pchp.Library
         /// Gets handler to be used to serialize and deserialize session data.
         /// </summary>
         /// <returns><see cref="Serializer"/> to be used to serialize and deserialize session data. Cannot be <c>null</c>.</returns>
-        static Serializer GetSerializeHandler(Context ctx)
+        private static Serializer GetSerializeHandler(Context ctx)
         {
             //var handlername = ctx.Configuration.GetSessionConfiguration().SerializeHandler;
             //if (handlername != null)
@@ -607,7 +608,7 @@ namespace Pchp.Library
             var webctx = GetHttpPhpContext(ctx);
             if (webctx != null)
             {
-                string result = webctx.CacheControl ?? "public";
+                var result = webctx.CacheControl ?? "public";
 
                 if (!string.IsNullOrEmpty(cache_limiter))
                 {
@@ -694,7 +695,7 @@ namespace Pchp.Library
         /// </summary>
         public static string session_id(Context ctx, string newid = null)
         {
-            string id = string.Empty;
+            var id = string.Empty;
 
             var webctx = GetHttpPhpContext(ctx);
             if (webctx != null && webctx.SessionHandler != null)

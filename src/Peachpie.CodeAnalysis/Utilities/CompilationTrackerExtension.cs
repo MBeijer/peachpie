@@ -15,7 +15,7 @@ namespace Pchp.CodeAnalysis.Utilities
         /// </summary>
         public struct TimeSpanMetric : IDisposable
         {
-            readonly ImmutableArray<IObserver<object>> _observers;
+            private readonly ImmutableArray<IObserver<object>> _observers;
             public string Name;
             public DateTime Start;
 
@@ -60,7 +60,7 @@ namespace Pchp.CodeAnalysis.Utilities
             }
         }
 
-        static void OnCompleted(IObserver<object> o)
+        private static void OnCompleted(IObserver<object> o)
         {
             try { o.OnCompleted(); }
             catch
@@ -90,7 +90,7 @@ namespace Pchp.CodeAnalysis.Utilities
             }
         }
 
-        static void TrackMetric(this ImmutableArray<IObserver<object>> observers, string name, double value)
+        private static void TrackMetric(this ImmutableArray<IObserver<object>> observers, string name, double value)
         {
             if (!observers.IsDefaultOrEmpty)
             {

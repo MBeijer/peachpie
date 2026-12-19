@@ -26,12 +26,12 @@ namespace Pchp.CodeAnalysis.CodeGen
         {
             #region Fields
 
-            readonly CodeGenerator _codegen;
-            readonly LocalScope _parent;
-            readonly ScopeType _type;
-            readonly int _from, _to;
+            private readonly CodeGenerator _codegen;
+            private readonly LocalScope    _parent;
+            private readonly ScopeType     _type;
+            private readonly int           _from, _to;
 
-            SortedSet<BoundBlock> _blocks;
+            private SortedSet<BoundBlock> _blocks;
 
             #endregion
 
@@ -163,24 +163,24 @@ namespace Pchp.CodeAnalysis.CodeGen
 
         #region Fields
 
-        readonly ILBuilder _il;
-        readonly SourceRoutineSymbol _routine;
-        readonly PEModuleBuilder _moduleBuilder;
-        readonly PhpOptimizationLevel _optimizations;
-        readonly bool _emitPdbSequencePoints;
-        readonly DiagnosticBag _diagnostics;
-        readonly DynamicOperationFactory _factory;
+        private readonly ILBuilder               _il;
+        private readonly SourceRoutineSymbol     _routine;
+        private readonly PEModuleBuilder         _moduleBuilder;
+        private readonly PhpOptimizationLevel    _optimizations;
+        private readonly bool                    _emitPdbSequencePoints;
+        private readonly DiagnosticBag           _diagnostics;
+        private readonly DynamicOperationFactory _factory;
 
         /// <summary>
         /// Place for loading a reference to <c>Pchp.Core.Context</c>.
         /// </summary>
-        readonly IPlace _contextPlace;
+        private readonly IPlace _contextPlace;
 
         /// <summary>
         /// Place referring array of locals variables.
         /// This is valid for global scope, local scope with unoptimized locals and generators.
         /// </summary>
-        readonly IPlace _localsPlaceOpt;
+        private readonly IPlace _localsPlaceOpt;
 
         /// <summary>
         /// Place referring array to temporal local variables.
@@ -188,25 +188,27 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <remarks>
         /// Must not be null if method contains any synthesized temporal local variables as they need to be indirect.
         /// </remarks>
-        readonly IPlace _tmpLocalsPlace;
+        private readonly IPlace _tmpLocalsPlace;
 
         /// <summary>
         /// Are locals initilized externally.
         /// </summary>
-        readonly bool _localsInitialized;
+        private readonly bool _localsInitialized;
 
         /// <summary>
         /// Place for loading a reference to <c>this</c>.
         /// </summary>
         public IPlace ThisPlaceOpt => _thisPlace;
-        readonly IPlace _thisPlace;
+
+        private readonly IPlace _thisPlace;
 
         /// <summary>
         /// In case code generator emits body of a generator SM method,
         /// gets reference to synthesized method symbol with additional information.
         /// </summary>
         internal SourceGeneratorSymbol GeneratorStateMachineMethod { get => _smmethod; set => _smmethod = value; }
-        SourceGeneratorSymbol _smmethod;
+
+        private SourceGeneratorSymbol _smmethod;
 
         /// <summary>
         /// Local variable containing the current state of state machine.
@@ -252,9 +254,9 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// <summary>
         /// BoundBlock.Tag value indicating the block was emitted.
         /// </summary>
-        readonly int _emmittedTag;
+        private readonly int _emmittedTag;
 
-        LocalScope _scope = null;
+        private LocalScope _scope = null;
 
         #endregion
 
@@ -289,7 +291,8 @@ namespace Pchp.CodeAnalysis.CodeGen
             get => _typeRefContext ?? this.Routine?.TypeRefContext;
             set => _typeRefContext = value;
         }
-        TypeRefContext _typeRefContext;
+
+        private TypeRefContext _typeRefContext;
 
         public DiagnosticBag Diagnostics => _diagnostics;
 
@@ -309,7 +312,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         public PhpCompilation DeclaringCompilation => _moduleBuilder.Compilation;
 
         /// <summary>Gets <see cref="BoundTypeRefFactory"/> instance.</summary>
-        BoundTypeRefFactory BoundTypeRefFactory => DeclaringCompilation.TypeRefFactory;
+        private BoundTypeRefFactory BoundTypeRefFactory => DeclaringCompilation.TypeRefFactory;
 
         /// <summary>
         /// Gets conversions helper class.
@@ -355,17 +358,19 @@ namespace Pchp.CodeAnalysis.CodeGen
             get => GetSelfType(_callerType ?? (_routine is SourceMethodSymbol ? _routine.ContainingType : null));
             set => _callerType = value;
         }
-        TypeSymbol _callerType;
-        IPlace _callerTypePlace;
 
-        static TypeSymbol GetSelfType(TypeSymbol scope) => scope is SourceTraitTypeSymbol t ? t.TSelfParameter : scope;
+        private TypeSymbol _callerType;
+        private IPlace     _callerTypePlace;
+
+        private static TypeSymbol GetSelfType(TypeSymbol scope) => scope is SourceTraitTypeSymbol t ? t.TSelfParameter : scope;
 
         public SourceFileSymbol ContainingFile
         {
             get => _containingFile;
             internal set => _containingFile = value;
         }
-        SourceFileSymbol _containingFile;
+
+        private SourceFileSymbol _containingFile;
 
         internal ExitBlock ExitBlock => ((ExitBlock)this.Routine.ControlFlowGraph.Exit);
 
@@ -441,7 +446,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             _emitPdbSequencePoints = emittingPdb && true; // routine.GenerateDebugInfo;
         }
 
-        static SourceFileSymbol GetContainingFile(MethodSymbol method)
+        private static SourceFileSymbol GetContainingFile(MethodSymbol method)
         {
             if (ReferenceEquals(method, null)) return null;
             if (method is SourceRoutineSymbol r) return r.ContainingFile;
@@ -456,7 +461,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         }
 
         //Gets appropriate locals place and whether it's inicialized externally or not.
-        IPlace GetLocalsPlace(SourceRoutineSymbol routine, out bool localsAlreadyInitialized)
+        private IPlace GetLocalsPlace(SourceRoutineSymbol routine, out bool localsAlreadyInitialized)
         {
             if (routine is SourceGlobalMethodSymbol)
             {
@@ -524,7 +529,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// </summary>
         internal LocalScope Scope => _scope;
 
-        void GenerateBlock(BoundBlock block)
+        private void GenerateBlock(BoundBlock block)
         {
             // mark the block as emitted
             Debug.Assert(block.Tag != _emmittedTag);
@@ -584,7 +589,7 @@ namespace Pchp.CodeAnalysis.CodeGen
     [DebuggerDisplay("Label {_name}")]
     internal sealed class NamedLabel
     {
-        readonly string _name;
+        private readonly string _name;
 
         public NamedLabel(string name) { _name = name; }
     }

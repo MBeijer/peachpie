@@ -21,26 +21,30 @@ namespace Pchp.CodeAnalysis.CodeGen
             /// <summary>
             /// CallSite_T.Target method.
             /// </summary>
-            public FieldSymbol Target => _target;
-            SubstitutedFieldSymbol _target;
+            public FieldSymbol            Target => _target;
+
+            private SubstitutedFieldSymbol _target;
 
             /// <summary>
             /// CallSite_T field.
             /// </summary>
-            public IPlace Place => new FieldPlace(null, _fld, _cg.Module);
-            SynthesizedFieldSymbol _fld;
+            public IPlace                 Place => new FieldPlace(null, _fld, _cg.Module);
+
+            private SynthesizedFieldSymbol _fld;
 
             /// <summary>
             /// Gets CallSite.Create method.
             /// </summary>
             public MethodSymbol CallSite_Create => _callsite_create;
-            MethodSymbol _callsite_create;
+
+            private MethodSymbol _callsite_create;
 
             /// <summary>
             /// Gets emitted callsite arguments.
             /// </summary>
             public ImmutableArray<TypeSymbol> Arguments => _arguments.AsImmutable();
-            readonly List<TypeSymbol> _arguments = new List<TypeSymbol>();
+
+            private readonly List<TypeSymbol> _arguments = [];
 
             public ImmutableArray<RefKind> ArgumentsRefKinds
             {
@@ -57,7 +61,8 @@ namespace Pchp.CodeAnalysis.CodeGen
                     }
                 }
             }
-            List<RefKind> _argumentsByRef = null;
+
+            private List<RefKind> _argumentsByRef = null;
 
             public void Prepare(CodeGenerator cg)
             {
@@ -127,10 +132,10 @@ namespace Pchp.CodeAnalysis.CodeGen
                 Place.EmitLoad(_cg.Builder);
             }
 
-            DynamicOperationFactory _factory;
+            private DynamicOperationFactory _factory;
 
             /// <summary><see cref="CodeGenerator"/> instance.</summary>
-            CodeGenerator _cg => _factory._cg;
+            private CodeGenerator _cg => _factory._cg;
 
             internal CallSiteData(DynamicOperationFactory factory, string fldname = null)
             {
@@ -183,14 +188,14 @@ namespace Pchp.CodeAnalysis.CodeGen
             /// <summary>Emits arguments to be passed to callsite.</summary>
             public void EmitArgs(ImmutableArray<BoundArgument> args)
             {
-                for (int i = 0; i < args.Length; i++)
+                for (var i = 0; i < args.Length; i++)
                 {
                     EmitArg(args[i]);
                 }
             }
 
             /// <summary>Emits argument to be passed to callsite.</summary>
-            void EmitArg(BoundArgument a)
+            private void EmitArg(BoundArgument a)
             {
                 var expr = a.Value;
 
@@ -224,7 +229,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
                     // emit the root of the chain:
                     TypeSymbol t = null;
-                    bool byref = false;
+                    var byref = false;
 
                     if (!expr.IsConstant() && expr is BoundReferenceExpression varref)
                     {
@@ -273,7 +278,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             /// <summary>
             /// Helper class describing an element of <c>Core.Dynamic.IRuntimeChain</c>.
             /// </summary>
-            sealed class RuntimeChainElement
+            private sealed class RuntimeChainElement
             {
                 /// <summary>Chain runtime element.</summary>
                 public NamedTypeSymbol Type { get; set; }
@@ -343,7 +348,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                 }
             }
 
-            bool TryConstructRuntimeChainElement(BoundExpression expr, out RuntimeChainElement runtimeChainElement)
+            private bool TryConstructRuntimeChainElement(BoundExpression expr, out RuntimeChainElement runtimeChainElement)
             {
                 Debug.Assert(expr != null);
 
@@ -362,10 +367,11 @@ namespace Pchp.CodeAnalysis.CodeGen
                 {
                     runtimeChainElement = new RuntimeChainElement(_cg.CoreTypes.RuntimeChain_Property_T, fieldref.Instance)
                     {
-                        Fields = new List<KeyValuePair<string, BoundOperation>>(1)
-                        {
+                        Fields =
+                        [
+                            with(1),
                             new KeyValuePair<string, BoundOperation>("Name", fieldref.FieldName),
-                        }
+                        ]
                     };
                 }
 
@@ -376,10 +382,11 @@ namespace Pchp.CodeAnalysis.CodeGen
                     {
                         runtimeChainElement = new RuntimeChainElement(_cg.CoreTypes.RuntimeChain_ArrayItem_T, arritem.Array)
                         {
-                            Fields = new List<KeyValuePair<string, BoundOperation>>(1)
-                            {
+                            Fields =
+                            [
+                                with(1),
                                 new KeyValuePair<string, BoundOperation>("Key", arritem.Index),
-                            }
+                            ]
                         };
                     }
                     else
@@ -486,14 +493,14 @@ namespace Pchp.CodeAnalysis.CodeGen
                 => EmitWrapParam(_cg.CoreTypes.Dynamic_UnpackingParam_T.Symbol.Construct(value), value);
         }
 
-        readonly PhpCompilation _compilation;
-        readonly NamedTypeSymbol _container;
-        readonly CodeGenerator _cg;
+        private readonly PhpCompilation  _compilation;
+        private readonly NamedTypeSymbol _container;
+        private readonly CodeGenerator   _cg;
 
-        NamedTypeSymbol _callsitetype;
-        NamedTypeSymbol _callsitetype_generic;
-        MethodSymbol _callsite_generic_create;
-        FieldSymbol _callsite_generic_target;
+        private NamedTypeSymbol _callsitetype;
+        private NamedTypeSymbol _callsitetype_generic;
+        private MethodSymbol    _callsite_generic_create;
+        private FieldSymbol     _callsite_generic_target;
 
         public NamedTypeSymbol Container => _container;
 
@@ -570,8 +577,8 @@ namespace Pchp.CodeAnalysis.CodeGen
             }
 
             var delegateSignature = MakeCallSiteDelegateSignature(callSiteType, loweredReceiver, loweredArguments, loweredRight, resultType);
-            bool returnsVoid = resultType.SpecialType == SpecialType.System_Void;
-            bool hasByRefs = receiverRefKind != RefKind.None || !refKinds.IsDefaultOrEmpty;
+            var returnsVoid = resultType.SpecialType == SpecialType.System_Void;
+            var hasByRefs = receiverRefKind != RefKind.None || !refKinds.IsDefaultOrEmpty;
 
             if (!hasByRefs)
             {
@@ -594,7 +601,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             {
                 byRefs = BitVector.Create(1 + (loweredReceiver != null ? 1 : 0) + loweredArguments.Length + (loweredRight != null ? 1 : 0));
 
-                int j = 1;
+                var j = 1;
                 if (loweredReceiver != null)
                 {
                     byRefs[j++] = receiverRefKind != RefKind.None;
@@ -602,7 +609,7 @@ namespace Pchp.CodeAnalysis.CodeGen
 
                 if (!refKinds.IsDefault)
                 {
-                    for (int i = 0; i < refKinds.Length; i++, j++)
+                    for (var i = 0; i < refKinds.Length; i++, j++)
                     {
                         if (refKinds[i] != RefKind.None)
                         {
@@ -616,7 +623,7 @@ namespace Pchp.CodeAnalysis.CodeGen
                 byRefs = default(BitVector);
             }
 
-            int parameterCount = delegateSignature.Length - (returnsVoid ? 0 : 1);
+            var parameterCount = delegateSignature.Length - (returnsVoid ? 0 : 1);
 
             return _compilation.AnonymousTypeManager.SynthesizeDelegate(parameterCount, byRefs, returnsVoid).Construct(delegateSignature);
         }
@@ -625,7 +632,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         {
             var systemObjectType = (TypeSymbol)_compilation.ObjectType;
             var result = new TypeSymbol[1 + (receiver != null ? 1 : 0) + arguments.Length + (right != null ? 1 : 0) + (resultType.SpecialType == SpecialType.System_Void ? 0 : 1)];
-            int j = 0;
+            var j = 0;
 
             // CallSite:
             result[j++] = callSiteType;
@@ -637,7 +644,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             }
 
             // argument types:
-            for (int i = 0; i < arguments.Length; i++)
+            for (var i = 0; i < arguments.Length; i++)
             {
                 result[j++] = arguments[i];
             }

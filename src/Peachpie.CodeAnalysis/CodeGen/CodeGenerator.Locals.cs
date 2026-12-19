@@ -59,12 +59,12 @@ namespace Pchp.CodeAnalysis.CodeGen
         /// </summary>
         public class TemporaryLocalDefinition : IPlace, IDisposable
         {
-            CodeGenerator _cg;
+            private CodeGenerator _cg;
 
-            LocalDefinition _loc;
+            private LocalDefinition _loc;
 
-            string _tempName;
-            TypeSymbol _type;
+            private string     _tempName;
+            private TypeSymbol _type;
 
             public bool IsValid => _tempName != null || _loc != null;
 
@@ -177,7 +177,7 @@ namespace Pchp.CodeAnalysis.CodeGen
             }
         }
 
-        int _tempLocalCounter;
+        private int _tempLocalCounter;
 
         /// <summary>
         /// Returns a temporary local variable of a specified <see cref="TypeSymbol"/>.

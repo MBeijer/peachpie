@@ -16,7 +16,7 @@ namespace Pchp.CodeAnalysis.Utilities
 
         public static string GetRelativePath(string path, string basedir)
         {
-            int levelups = 0;
+            var levelups = 0;
 
             while (!path.StartsWith(basedir, StringComparison.CurrentCultureIgnoreCase))
             {
@@ -37,7 +37,7 @@ namespace Pchp.CodeAnalysis.Utilities
 
             return
                 string.Join(string.Empty, Enumerable.Repeat(".." + PathUtilities.DirectorySeparatorStr, levelups)) +
-                path.Substring(basedir.Length + 1);
+                path[(basedir.Length + 1)..];
         }
 
         /// <summary>

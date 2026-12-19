@@ -26,7 +26,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        TypeRefContext _typeCtx;
+        private TypeRefContext _typeCtx;
 
         /// <summary>
         /// Routine flags lazily collected during code analysis.

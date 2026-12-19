@@ -14,7 +14,7 @@ namespace Pchp.Library.Phar
 {
     internal sealed class PharExtension
     {
-        sealed class PharWrapper : StreamWrapper
+        private sealed class PharWrapper : StreamWrapper
         {
             public static string scheme => "phar";
 
@@ -26,7 +26,7 @@ namespace Pchp.Library.Phar
 
             public override bool IsUrl => true;
 
-            static bool TryResolvePhar(Context ctx, ReadOnlySpan<char> path, out CachedPhar phar, out ReadOnlySpan<char> entry)
+            private static bool TryResolvePhar(Context ctx, ReadOnlySpan<char> path, out CachedPhar phar, out ReadOnlySpan<char> entry)
             {
                 return TryResolvePhar(pharpath =>
                 {
@@ -44,7 +44,7 @@ namespace Pchp.Library.Phar
                 }, path, out phar, out entry);
             }
 
-            static bool TryResolvePhar(Func<string, CachedPhar> resolver, ReadOnlySpan<char> path, out CachedPhar phar, out ReadOnlySpan<char> entry)
+            private static bool TryResolvePhar(Func<string, CachedPhar> resolver, ReadOnlySpan<char> path, out CachedPhar phar, out ReadOnlySpan<char> entry)
             {
                 phar = default;
                 entry = default;
@@ -57,7 +57,7 @@ namespace Pchp.Library.Phar
                     }
 
                     // slice off the scheme://
-                    path = path.Slice(schemespan.Length + 3);
+                    path = path[(schemespan.Length + 3)..];
                 }
 
                 if (path.IsEmpty)
@@ -66,17 +66,17 @@ namespace Pchp.Library.Phar
                 }
 
                 // find the phar
-                for (int slash = 0; slash <= path.Length; slash++)
+                for (var slash = 0; slash <= path.Length; slash++)
                 {
                     if (slash == path.Length || PathUtils.IsDirectorySeparator(path[slash]))
                     {
-                        var pharpath = path.Slice(0, slash);
+                        var pharpath = path[..slash];
 
                         phar = resolver(pharpath.ToString());
 
                         if (phar != null)
                         {
-                            entry = slash < path.Length ? path.Slice(slash + 1) : ReadOnlySpan<char>.Empty;
+                            entry = slash < path.Length ? path[(slash + 1)..] : ReadOnlySpan<char>.Empty;
                             return true;
                         }
                     }

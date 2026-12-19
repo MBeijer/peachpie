@@ -17,7 +17,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
     /// </summary>
     internal sealed class BuilderVisitor : TreeVisitor
     {
-        readonly SemanticsBinder/*!*/_binder;
+        private readonly SemanticsBinder/*!*/_binder;
         private BoundBlock/*!*/_current;
         private Dictionary<string, ControlFlowGraph.LabelBlockState> _labels;
         private List<BreakTargetScope> _breakTargets;
@@ -279,7 +279,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
         private CaseBlock/*!*/NewBlock(SwitchItem item)
         {
-            BoundItemsBag<BoundExpression> caseValueBag = item is CaseItem caseItem
+            var caseValueBag = item is CaseItem caseItem
                 ? _binder.BindWholeExpression(caseItem.CaseVal, BoundAccess.Read)
                 : BoundItemsBag<BoundExpression>.Empty; // BoundItem -eq null => DefaultItem
 
@@ -361,7 +361,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
         #region Declaration Statements
 
-        void AddUnconditionalDeclaration(BoundStatement decl)
+        private void AddUnconditionalDeclaration(BoundStatement decl)
         {
             if (_declarations == null)
             {
@@ -387,7 +387,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
         }
 
-        bool DeclareConditionally(TypeDecl x)
+        private bool DeclareConditionally(TypeDecl x)
         {
             if (x.IsConditional)
             {
@@ -403,7 +403,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             bool IsDeclared(QualifiedName qname)
             {
                 if (_declarations != null &&
-                    _declarations.OfType<TypeDecl>().FirstOrDefault(t => t.QualifiedName == qname) != default)
+                    _declarations.Any(statement => statement is BoundTypeDeclStatement type && type.TypeDecl.QualifiedName == qname))
                 {
                     return true;
                 }
@@ -662,8 +662,8 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         {
             var end = NewBlock();
 
-            bool hasActions = actionExpr != null && actionExpr.Count != 0;
-            bool hasConditions = condExpr != null && condExpr.Count != 0;
+            var hasActions = actionExpr != null && actionExpr.Count != 0;
+            var hasConditions = condExpr != null && condExpr.Count != 0;
 
             // { initializer }
             if (initExpr != null && initExpr.Count != 0)
@@ -772,7 +772,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
             else if (x.Type == JumpStmt.Types.Break || x.Type == JumpStmt.Types.Continue)
             {
-                int level = (x.Expression is LongIntLiteral)
+                var level = (x.Expression is LongIntLiteral)
                     ? (int)((LongIntLiteral)x.Expression).Value
                     : 1;
 
@@ -859,9 +859,9 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
             var end = NewBlock();
 
-            bool hasDefault = false;
+            var hasDefault = false;
             var cases = new List<CaseBlock>(items.Length);
-            for (int i = 0; i < items.Length; i++)
+            for (var i = 0; i < items.Length; i++)
             {
                 cases.Add(NewBlock(items[i]));
                 hasDefault |= (items[i] is DefaultItem);
@@ -887,7 +887,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
             OpenBreakScope(end, end); // NOTE: inside switch, Continue ~ Break
 
-            for (int i = 0; i < cases.Count; i++)
+            for (var i = 0; i < cases.Count; i++)
             {
                 OpenScope(_current);
 
@@ -927,7 +927,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             if (x.Catches != null)
             {
                 var catchBuilder = ImmutableArray.CreateBuilder<CatchBlock>(x.Catches.Length);
-                for (int i = 0; i < x.Catches.Length; i++)
+                for (var i = 0; i < x.Catches.Length; i++)
                 {
                     catchBuilder.Add(NewBlock(x.Catches[i]));
                 }
@@ -956,7 +956,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             var oldstates1 = _binder.StatesCount;
 
             // built catches
-            for (int i = 0; i < catchBlocks.Length; i++)
+            for (var i = 0; i < catchBlocks.Length; i++)
             {
                 _current = WithOpenScope(WithNewOrdinal(catchBlocks[i]), LocalScope.Catch);
                 VisitElement(x.Catches[i].Body);

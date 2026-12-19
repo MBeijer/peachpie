@@ -21,7 +21,7 @@ namespace Peachpie.Runtime.Dynamic
             return mb;
         });
 
-        static ConstructorInfo? ResolveFieldInitCtor(Type type)
+        private static ConstructorInfo? ResolveFieldInitCtor(Type type)
         {
             ConstructorInfo? basector = null;
 
@@ -80,7 +80,7 @@ namespace Peachpie.Runtime.Dynamic
             var basector = ResolveFieldInitCtor(type);
             if (basector != null)
             {
-                var cb = tb.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, new[] { typeof(Context) });
+                var cb = tb.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, [typeof(Context)]);
                 // cb.DefineParameter(1, ParameterAttributes.None, "ctx");
                 cb.InitLocals = true;
                 var il = cb.GetILGenerator();

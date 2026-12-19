@@ -108,7 +108,8 @@ namespace Peachpie.AspNetCore.Web
                 _headersSending -= value;
             }
         }
-        Action _headersSending;
+
+        private Action _headersSending;
 
         /// <summary>
         /// Gets or sets HTTP response status code.
@@ -197,7 +198,8 @@ namespace Peachpie.AspNetCore.Web
                 _sessionhandler = value;
             }
         }
-        PhpSessionHandler _sessionhandler;
+
+        private PhpSessionHandler _sessionhandler;
 
         /// <summary>
         /// Gets or sets session state.
@@ -218,7 +220,7 @@ namespace Peachpie.AspNetCore.Web
             var path = req_path.TrimEnd(UrlSeparator);
             var script = ScriptInfo.Empty;
 
-            for (int level = 0; ; level++)
+            for (var level = 0; ; level++)
             {
                 // /a/b/file.php
                 if (PathUtils.GetExtension(path).Length != 0 && (script = ScriptsMap.GetDeclaredScript(path)).IsValid)
@@ -238,7 +240,7 @@ namespace Peachpie.AspNetCore.Web
                 var slash = path.LastIndexOf(UrlSeparator);
                 if (slash >= 0)
                 {
-                    path = path.Slice(0, slash);
+                    path = path[..slash];
                 }
                 else
                 {
@@ -249,7 +251,7 @@ namespace Peachpie.AspNetCore.Web
 
             //
             path_info = path.Length < req_path.Length && req_path != "/".AsSpan()
-                ? req_path.Slice(path.Length).ToString()
+                ? req_path[path.Length..].ToString()
                 : null;
 
             return script;
@@ -263,9 +265,9 @@ namespace Peachpie.AspNetCore.Web
         /// </remarks>
         public TaskCompletionSource<RequestCompletionReason> RequestCompletionSource { get; } = new TaskCompletionSource<RequestCompletionReason>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        readonly object _timeLimitLock = new object();
-        Timer _requestLimitTimer;
-        bool _shuttingDown;
+        private readonly object _timeLimitLock = new object();
+        private          Timer  _requestLimitTimer;
+        private          bool   _shuttingDown;
 
         internal TimeSpan ExpiredTimeLimit { get; private set; }
 
@@ -341,7 +343,7 @@ namespace Peachpie.AspNetCore.Web
             }
         }
 
-        void AddServerScriptItems(ScriptInfo script, string path_info)
+        private void AddServerScriptItems(ScriptInfo script, string path_info)
         {
             var array = this.Server;
 
@@ -387,8 +389,8 @@ namespace Peachpie.AspNetCore.Web
 
         public override IHttpPhpContext HttpPhpContext => this;
 
-        public override Encoding StringEncoding => _encoding;
-        readonly Encoding _encoding;
+        public override  Encoding StringEncoding => _encoding;
+        private readonly Encoding _encoding;
 
         /// <summary>
         /// Gets server type interface name.
@@ -403,21 +405,22 @@ namespace Peachpie.AspNetCore.Web
         /// <summary>
         /// Informational string exposing technology powering the web request and version.
         /// </summary>
-        static readonly string s_XPoweredBy = $"PeachPie {ContextExtensions.GetRuntimeInformationalVersion()}";
+        private static readonly string s_XPoweredBy = $"PeachPie {ContextExtensions.GetRuntimeInformationalVersion()}";
 
-        static string DefaultContentType => "text/html; charset=UTF-8";
+        private static string DefaultContentType => "text/html; charset=UTF-8";
 
         /// <summary>
         /// Unique key of item within <see cref="HttpContext.Items"/> associated with this <see cref="Context"/>.
         /// </summary>
-        static object HttpContextItemKey => typeof(Context);
+        private static object HttpContextItemKey => typeof(Context);
 
         /// <summary>
         /// Reference to current <see cref="HttpContext"/>.
         /// Cannot be <c>null</c>.
         /// </summary>
         public HttpContext HttpContext => _httpctx;
-        readonly HttpContext _httpctx;
+
+        private readonly HttpContext _httpctx;
 
         public RequestContextCore(HttpContext httpcontext, string rootPath, Encoding encoding)
             : base(httpcontext.RequestServices)
@@ -452,7 +455,7 @@ namespace Peachpie.AspNetCore.Web
         /// </summary>
         internal static Context TryGetFromHttpContext(HttpContext httpctx)
         {
-            if (httpctx != null && httpctx.Items.TryGetValue(HttpContextItemKey, out object obj) && obj is Context ctx && !ctx.IsDisposed)
+            if (httpctx != null && httpctx.Items.TryGetValue(HttpContextItemKey, out var obj) && obj is Context ctx && !ctx.IsDisposed)
             {
                 return ctx;
             }
@@ -460,26 +463,26 @@ namespace Peachpie.AspNetCore.Web
             return null;
         }
 
-        void SetupHeaders()
+        private void SetupHeaders()
         {
             _httpctx.Response.ContentType = DefaultContentType;                         // default content type if not set anything by the application
             _httpctx.Response.Headers["X-Powered-By"] = new StringValues(s_XPoweredBy); //
         }
 
-        static void AddVariables(PhpArray target, IEnumerable<KeyValuePair<string, StringValues>> values)
+        private static void AddVariables(PhpArray target, IEnumerable<KeyValuePair<string, StringValues>> values)
         {
             foreach (var pair in values)
             {
                 var strs = pair.Value;
-                for (int i = 0; i < strs.Count; i++)
+                for (var i = 0; i < strs.Count; i++)
                 {
                     Superglobals.AddVariable(target, pair.Key, strs[i]);
                 }
             }
         }
 
-        IHttpRequestFeature/*!*/HttpRequestFeature => _httpctx.Features.Get<IHttpRequestFeature>();
-        IHttpConnectionFeature/*!*/HttpConnectionFeature => _httpctx.Features.Get<IHttpConnectionFeature>();
+        private IHttpRequestFeature/*!*/    HttpRequestFeature    => _httpctx.Features.Get<IHttpRequestFeature>();
+        private IHttpConnectionFeature/*!*/ HttpConnectionFeature => _httpctx.Features.Get<IHttpConnectionFeature>();
 
         /// <summary>
         /// Loads $_SERVER from <see cref="_httpctx"/>.
@@ -546,8 +549,8 @@ namespace Peachpie.AspNetCore.Web
             array[CommonPhpArrayKeys.SCRIPT_NAME] = PhpValue.Null;  // set in ProcessScript // "/path_to_script.php"
             array[CommonPhpArrayKeys.SCRIPT_FILENAME] = PhpValue.Null; // set in ProcessScript
             array[CommonPhpArrayKeys.PHP_SELF] = PhpValue.Null; // set in ProcessScript
-            array[CommonPhpArrayKeys.QUERY_STRING] = (PhpValue)(!string.IsNullOrEmpty(request.QueryString) ? request.QueryString.Substring(1) : string.Empty);
-            foreach (KeyValuePair<string, StringValues> header in request.Headers)
+            array[CommonPhpArrayKeys.QUERY_STRING] = (PhpValue)(!string.IsNullOrEmpty(request.QueryString) ? request.QueryString[1..] : string.Empty);
+            foreach (var header in request.Headers)
             {
                 // HTTP_{HEADER_NAME} = HEADER_VALUE
                 array.Add(string.Concat("HTTP_" + header.Key.Replace('-', '_').ToUpperInvariant()), header.Value.ToString());
@@ -623,7 +626,7 @@ namespace Peachpie.AspNetCore.Web
                 foreach (var file in _httpctx.Request.Form.Files)
                 {
                     string file_path, type, file_name;
-                    int error = 0;
+                    var error = 0;
 
                     if (!string.IsNullOrEmpty(file.FileName))
                     {

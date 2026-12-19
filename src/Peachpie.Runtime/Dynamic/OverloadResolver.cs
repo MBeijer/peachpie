@@ -67,7 +67,7 @@ namespace Pchp.Core.Dynamic
                 return methods;
             }
 
-            int statics = methods.Count(m => m.IsStatic);
+            var statics = methods.Count(m => m.IsStatic);
             if (statics == 0 || statics == methods.Length)
             {
                 // all methods are instance or static:

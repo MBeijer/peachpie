@@ -148,14 +148,14 @@ namespace Pchp.Library.Standard
         public static string microtime()
         {
             // time from 1970
-            TimeSpan fromUnixEpoch = System_DateTime.UtcNow - DateTimeUtils.UtcStartOfUnixEpoch;
+            var fromUnixEpoch = System_DateTime.UtcNow - DateTimeUtils.UtcStartOfUnixEpoch;
 
             // seconds part to return
-            long seconds = (long)fromUnixEpoch.TotalSeconds;
+            var seconds = (long)fromUnixEpoch.TotalSeconds;
 
             // only remaining time less than one second
-            TimeSpan mSec = fromUnixEpoch.Subtract(new TimeSpan(seconds * 10000000)); // convert seconds to 100 ns
-            double remaining = ((double)mSec.Ticks) / 10000000; // convert from 100ns to seconds
+            var mSec = fromUnixEpoch.Subtract(new TimeSpan(seconds * 10000000)); // convert seconds to 100 ns
+            var remaining = ((double)mSec.Ticks) / 10000000; // convert from 100ns to seconds
 
             return Core.Convert.ToString(remaining) + " " + seconds.ToString(CultureInfo.InvariantCulture);
         }
@@ -346,7 +346,7 @@ namespace Pchp.Library.Standard
             //if (real_usage == false)// TODO: real_usage = false
             //    PhpException.ArgumentValueNotSupported("real_usage");
 
-            long ws = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64;
+            var ws = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64;
             if (ws > int.MaxValue) return int.MaxValue;
             return (int)ws;
         }
@@ -363,7 +363,7 @@ namespace Pchp.Library.Standard
             //if (real_usage == false)// TODO: real_usage = false
             //    PhpException.ArgumentValueNotSupported("real_usage");
 
-            long ws = System.Diagnostics.Process.GetCurrentProcess().NonpagedSystemMemorySize64;    // can't get current thread's memory
+            var ws = System.Diagnostics.Process.GetCurrentProcess().NonpagedSystemMemorySize64;    // can't get current thread's memory
             if (ws > int.MaxValue) return int.MaxValue;
             return (int)ws;
         }
@@ -505,13 +505,13 @@ namespace Pchp.Library.Standard
         /// <param name="part1">A part of the first version.</param>
         /// <param name="part2">A part of the second version.</param>
         /// <returns>The result of parts comparison (-1,0,+1).</returns>
-        static int CompareParts(string part1, string part2)
+        private static int CompareParts(string part1, string part2)
         {
-            string[] parts = { "dev", "alpha", "a", "beta", "b", "RC", " ", "#", "pl", "p" };
-            int[] order = { -1, 0, 1, 1, 2, 2, 3, 4, 5, 6, 6 };
+            string[] parts = ["dev", "alpha", "a", "beta", "b", "RC", " ", "#", "pl", "p"];
+            int[]    order = [-1, 0, 1, 1, 2, 2, 3, 4, 5, 6, 6];
 
-            int i = Array.IndexOf(parts, part1);
-            int j = Array.IndexOf(parts, part2);
+            var i = Array.IndexOf(parts, part1);
+            var j = Array.IndexOf(parts, part2);
             return Math.Sign(order[i + 1] - order[j + 1]);
         }
 
@@ -526,7 +526,7 @@ namespace Pchp.Library.Standard
 		/// The version is split in between a digit following a non-digit and by   
 		/// characters '.', '-', '+', '_'. 
 		/// </remarks>
-		static bool VersionToArray(string version, List<string> result)
+        private static bool VersionToArray(string version, List<string> result)
         {
             if (string.IsNullOrEmpty(version))
             {
@@ -534,9 +534,9 @@ namespace Pchp.Library.Standard
             }
 
             var sb = ObjectPools.GetStringBuilder();
-            char last = '\0';
+            var last = '\0';
 
-            for (int i = 0; i < version.Length; i++)
+            for (var i = 0; i < version.Length; i++)
             {
                 var ch = version[i];
                 if (ch == '-' || ch == '+' || ch == '_' || ch == '.')
@@ -568,8 +568,8 @@ namespace Pchp.Library.Standard
             }
 
             // split into {result}
-            int from = 0;
-            for (int i = 0; i < sb.Length; i++)
+            var from = 0;
+            for (var i = 0; i < sb.Length; i++)
             {
                 if (sb[i] == '.')
                 {
@@ -620,10 +620,10 @@ namespace Pchp.Library.Standard
 
                 int result;
 
-                for (int i = 0; i < Math.Max(v1.Count, v2.Count); i++)
+                for (var i = 0; i < Math.Max(v1.Count, v2.Count); i++)
                 {
-                    string item1 = (i < v1.Count) ? v1[i] : " ";
-                    string item2 = (i < v2.Count) ? v2[i] : " ";
+                    var item1 = (i < v1.Count) ? v1[i] : " ";
+                    var item2 = (i < v2.Count) ? v2[i] : " ";
 
                     if (item1.Length == 0) item1 = "0";
                     if (item2.Length == 0) item2 = "0";

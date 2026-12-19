@@ -114,7 +114,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             cg.Scope.ContinueWith(NextBlock);
         }
 
-        void EmitTryStatement(CodeGenerator cg, bool emitCatchesOnly = false)
+        private void EmitTryStatement(CodeGenerator cg, bool emitCatchesOnly = false)
         {
             // Stack must be empty at beginning of try block.
             cg.Builder.AssertStackEmpty();
@@ -126,9 +126,9 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             // IL requires catches and finally block to be distinct try
             // blocks so if the source contained both a catch and
             // a finally, nested scopes are emitted.
-            bool emitNestedScopes = (!emitCatchesOnly &&
-                //(_catchBlocks.Length != 0) && // always true; there is at least one "catch" block (ScriptDiedException)
-                (_finallyBlock != null && !EmitCatchFinallyOutsideScope));
+            var emitNestedScopes = (!emitCatchesOnly &&
+                                    //(_catchBlocks.Length != 0) && // always true; there is at least one "catch" block (ScriptDiedException)
+                                    (_finallyBlock != null && !EmitCatchFinallyOutsideScope));
 
             // finally block not handled by CLR
             var nextExtraFinallyBlock = cg.ExtraFinallyBlock;
@@ -240,12 +240,11 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
                     Debug.Assert(stateloc.Type.TypeCode == Microsoft.Cci.PrimitiveTypeCode.Int32);
                     
                     cg.Builder.EmitIntegerSwitchJumpTable(
-                        new[]
-                        {
+                        [
                             new KeyValuePair<ConstantValue, object>(ConstantValue.Create((int)CodeGenerator.ExtraFinallyState.None), nextBlockOrExit),
                             new KeyValuePair<ConstantValue, object>(ConstantValue.Create((int)CodeGenerator.ExtraFinallyState.Return), nextExtraFinallyBlock ?? cg.ExitBlock.GetReturnLabel()),
                             //new KeyValuePair<ConstantValue, object>(ConstantValue.Create((int)CodeGenerator.ExtraFinallyState.Exception), nextExtraFinallyBlock ?? cg.ExitBlock.GetRethrowLabel()),
-                        },
+                        ],
                         nextExtraFinallyBlock ?? cg.ExitBlock.GetRethrowLabel(), // ExtraFinallyState.Exception
                         stateloc,
                         Microsoft.Cci.PrimitiveTypeCode.Int32);
@@ -253,7 +252,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
         }
 
-        void EmitScriptDiedBlock(CodeGenerator cg)
+        private void EmitScriptDiedBlock(CodeGenerator cg)
         {
             // handle ScriptDiedException (caused by die or exit) separately and rethrow the exception
 
@@ -267,7 +266,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             il.CloseLocalScope();
         }
 
-        void EmitDefaultCatchBlock(CodeGenerator cg)
+        private void EmitDefaultCatchBlock(CodeGenerator cg)
         {
             if (!EmitCatchFinallyOutsideScope || _finallyBlock?.FlowState == null)
             {
@@ -302,7 +301,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             il.CloseLocalScope();
         }
 
-        void EmitTypeCheck(CodeGenerator cg, BoundTypeRef tref)
+        private void EmitTypeCheck(CodeGenerator cg, BoundTypeRef tref)
         {
             var il = cg.Builder;
 
@@ -327,7 +326,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             // STACK: i4 (boolean)
         }
 
-        void EmitMultipleTypeCheck(CodeGenerator cg, ImmutableArray<BoundTypeRef> trefs)
+        private void EmitMultipleTypeCheck(CodeGenerator cg, ImmutableArray<BoundTypeRef> trefs)
         {
             var il = cg.Builder;
 
@@ -336,7 +335,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             var lblFound = new NamedLabel("filter_found");
             var lblEnd = new NamedLabel("filter_end");
 
-            for (int i = 0; i < trefs.Length; i++)
+            for (var i = 0; i < trefs.Length; i++)
             {
                 il.EmitOpCode(ILOpCode.Dup);
 
@@ -360,7 +359,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             // STACK: i4 (boolean)
         }
 
-        void EmitCatchBlock(CodeGenerator cg, CatchBlock catchBlock)
+        private void EmitCatchBlock(CodeGenerator cg, CatchBlock catchBlock)
         {
             Debug.Assert(catchBlock.Variable == null || catchBlock.Variable.Variable != null);
 
@@ -372,7 +371,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             // set of types we catch in this catch block
             var trefs = catchBlock.TypeRef is TypeRef.BoundMultipleTypeRef mt
                 ? mt.TypeRefs
-                : ImmutableArray.Create((BoundTypeRef)catchBlock.TypeRef);
+                : [(BoundTypeRef)catchBlock.TypeRef];
 
             // do we have to generate .filter or just .catch<type>:
             if (trefs.Length != 1 || trefs[0].ResolvedType.IsErrorTypeOrNull() || !trefs[0].ResolvedType.IsOfType(cg.CoreTypes.Exception))
@@ -447,7 +446,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             il.CloseLocalScope();
         }
 
-        void EmitJumpTable(CodeGenerator cg)
+        private void EmitJumpTable(CodeGenerator cg)
         {
             var yields = cg.Routine.ControlFlowGraph.Yields;
             if (yields.IsDefaultOrEmpty)
@@ -483,7 +482,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             if (yieldExLabels.Count != 0)
             {
                 // emit switch table that based on g._state jumps to appropriate continuation label
-                cg.Builder.EmitIntegerSwitchJumpTable(yieldExLabels.ToArray(), noContinuationLabel, cg.GeneratorStateLocal, Microsoft.Cci.PrimitiveTypeCode.Int32);
+                cg.Builder.EmitIntegerSwitchJumpTable([.. yieldExLabels], noContinuationLabel, cg.GeneratorStateLocal, Microsoft.Cci.PrimitiveTypeCode.Int32);
 
                 cg.Builder.MarkLabel(noContinuationLabel);
             }
@@ -492,13 +491,13 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
     partial class ForeachEnumereeEdge
     {
-        CodeGenerator.TemporaryLocalDefinition _enumeratorLoc, _synthesizedIndexLoc;
-        LocalDefinition _aliasedValueLoc;
-        MethodSymbol _moveNextMethod, _disposeMethod, _currentValue, _currentKey, _current, _iterator_next;
+        private CodeGenerator.TemporaryLocalDefinition _enumeratorLoc, _synthesizedIndexLoc;
+        private LocalDefinition                        _aliasedValueLoc;
+        private MethodSymbol                           _moveNextMethod, _disposeMethod, _currentValue, _currentKey, _current, _iterator_next;
 
         internal object _lbl_MoveNext = new object();
 
-        void EmitReleaseRef(CodeGenerator cg)
+        private void EmitReleaseRef(CodeGenerator cg)
         {
             if (_aliasedValueLoc != null)
             {
@@ -552,7 +551,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
                 .Expect(SpecialType.System_Boolean);
         }
 
-        TypeSymbol EmitGetCurrentHelper(CodeGenerator cg)
+        private TypeSymbol EmitGetCurrentHelper(CodeGenerator cg)
         {
             var getter = _currentValue ?? _current;
             Debug.Assert(getter != null);
@@ -608,7 +607,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
         }
 
-        static bool IsAPairValue(TypeSymbol type, out Symbol key, out Symbol value)
+        private static bool IsAPairValue(TypeSymbol type, out Symbol key, out Symbol value)
         {
             key = value = default;
 
@@ -724,7 +723,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
         }
 
-        void EmitDisposeAndClean(CodeGenerator cg)
+        private void EmitDisposeAndClean(CodeGenerator cg)
         {
             // enumerator.Dispose()
             if (_disposeMethod != null)
@@ -928,7 +927,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
         }
 
-        void EmitBody(CodeGenerator cg)
+        private void EmitBody(CodeGenerator cg)
         {
             Debug.Assert(NextBlock.NextEdge is ForeachMoveNextEdge);
             this.EmitPrepare(cg);
@@ -984,8 +983,8 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
     partial class SwitchEdge
     {
-        static bool IsInt32(object value) => value is int || (value is long && (long)value <= int.MaxValue && (long)value >= int.MinValue);
-        static bool IsString(object value) => value is string;
+        private static bool IsInt32(object value)  => value is int || (value is long && (long)value <= int.MaxValue && (long)value >= int.MinValue);
+        private static bool IsString(object value) => value is string;
 
         internal override void Generate(CodeGenerator cg)
         {
@@ -1010,8 +1009,8 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             else
             {
                 // CIL Switch:
-                bool allConst = this.CaseBlocks.All(c => c.IsDefault || (c.CaseValue.IsOnlyBoundElement && c.CaseValue.BoundElement.ConstantValue.HasValue));
-                bool allIntConst = allConst && this.CaseBlocks.All(c => c.IsDefault || IsInt32(c.CaseValue.BoundElement.ConstantValue.Value));
+                var allConst = this.CaseBlocks.All(c => c.IsDefault || (c.CaseValue.IsOnlyBoundElement && c.CaseValue.BoundElement.ConstantValue.HasValue));
+                var allIntConst = allConst && this.CaseBlocks.All(c => c.IsDefault || IsInt32(c.CaseValue.BoundElement.ConstantValue.Value));
                 //bool allconststrings = allconsts && this.CaseBlocks.All(c => c.IsDefault || IsString(c.CaseValue.ConstantValue.Value));
 
                 var default_block = this.DefaultBlock;
@@ -1084,7 +1083,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
                 cg.ReturnTemporaryLocal(switch_loc);
 
                 // Switch Body
-                for (int i = 0; i < this.CaseBlocks.Length; i++)
+                for (var i = 0; i < this.CaseBlocks.Length; i++)
                 {
                     var next_case = (i + 1 < this.CaseBlocks.Length) ? this.CaseBlocks[i + 1] : null;
 
@@ -1101,7 +1100,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         /// <summary>
         /// Gets case labels.
         /// </summary>
-        static KeyValuePair<ConstantValue, object>[] GetSwitchCaseLabels(IEnumerable<CaseBlock> sections)
+        private static KeyValuePair<ConstantValue, object>[] GetSwitchCaseLabels(IEnumerable<CaseBlock> sections)
         {
             var labelsBuilder = ArrayBuilder<KeyValuePair<ConstantValue, object>>.GetInstance();
             foreach (var section in sections)
@@ -1120,7 +1119,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
         }
 
         // TODO: move to helpers
-        static ConstantValue Int32Constant(object value)
+        private static ConstantValue Int32Constant(object value)
         {
             if (value is int) return ConstantValue.Create((int)value);
             if (value is long) return ConstantValue.Create((int)(long)value);

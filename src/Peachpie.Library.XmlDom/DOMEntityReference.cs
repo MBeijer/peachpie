@@ -69,7 +69,7 @@ namespace Peachpie.Library.XmlDom
             if (IsAssociated) return new DOMEntityReference(XmlEntityReference);
             else
             {
-                DOMEntityReference copy = new DOMEntityReference();
+                var copy = new DOMEntityReference();
                 copy.__construct(this._name);
                 return copy;
             }

@@ -22,7 +22,7 @@ namespace Pchp.Library.Reflection
         /// the original instance of the closure is here.
         /// Otherwise, this is <c>null</c>.
         /// </summary>
-        Closure _closure;
+        private Closure _closure;
 
         #region Construction
 

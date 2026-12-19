@@ -255,7 +255,7 @@ namespace Pchp.Library
 
             try
             {
-                string fullPath = FileSystemUtils.AbsolutePath(ctx, filename);
+                var fullPath = FileSystemUtils.AbsolutePath(ctx, filename);
 
                 FileMode mode;
                 if (File.Exists(fullPath))
@@ -420,7 +420,7 @@ namespace Pchp.Library
                 entry.LastWriteTime = File.GetLastWriteTime(FileSystemUtils.AbsolutePath(ctx, filename));
 
                 using (var entryStream = entry.Open())
-                using (PhpStream handle = PhpStream.Open(ctx, filename, "r", StreamOpenOptions.Empty))
+                using (var handle = PhpStream.Open(ctx, filename, "r", StreamOpenOptions.Empty))
                 {
                     if (start != 0)
                     {
@@ -435,10 +435,10 @@ namespace Pchp.Library
                     {
                         // We need to copy the contents manually if the length was specified
                         var buffer = new byte[Math.Min(length, PhpStream.DefaultBufferSize)];
-                        int copied = 0;
+                        var copied = 0;
                         while (copied < length)
                         {
-                            int lastCopied = handle.RawStream.Read(buffer, 0, Math.Min(buffer.Length, length - copied));
+                            var lastCopied = handle.RawStream.Read(buffer, 0, Math.Min(buffer.Length, length - copied));
                             entryStream.Write(buffer, 0, lastCopied);
                             copied += lastCopied;
                         }
@@ -1026,7 +1026,7 @@ namespace Pchp.Library
                 using (var stream = OpenEntryStream(entry))
                 {
                     var buffer = new byte[length];
-                    int read = stream.Read(buffer, 0, length);
+                    var read = stream.Read(buffer, 0, length);
 
                     if (read != length)
                     {

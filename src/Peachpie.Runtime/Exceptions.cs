@@ -80,7 +80,7 @@ namespace Pchp.Core
         /// </summary>
         public int ProcessStatus(Context ctx) => ProcessStatus(ctx, Status);
 
-        static int ProcessStatus(Context ctx, PhpValue status)
+        private static int ProcessStatus(Context ctx, PhpValue status)
         {
             switch (status.TypeCode)
             {

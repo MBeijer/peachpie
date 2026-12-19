@@ -33,7 +33,7 @@ namespace Pchp.Library.Streams
         /// <summary>
         /// State stored within a runtime <see cref="Context"/>.
         /// </summary>
-        sealed class ContextData
+        private sealed class ContextData
         {
             public static ContextData GetData(Context ctx) => ctx.GetStatic<ContextData>();
 
@@ -181,8 +181,8 @@ namespace Pchp.Library.Streams
         public bool ParseMode(Context ctx, string mode, StreamOpenOptions options, out FileMode fileMode, out FileAccess fileAccess, out StreamAccessOptions accessOptions)
         {
             accessOptions = StreamAccessOptions.Empty;
-            bool forceBinary = false; // The user requested a text stream
-            bool forceText = false; // Use text access to the stream (default is binary)
+            var forceBinary = false; // The user requested a text stream
+            var forceText = false; // Use text access to the stream (default is binary)
 
             // First check for relevant options in StreamOpenOptions:
 
@@ -341,8 +341,8 @@ namespace Pchp.Library.Streams
         /// <returns><c>false</c> if the stream does not support any of the required modes, <c>true</c> otherwise.</returns>
         internal bool CheckOptions(StreamAccessOptions accessOptions, FileAccess supportedAccess, string path)
         {
-            FileAccess requiredAccess = (FileAccess)accessOptions & FileAccess.ReadWrite;
-            FileAccess faultyAccess = requiredAccess & ~supportedAccess;
+            var requiredAccess = (FileAccess)accessOptions & FileAccess.ReadWrite;
+            var faultyAccess = requiredAccess & ~supportedAccess;
             if ((faultyAccess & FileAccess.Read) != 0)
             {
                 PhpException.Throw(PhpError.Warning, ErrResources.stream_open_read_unsupported, FileSystemUtils.StripPassword(path));
@@ -412,7 +412,7 @@ namespace Pchp.Library.Streams
         /// <exception cref="PhpException">In case when the required wrapper can not be found.</exception>
         public static StreamWrapper GetWrapper(Context ctx, string scheme, StreamOptions options)
         {
-            StreamWrapper wrapper = GetWrapperInternal(ctx, scheme);
+            var wrapper = GetWrapperInternal(ctx, scheme);
 
             if (wrapper == null)
             {
@@ -709,7 +709,7 @@ namespace Pchp.Library.Streams
         /// <returns>A <see cref="StatStruct"/> for use in the <c>stat()</c> related functions.</returns>    
         internal static StatStruct BuildStatStruct(FileSystemInfo info, string path, long streamLength)
         {
-            uint device = unchecked((uint)(char.ToLowerInvariant(info.FullName[0]) - 'a')); // index of the disk // TODO: unix
+            var device = unchecked((uint)(char.ToLowerInvariant(info.FullName[0]) - 'a')); // index of the disk // TODO: unix
 
             //result.st_blksize = -1;   // blocksize of filesystem IO (-1)
             //result.st_blocks = -1;    // number of blocks allocated  (-1)
@@ -1138,7 +1138,7 @@ namespace Pchp.Library.Streams
                 // Default Framework MakeDirectory is RECURSIVE, check for other intention. 
                 if ((options & StreamMakeDirectoryOptions.Recursive) == 0)
                 {
-                    int pos = path.Length - 1;
+                    var pos = path.Length - 1;
                     if (path[pos] == Path.DirectorySeparatorChar) pos--;
                     pos = path.LastIndexOf(Path.DirectorySeparatorChar, pos);
                     if (pos <= 0)
@@ -1148,7 +1148,7 @@ namespace Pchp.Library.Streams
                     }
 
                     // Parent must exist if not recursive.
-                    string parent = path.Substring(0, pos);
+                    var parent = path[..pos];
                     if (!System.IO.Directory.Exists(parent))
                     {
                         PhpException.Throw(PhpError.Warning, ErrResources.stream_directory_make_parent, FileSystemUtils.StripPassword(path));
@@ -1242,7 +1242,9 @@ namespace Pchp.Library.Streams
                 //
                 // create HTTP request
                 //
+#pragma warning disable SYSLIB0014 // The stream and response handlers below require HttpWebRequest.
                 var request = WebRequest.Create(path) as HttpWebRequest;
+#pragma warning restore SYSLIB0014
                 if (request == null)
                 {
                     // Not a HTTP URL.
@@ -1253,7 +1255,7 @@ namespace Pchp.Library.Streams
                 //
                 // apply stream context parameters
                 //
-                ApplyContext(ctx, request, context, out double dtimeout);
+                ApplyContext(ctx, request, context, out var dtimeout);
 
                 //
                 // get response synchronously
@@ -1302,7 +1304,7 @@ namespace Pchp.Library.Streams
         /// <summary>
         /// Init the parameters of the HttpWebRequest, use the StreamCOntext and/or default values.
         /// </summary>
-        static void ApplyContext(Context ctx, HttpWebRequest request, StreamContext context, out double dtimeout)
+        private static void ApplyContext(Context ctx, HttpWebRequest request, StreamContext context, out double dtimeout)
         {
             var config = ctx.Configuration.Core;
             var options = context.GetOptions(scheme) ?? PhpArray.Empty;
@@ -1359,13 +1361,13 @@ namespace Pchp.Library.Streams
                 string line;
                 while ((line = lines.ReadLine()) != null)
                 {
-                    int separator = line.IndexOf(':');
+                    var separator = line.IndexOf(':');
                     if (separator <= 0) continue;
 
                     // TODO: Span<char> for name, value, line
 
-                    string name = line.Substring(0, separator).Trim().ToLowerInvariant();
-                    string value = line.Substring(separator + 1, line.Length - separator - 1).Trim();
+                    var name  = line[..separator].Trim().ToLowerInvariant();
+                    var value = line.Substring(separator + 1, line.Length - separator - 1).Trim();
 
                     switch (name)
                     {
@@ -1433,14 +1435,14 @@ namespace Pchp.Library.Streams
         /// Gets (actually constructs) the HTTP response header.
         /// </summary>
         /// <remarks>see Peachpie.Library.Network</remarks>
-        static string StatusHeader(HttpWebResponse response) => $"HTTP/{response.ProtocolVersion.ToString(2)} {(int)response.StatusCode} {response.StatusDescription}";
+        private static string StatusHeader(HttpWebResponse response) => $"HTTP/{response.ProtocolVersion.ToString(2)} {(int)response.StatusCode} {response.StatusDescription}";
 
         /// <summary>
         /// see stream_get_meta_data()["wrapper_data"]
         /// </summary>
         /// <param name="response"></param>
         /// <returns></returns>
-        static object CreateWrapperData(HttpWebResponse response)
+        private static object CreateWrapperData(HttpWebResponse response)
         {
             if (response == null)
                 return null;
@@ -1453,7 +1455,7 @@ namespace Pchp.Library.Streams
 
             // other headers
             // Name: Value
-            for (int i = 0; i < headers.Count; i++)
+            for (var i = 0; i < headers.Count; i++)
             {
                 array.Add(string.Concat(headers.GetKey(i), ": ", headers.Get(i)));
             }
@@ -1553,11 +1555,11 @@ namespace Pchp.Library.Streams
                     // The only remaining option is the "php://filter"
                     if (path.StartsWith(filter_uri, StringComparison.OrdinalIgnoreCase))
                     {
-                        int pos = path.IndexOf(resource_param, filter_uri.Length - 1);
+                        var pos = path.IndexOf(resource_param, filter_uri.Length - 1);
                         if (pos > 0)
                         {
-                            string arguments = path.Substring(filter_uri.Length, pos - filter_uri.Length);
-                            path = path.Substring(pos + resource_param.Length);
+                            var arguments = path.Substring(filter_uri.Length, pos - filter_uri.Length);
+                            path = path[(pos + resource_param.Length)..];
                             return OpenFiltered(ctx, path, arguments, mode, options, context);
                         }
 
@@ -1616,21 +1618,21 @@ namespace Pchp.Library.Streams
             }
 
             // Note that only the necessary read/write chain is updated (depending on the StreamAccessOptions)
-            foreach (string arg in arguments.Split('/'))
+            foreach (var arg in arguments.Split('/'))
             {
                 if (string.Compare(arg, 0, "read=", 0, "read=".Length) == 0)
                 {
-                    foreach (string filter in arg.Substring("read=".Length).Split('|'))
+                    foreach (var filter in arg["read=".Length..].Split('|'))
                         PhpFilter.AddToStream(ctx, rv, filter, FilterChainOptions.Tail | FilterChainOptions.Read, PhpValue.Null);
                 }
                 else if (string.Compare(arg, 0, "write=", 0, "write=".Length) == 0)
                 {
-                    foreach (string filter in arg.Substring("read=".Length).Split('|'))
+                    foreach (var filter in arg["read=".Length..].Split('|'))
                         PhpFilter.AddToStream(ctx, rv, filter, FilterChainOptions.Tail | FilterChainOptions.Write, PhpValue.Null);
                 }
                 else
                 {
-                    foreach (string filter in arg.Split('|'))
+                    foreach (var filter in arg.Split('|'))
                         PhpFilter.AddToStream(ctx, rv, filter, FilterChainOptions.Tail | FilterChainOptions.ReadWrite, PhpValue.Null);
                 }
             }
@@ -1720,13 +1722,13 @@ namespace Pchp.Library.Streams
         public static PhpStream In => s_stdin.Value;
 
         // EX: cache this as a persistent stream
-        static Lazy<PhpStream> s_stdin = new Lazy<PhpStream>(() => new NativeStream(
-            Utf8EncodingProvider.Instance, Console.OpenStandardInput(), null,
-            StreamAccessOptions.Read | StreamAccessOptions.UseText | StreamAccessOptions.Persistent,
-            "php://stdin", StreamContext.Default)
-        {
-            IsReadBuffered = false,
-        });
+        private static Lazy<PhpStream> s_stdin = new Lazy<PhpStream>(() => new NativeStream(
+                                                                         Utf8EncodingProvider.Instance, Console.OpenStandardInput(), null,
+                                                                         StreamAccessOptions.Read | StreamAccessOptions.UseText | StreamAccessOptions.Persistent,
+                                                                         "php://stdin", StreamContext.Default)
+                                                                     {
+                                                                         IsReadBuffered = false,
+                                                                     });
 
         /// <summary>
         /// Represents the console output stream (alias php://stdout).
@@ -1738,13 +1740,13 @@ namespace Pchp.Library.Streams
         public static PhpStream Out => s_stdout.Value;
 
         // EX: cache this as a persistent stream
-        static Lazy<PhpStream> s_stdout = new Lazy<PhpStream>(() => new NativeStream(
-            Utf8EncodingProvider.Instance, Console.OpenStandardOutput(), null,
-            StreamAccessOptions.Write | StreamAccessOptions.UseText | StreamAccessOptions.Persistent,
-            "php://stdout", StreamContext.Default)
-        {
-            IsWriteBuffered = false,
-        });
+        private static Lazy<PhpStream> s_stdout = new Lazy<PhpStream>(() => new NativeStream(
+                                                                          Utf8EncodingProvider.Instance, Console.OpenStandardOutput(), null,
+                                                                          StreamAccessOptions.Write | StreamAccessOptions.UseText | StreamAccessOptions.Persistent,
+                                                                          "php://stdout", StreamContext.Default)
+                                                                      {
+                                                                          IsWriteBuffered = false,
+                                                                      });
 
         /// <summary>
         /// Represents the console error stream (alias php://error).
@@ -1756,13 +1758,13 @@ namespace Pchp.Library.Streams
         public static PhpStream Error => s_stderr.Value;
 
         // EX: cache this as a persistent stream
-        static Lazy<PhpStream> s_stderr = new Lazy<PhpStream>(() => new NativeStream(
-            Utf8EncodingProvider.Instance, Console.OpenStandardError(), null,
-            StreamAccessOptions.Write | StreamAccessOptions.UseText | StreamAccessOptions.Persistent,
-            "php://stderr", StreamContext.Default)
-        {
-            IsWriteBuffered = false,
-        });
+        private static Lazy<PhpStream> s_stderr = new Lazy<PhpStream>(() => new NativeStream(
+                                                                          Utf8EncodingProvider.Instance, Console.OpenStandardError(), null,
+                                                                          StreamAccessOptions.Write | StreamAccessOptions.UseText | StreamAccessOptions.Persistent,
+                                                                          "php://stderr", StreamContext.Default)
+                                                                      {
+                                                                          IsWriteBuffered = false,
+                                                                      });
     }
 
     #endregion
@@ -1891,7 +1893,7 @@ namespace Pchp.Library.Streams
 
             if (result.ToBoolean() == true)
             {
-                string opened_path_str = PhpVariable.AsString(opened_path_ref.Value);
+                var opened_path_str = PhpVariable.AsString(opened_path_ref.Value);
                 if (opened_path_str != null) path = opened_path_str;
 
                 FileMode fileMode;
@@ -1940,7 +1942,7 @@ namespace Pchp.Library.Streams
 
         public override StatStruct Stat(string root, string path, StreamStatOptions options, StreamContext context, PhpStream stream)
         {
-            PhpArray arr = (stream != null ?
+            var arr = (stream != null ?
                 InvokeWrapperMethod(PhpUserStream.USERSTREAM_STAT) :
                 InvokeWrapperMethod(PhpUserStream.USERSTREAM_STATURL, path, (int)options)).ArrayOrNull();
 

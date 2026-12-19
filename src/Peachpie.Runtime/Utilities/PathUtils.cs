@@ -21,7 +21,7 @@ namespace Pchp.Core.Utilities
         /// </summary>
         public const char AltDirectorySeparator = '/';
 
-        static readonly char[] s_DirectorySeparators = new[] { DirectorySeparator, AltDirectorySeparator };
+        private static readonly char[] s_DirectorySeparators = [DirectorySeparator, AltDirectorySeparator];
 
         public static bool IsDirectorySeparator(this char ch) => ch == DirectorySeparator || ch == AltDirectorySeparator;
 
@@ -46,7 +46,7 @@ namespace Pchp.Core.Utilities
         /// </summary>
         public static ReadOnlySpan<char> GetFileName(ReadOnlySpan<char> path)
         {
-            for (int index = path.Length - 1; index >= 0; index--)
+            for (var index = path.Length - 1; index >= 0; index--)
             {
                 var c = path[index];
 
@@ -55,16 +55,16 @@ namespace Pchp.Core.Utilities
                     if (index == path.Length - 1)
                     {
                         // trim trailing slashes
-                        path = path.Slice(0, index);
+                        path = path[..index];
                         continue;
                     }
 
-                    return path.Slice(index + 1);
+                    return path[(index + 1)..];
                 }
 
                 if (c == Path.VolumeSeparatorChar)
                 {
-                    return path.Slice(index + 1);
+                    return path[(index + 1)..];
                 }
             }
 
@@ -78,13 +78,13 @@ namespace Pchp.Core.Utilities
         /// </summary>
         public static ReadOnlySpan<char> GetExtension(ReadOnlySpan<char> path)
         {
-            for (int index = path.Length - 1; index >= 0; index--)
+            for (var index = path.Length - 1; index >= 0; index--)
             {
                 var c = path[index];
 
                 if (c == '.')
                 {
-                    return path.Slice(index + 1);
+                    return path[(index + 1)..];
                 }
 
                 if (c == DirectorySeparator || c == AltDirectorySeparator || c == Path.VolumeSeparatorChar)
@@ -119,11 +119,11 @@ namespace Pchp.Core.Utilities
         {
             if (url == null) return null;
 
-            int url_start = url.LastIndexOf("://", StringComparison.Ordinal);
+            var url_start = url.LastIndexOf("://", StringComparison.Ordinal);
             if (url_start > 0)
             {
                 url_start += "://".Length;
-                int pass_end = url.IndexOf('@', url_start);
+                var pass_end = url.IndexOf('@', url_start);
                 if (pass_end > url_start)
                 {
                     var sb = new StringBuilder(url.Length);
@@ -217,10 +217,10 @@ namespace Pchp.Core.Utilities
         {
             if (path.Length > 3)
             {
-                var colon_index = path.Slice(0, Math.Min(path.Length, 6)).IndexOf(':'); // examine no more than 6 characters
+                var colon_index = path[..Math.Min(path.Length, 6)].IndexOf(':'); // examine no more than 6 characters
                 if (colon_index > 0 && colon_index < path.Length - 3 && path[colon_index + 1] == '/' && path[colon_index + 2] == '/') // "://"
                 {
-                    scheme = path.Slice(0, colon_index);
+                    scheme = path[..colon_index];
                     return true;
                 }
             }
@@ -263,7 +263,7 @@ namespace Pchp.Core.Utilities
         public static string GetFilename(string/*!*/ path)
         {
             if (path.IndexOf(':') == -1 || Path.IsPathRooted(path)) return path;
-            if (path.IndexOf("file://", StringComparison.Ordinal) == 0) return path.Substring("file://".Length);
+            if (path.IndexOf("file://", StringComparison.Ordinal) == 0) return path["file://".Length..];
             return null;
         }
 
@@ -312,7 +312,7 @@ namespace Pchp.Core.Utilities
                 path = GetFilename(path);
 
                 // Combine the path and simplify it.
-                string combinedPath = Path.Combine(ctx.WorkingDirectory ?? string.Empty, path);
+                var combinedPath = Path.Combine(ctx.WorkingDirectory ?? string.Empty, path);
 
                 // Note: GetFullPath handles "C:" incorrectly
                 if (combinedPath[combinedPath.Length - 1] == ':')

@@ -32,21 +32,21 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Parameters for <see cref="SourceGeneratorSymbol"/> method are defined by <c>GeneratorStateMachineDelegate</c>.
         /// </summary>
-        ParameterSymbol[] CreateParameters(SourceRoutineSymbol originalRoutine)
+        private ParameterSymbol[] CreateParameters(SourceRoutineSymbol originalRoutine)
         {
             // resolve type of $this
             var thisType = originalRoutine.GetPhpThisVariablePlaceWithoutGenerator()?.Type ?? (TypeSymbol)originalRoutine.DeclaringCompilation.ObjectType;
 
             // yield sm method signature
             var index = 0;
-            return new[]
-            {
+            return
+            [
                 ContextParameter = new SpecialParameterSymbol(this, DeclaringCompilation.CoreTypes.Context, SpecialParameterSymbol.ContextName, index++, notNull: true),
                 ThisParameter = new SpecialParameterSymbol(this, thisType, SpecialParameterSymbol.ThisName, index++),
                 LocalsParameter = new SpecialParameterSymbol(this, DeclaringCompilation.CoreTypes.PhpArray, SpecialParameterSymbol.LocalsName, index++, notNull: true),
                 TmpLocalsParameter = new SpecialParameterSymbol(this, DeclaringCompilation.CoreTypes.PhpArray, SpecialParameterSymbol.TemporaryLocalsName, index++),
                 GeneratorParameter = new SpecialParameterSymbol(this, DeclaringCompilation.CoreTypes.Generator, "generator", index++, notNull: true),
-            };
+            ];
         }
 
         public ParameterSymbol ContextParameter { get; private set; }

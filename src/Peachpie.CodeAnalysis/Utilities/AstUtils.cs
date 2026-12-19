@@ -104,7 +104,7 @@ namespace Pchp.CodeAnalysis
         /// </summary>
         public static LinePosition LinePosition(this ILineBreaks lines, int pos)
         {
-            lines.GetLineColumnFromPosition(pos, out int line, out int col);
+            lines.GetLineColumnFromPosition(pos, out var line, out var col);
 
             // https://github.com/dotnet/corefx/blob/master/src/System.Reflection.Metadata/specs/PortablePdb-Metadata.md#sequence-points-blob - column must be less than 0x10000
             return new LinePosition(line, Math.Min(col, 0x09999));
@@ -169,7 +169,7 @@ namespace Pchp.CodeAnalysis
                 return -1;
             }
 
-            int lineStart = (linePosition.Line == 0) ? 0 : tree.Source.LineBreaks.EndOfLineBreak(linePosition.Line - 1);
+            var lineStart = (linePosition.Line == 0) ? 0 : tree.Source.LineBreaks.EndOfLineBreak(linePosition.Line - 1);
             return lineStart + linePosition.Character;
         }
 
@@ -287,11 +287,11 @@ namespace Pchp.CodeAnalysis
             else
             {
                 // declare (...) { ... } - return only the span of declare (...)
-                int clauseStart = declStmt.Span.Start;
-                int blockStart = declStmt.Statement.Span.Start;
+                var clauseStart = declStmt.Span.Start;
+                var blockStart = declStmt.Statement.Span.Start;
                 var searchSpan = new Span(clauseStart, blockStart - clauseStart);
                 var searchText = ((IPhpSourceUnit)declStmt.ContainingSourceUnit).GetSourceCode(searchSpan);
-                int clauseLength = searchText.LastIndexOf(')') + 1;
+                var clauseLength = searchText.LastIndexOf(')') + 1;
 
                 return new Microsoft.CodeAnalysis.Text.TextSpan(clauseStart, clauseLength);
             }
@@ -354,10 +354,10 @@ namespace Pchp.CodeAnalysis
             return path != null;
         }
 
-        sealed class ElementVisitor<TElement> : TreeVisitor
+        private sealed class ElementVisitor<TElement> : TreeVisitor
             where TElement : LangElement
         {
-            readonly Func<ILangElement, bool> _acceptPredicate;
+            private readonly Func<ILangElement, bool> _acceptPredicate;
 
             public List<TElement> Result { get; } = new List<TElement>();
 

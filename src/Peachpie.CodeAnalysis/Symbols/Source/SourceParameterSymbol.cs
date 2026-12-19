@@ -20,23 +20,24 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal sealed class SourceParameterSymbol : ParameterSymbol
     {
-        readonly SourceRoutineSymbol _routine;
-        readonly FormalParam _syntax;
+        private readonly SourceRoutineSymbol _routine;
+        private readonly FormalParam         _syntax;
 
         /// <summary>
         /// Index of the source parameter, relative to the first source parameter.
         /// </summary>
-        readonly int _relindex;
+        private readonly int _relindex;
 
-        ImmutableArray<AttributeData> _attributes;
+        private ImmutableArray<AttributeData> _attributes;
 
-        TypeSymbol _lazyType;
+        private TypeSymbol _lazyType;
 
         /// <summary>
         /// Optional. The parameter initializer expression i.e. bound <see cref="FormalParam.InitValue"/>.
         /// </summary>
         public override BoundExpression Initializer => _initializer;
-        readonly BoundExpression _initializer;
+
+        private readonly BoundExpression _initializer;
 
         /// <summary>
         /// Gets enumeration of parameter source attributes.
@@ -92,8 +93,8 @@ namespace Pchp.CodeAnalysis.Symbols
                     }
 
                     // determine the tmp container:
-                    NamedTypeSymbol fieldcontainer = ContainingType; // by default in the containing class/trait/file
-                    string fieldname = $"<{ContainingSymbol.Name}.{Name}>_DefaultValue";
+                    var fieldcontainer = ContainingType; // by default in the containing class/trait/file
+                    var fieldname = $"<{ContainingSymbol.Name}.{Name}>_DefaultValue";
 
                     //if (fieldcontainer.IsInterface)
                     //{
@@ -115,7 +116,8 @@ namespace Pchp.CodeAnalysis.Symbols
                 return _lazyDefaultValueField;
             }
         }
-        FieldSymbol _lazyDefaultValueField;
+
+        private FieldSymbol _lazyDefaultValueField;
 
         public SourceParameterSymbol(SourceRoutineSymbol routine, FormalParam syntax, int relindex)
         {
@@ -215,7 +217,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         internal bool IsFake => (Routine.GetParamsParameter() != null && Routine.GetParamsParameter() != this && Ordinal >= Routine.GetParamsParameter().Ordinal);
 
-        TypeSymbol ResolveType()
+        private TypeSymbol ResolveType()
         {
             if (IsThis)
             {
@@ -300,7 +302,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                return ImmutableArray.Create(Location.Create(Routine.ContainingFile.SyntaxTree, _syntax.Name.Span.ToTextSpan()));
+                return [Location.Create(Routine.ContainingFile.SyntaxTree, _syntax.Name.Span.ToTextSpan())];
             }
         }
 

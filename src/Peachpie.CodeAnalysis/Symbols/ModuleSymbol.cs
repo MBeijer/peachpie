@@ -13,7 +13,7 @@ namespace Pchp.CodeAnalysis.Symbols
 {
     internal abstract partial class ModuleSymbol : Symbol, IModuleSymbol, IModuleSymbolInternal
     {
-        ModuleReferences<AssemblySymbol> _moduleReferences;
+        private ModuleReferences<AssemblySymbol> _moduleReferences;
 
         internal override ModuleSymbol ContainingModule => null;
 

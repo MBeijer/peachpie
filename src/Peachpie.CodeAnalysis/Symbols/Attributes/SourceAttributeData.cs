@@ -198,10 +198,10 @@ namespace Pchp.CodeAnalysis.Symbols
             // Lazily loaded System.Type type symbol
             TypeSymbol lazySystemType = null;
 
-            ImmutableArray<ParameterSymbol> parameters = ctor.Parameters;
-            bool foundMatch = false;
+            var parameters = ctor.Parameters;
+            var foundMatch = false;
 
-            for (int i = 0; i < description.Signatures.Length; i++)
+            for (var i = 0; i < description.Signatures.Length; i++)
             {
                 byte[] targetSignature = description.Signatures[i];
                 if (targetSignature[0] != (byte)SignatureAttributes.Instance)
@@ -209,7 +209,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     continue;
                 }
 
-                byte parameterCount = targetSignature[1];
+                var parameterCount = targetSignature[1];
                 if (parameterCount != parameters.Length)
                 {
                     continue;
@@ -221,17 +221,17 @@ namespace Pchp.CodeAnalysis.Symbols
                 }
 
                 foundMatch = (targetSignature.Length == 3);
-                int k = 0;
-                for (int j = 3; j < targetSignature.Length; j++)
+                var k = 0;
+                for (var j = 3; j < targetSignature.Length; j++)
                 {
                     if (k >= parameters.Length)
                     {
                         break;
                     }
 
-                    TypeSymbol parameterType = parameters[k].Type;
-                    SpecialType specType = parameterType.SpecialType;
-                    byte targetType = targetSignature[j];
+                    var parameterType = parameters[k].Type;
+                    var specType = parameterType.SpecialType;
+                    var targetType = targetSignature[j];
 
                     if (targetType == (byte)SignatureTypeCode.TypeHandle)
                     {

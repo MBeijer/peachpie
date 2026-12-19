@@ -59,7 +59,7 @@ namespace Pchp.Core.Text
         /// Converts the character to a value.
         /// </summary>
         public PhpValue AsValue() => IsBinary
-            ? PhpValue.Create(new PhpString.Blob(new[] { (byte)_b }))   // [0x10, 0xff]
+            ? PhpValue.Create(new PhpString.Blob([(byte)_b]))   // [0x10, 0xff]
             : PhpValue.Create(AsChar().ToString()); // Char is preferred if can be used
 
         public char AsChar() => IsByte ? (char)_b : _ch;
@@ -104,7 +104,7 @@ namespace Pchp.Core.Text
             }
         }
 
-        static Exception InvalidValueException(PhpValue value) => new NotSupportedException(value.TypeCode.ToString());
+        private static Exception InvalidValueException(PhpValue value) => new NotSupportedException(value.TypeCode.ToString());
 
         public static string ToString(BlobChar[] chars, Encoding enc)
         {
@@ -123,13 +123,13 @@ namespace Pchp.Core.Text
         {
             Debug.Assert(chars != null);
 
-            int count = 0;
+            var count = 0;
 
-            for (int i = 0; i < chars.Length; i++)
+            for (var i = 0; i < chars.Length; i++)
             {
                 if (chars[i].IsByte)
                 {
-                    int j = i;
+                    var j = i;
                     while (j < chars.Length && chars[j].IsByte)
                     {
                         j++;
@@ -139,7 +139,7 @@ namespace Pchp.Core.Text
                     var nbytes = j - i;
                     var src = ArrayPool<byte>.Shared.Rent(nbytes);
 
-                    for (int b = 0; b < nbytes; b++, i++)
+                    for (var b = 0; b < nbytes; b++, i++)
                     {
                         src[b] = (byte)chars[i]._b;
                     }
@@ -172,7 +172,7 @@ namespace Pchp.Core.Text
 
             Debug.Assert(chars != null);
 
-            for (int i = 0; i < chars.Length; i++)
+            for (var i = 0; i < chars.Length; i++)
             {
                 if (chars[i].IsByte)
                 {
@@ -180,7 +180,7 @@ namespace Pchp.Core.Text
                 }
                 else
                 {
-                    int j = i;
+                    var j = i;
                     while (j < chars.Length && !chars[j].IsByte)
                     {
                         j++;
@@ -191,7 +191,7 @@ namespace Pchp.Core.Text
                     var tmp = new byte[maxbytes];
                     var src = new char[j - i];
 
-                    for (int b = 0; b < src.Length; b++, i++)
+                    for (var b = 0; b < src.Length; b++, i++)
                     {
                         src[b] = chars[i]._ch;
                     }
@@ -201,13 +201,13 @@ namespace Pchp.Core.Text
                 }
             }
 
-            return result.ToArray(); // TODO: .AsSpan()
+            return [.. result]; // TODO: .AsSpan()
         }
 
         internal static BlobChar[] ToBlobCharArray(string str)
         {
             var arr = new BlobChar[str.Length];
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
                 arr[i] = str[i];
             }
@@ -217,7 +217,7 @@ namespace Pchp.Core.Text
         internal static BlobChar[] ToBlobCharArray(char[] chars)
         {
             var arr = new BlobChar[chars.Length];
-            for (int i = 0; i < chars.Length; i++)
+            for (var i = 0; i < chars.Length; i++)
             {
                 arr[i] = chars[i];
             }
@@ -227,7 +227,7 @@ namespace Pchp.Core.Text
         internal static BlobChar[] ToBlobCharArray(byte[] bytes)
         {
             var arr = new BlobChar[bytes.Length];
-            for (int i = 0; i < bytes.Length; i++)
+            for (var i = 0; i < bytes.Length; i++)
             {
                 arr[i] = bytes[i];
             }
@@ -323,7 +323,7 @@ namespace Pchp.Core
             #region enum Flags
 
             [Flags]
-            enum Flags : byte
+            private enum Flags : byte
             {
                 None = 0,
 
@@ -350,29 +350,29 @@ namespace Pchp.Core
             /// <summary>
             /// One string or concatenated string chunks of either <see cref="string"/>, <see cref="byte"/>[], <see cref="char"/>[] or <see cref="Blob"/>.
             /// </summary>
-            object _chunks;
+            private object _chunks;
 
             /// <summary>
             /// Count of objects in <see cref="_chunks"/>.
             /// </summary>
-            int _chunksCount;
+            private int _chunksCount;
 
             /// <summary>
             /// String information.
             /// </summary>
-            Flags _flags;
+            private Flags _flags;
 
             /// <summary>
             /// Cached length of the concatenated string.
             /// </summary>
-            int _length = -1;
+            private int _length = -1;
 
             /// <summary>
             /// UTF-8 text for owned chunks, or a cached join that must recheck its operands.
             /// </summary>
-            object _string;
+            private object _string;
 
-            sealed class CachedJoin
+            private sealed class CachedJoin
             {
                 public readonly string Left, Right, Text;
 
@@ -387,13 +387,13 @@ namespace Pchp.Core
             /// <summary>
             /// References count. More than one reference means the data are shared accross more instances (read-only).
             /// </summary>
-            int _refs = 1;
+            private int _refs = 1;
 
             #endregion
 
             #region DebugString
 
-            string DebugString
+            private string DebugString
             {
                 get
                 {
@@ -439,7 +439,7 @@ namespace Pchp.Core
             /// <summary>
             /// The string is represented internally as array of chunks.
             /// </summary>
-            bool IsArrayOfChunks => _chunks != null && _chunks.GetType() == typeof(object[]);
+            private bool IsArrayOfChunks => _chunks != null && _chunks.GetType() == typeof(object[]);
 
             /// <summary>
             /// Gets value indicating that this instance of data is shared and cannot be written to.
@@ -522,7 +522,7 @@ namespace Pchp.Core
                 return clone;
             }
 
-            void InplaceDeepCopy()
+            private void InplaceDeepCopy()
             {
                 var chunks = _chunks;
                 if (chunks != null)
@@ -534,7 +534,7 @@ namespace Pchp.Core
 
                         if ((_flags & Flags.ContainsMutables) != 0)
                         {
-                            for (int i = 0; i < _chunksCount; i++)
+                            for (var i = 0; i < _chunksCount; i++)
                             {
                                 InplaceDeepCopy(ref newarr[i]);
                             }
@@ -549,7 +549,7 @@ namespace Pchp.Core
                 }
             }
 
-            static void InplaceDeepCopy(ref object chunk)
+            private static void InplaceDeepCopy(ref object chunk)
             {
                 if (chunk.GetType() == typeof(string)) { }  // immutable
                 else if (chunk.GetType() == typeof(Blob)) chunk = ((Blob)chunk).AddRef();
@@ -581,7 +581,7 @@ namespace Pchp.Core
                 }
             }
 
-            int GetLength()
+            private int GetLength()
             {
                 var chunks = _chunks;
                 if (chunks != null)
@@ -600,7 +600,7 @@ namespace Pchp.Core
                 return 0;
             }
 
-            static int ChunkLength(object chunk)
+            private static int ChunkLength(object chunk)
             {
                 AssertChunkObject(chunk);
 
@@ -612,11 +612,11 @@ namespace Pchp.Core
                 }
             }
 
-            static int ChunkLength(object[] chunks, int chunksCount)
+            private static int ChunkLength(object[] chunks, int chunksCount)
             {
-                int length = 0;
+                var length = 0;
 
-                for (int i = 0; i < chunksCount; i++)
+                for (var i = 0; i < chunksCount; i++)
                 {
                     length += ChunkLength(chunks[i]);
                 }
@@ -743,12 +743,12 @@ namespace Pchp.Core
             #region AddChunk
 
             [Conditional("DEBUG")]
-            static void AssertChunkObject(object chunk)
+            private static void AssertChunkObject(object chunk)
             {
                 Debug.Assert(chunk is byte[] || chunk is string || chunk is char[] || chunk is Blob || chunk is BlobChar[]);
             }
 
-            void AddChunkInternal(object newchunk, bool owned = false)
+            private void AddChunkInternal(object newchunk, bool owned = false)
             {
                 AssertChunkObject(newchunk);
 
@@ -826,7 +826,7 @@ namespace Pchp.Core
                 }
             }
 
-            static void OutputChunk(Context ctx, object chunk)
+            private static void OutputChunk(Context ctx, object chunk)
             {
                 AssertChunkObject(chunk);
 
@@ -844,7 +844,7 @@ namespace Pchp.Core
                 }
             }
 
-            static void WriteChunk(Context ctx, BlobChar[] chars)
+            private static void WriteChunk(Context ctx, BlobChar[] chars)
             {
                 Debug.Assert(chars != null);
 
@@ -868,7 +868,7 @@ namespace Pchp.Core
                 //    }
                 //}
 
-                for (int i = 0; i < chars.Length; i++)
+                for (var i = 0; i < chars.Length; i++)
                 {
                     if (chars[i].IsByte)
                     {
@@ -884,9 +884,9 @@ namespace Pchp.Core
                 }
             }
 
-            static void OutputChunks(Context ctx, object[] chunks, int count)
+            private static void OutputChunks(Context ctx, object[] chunks, int count)
             {
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     OutputChunk(ctx, chunks[i]);
                 }
@@ -914,11 +914,11 @@ namespace Pchp.Core
                 }
                 else
                 {
-                    ChunkSubstring(target, start, ref count, chunks, out int _);
+                    ChunkSubstring(target, start, ref count, chunks, out var _);
                 }
             }
 
-            static void ChunkSubstring(Blob target, int start, ref int count, object chunk, out int chunkLength)
+            private static void ChunkSubstring(Blob target, int start, ref int count, object chunk, out int chunkLength)
             {
                 Debug.Assert(start >= 0);
                 Debug.Assert(count > 0);
@@ -931,7 +931,7 @@ namespace Pchp.Core
 
                         if (start < str.Length)
                         {
-                            int append = Math.Min(str.Length - start, count);
+                            var append = Math.Min(str.Length - start, count);
                             target.AddChunkInternal(str.Substring(start, append));
                             count -= append;
                         }
@@ -943,7 +943,7 @@ namespace Pchp.Core
 
                         if (start < barr.Length)
                         {
-                            int append = Math.Min(barr.Length - start, count);
+                            var append = Math.Min(barr.Length - start, count);
                             var newarr = new byte[append];
                             Array.Copy(barr, start, newarr, 0, append);
                             target.AddBytes(newarr, owned: true);
@@ -962,7 +962,7 @@ namespace Pchp.Core
 
                         if (start < carr.Length)
                         {
-                            int append = Math.Min(carr.Length - start, count);
+                            var append = Math.Min(carr.Length - start, count);
                             var newarr = new char[append];
                             Array.Copy(carr, start, newarr, 0, append);
                             target.Add(newarr); // flags must be set
@@ -975,7 +975,7 @@ namespace Pchp.Core
 
                         if (start < barr.Length)
                         {
-                            int append = Math.Min(barr.Length - start, count);
+                            var append = Math.Min(barr.Length - start, count);
                             var newarr = new BlobChar[append];
                             Array.Copy(barr, start, newarr, 0, append);
                             target.Add(newarr); // flags must be set
@@ -988,14 +988,14 @@ namespace Pchp.Core
                 }
             }
 
-            static void ChunkSubstring(Blob target, int start, ref int count, object[] chunks, int chunksCount)
+            private static void ChunkSubstring(Blob target, int start, ref int count, object[] chunks, int chunksCount)
             {
                 Debug.Assert(start >= 0);
                 Debug.Assert(chunksCount <= chunks.Length);
 
-                for (int i = 0; i < chunksCount && count > 0; i++)
+                for (var i = 0; i < chunksCount && count > 0; i++)
                 {
-                    ChunkSubstring(target, start, ref count, chunks[i], out int chunkLength);
+                    ChunkSubstring(target, start, ref count, chunks[i], out var chunkLength);
                     start = Math.Max(start - chunkLength, 0);
                 }
             }
@@ -1013,7 +1013,7 @@ namespace Pchp.Core
                 {
                     var count = _chunksCount;
                     var reversedchunks = new object[count];
-                    for (int i = 0; i < count; i++)
+                    for (var i = 0; i < count; i++)
                     {
                         // reverse chunks in reverse order:
                         reversedchunks[count - i - 1] = ReverseInternal(originalchunks[i]);
@@ -1035,7 +1035,7 @@ namespace Pchp.Core
                 return result;
             }
 
-            static object ReverseInternal(object chunk)
+            private static object ReverseInternal(object chunk)
             {
                 switch (chunk)
                 {
@@ -1078,11 +1078,11 @@ namespace Pchp.Core
                 }
             }
 
-            static int GetByteCount(Encoding encoding, object[] chunks, int count)
+            private static int GetByteCount(Encoding encoding, object[] chunks, int count)
             {
                 var length = 0;
 
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     length += GetByteCount(encoding, chunks[i]);
                 }
@@ -1090,7 +1090,7 @@ namespace Pchp.Core
                 return length;
             }
 
-            static int GetByteCount(Encoding encoding, object chunk)
+            private static int GetByteCount(Encoding encoding, object chunk)
             {
                 AssertChunkObject(chunk);
 
@@ -1164,7 +1164,7 @@ namespace Pchp.Core
                 }
             }
 
-            string ChunkToString(Encoding encoding, ReadOnlySpan<object> chunks)
+            private string ChunkToString(Encoding encoding, ReadOnlySpan<object> chunks)
             {
                 if (chunks.Length == 1)
                 {
@@ -1207,9 +1207,9 @@ namespace Pchp.Core
                 }
             }
 
-            static bool HasStableText(object chunk) => chunk is string || (chunk is Blob blob && blob._string is string);
+            private static bool HasStableText(object chunk) => chunk is string || (chunk is Blob blob && blob._string is string);
 
-            static string ChunkToString(Encoding encoding, object chunk)
+            private static string ChunkToString(Encoding encoding, object chunk)
             {
                 return chunk switch
                 {
@@ -1222,7 +1222,7 @@ namespace Pchp.Core
                 };
             }
 
-            static void ChunkToString(Encoding encoding, StringBuilder builder, object chunk)
+            private static void ChunkToString(Encoding encoding, StringBuilder builder, object chunk)
             {
                 switch (chunk)
                 {
@@ -1280,28 +1280,28 @@ namespace Pchp.Core
                 }
             }
 
-            static byte[] ChunkToBytes(Encoding encoding, object[] chunks, int count)
+            private static byte[] ChunkToBytes(Encoding encoding, object[] chunks, int count)
             {
                 var buffer = new ValueList<byte>();
 
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     ChunkToBytes(ref buffer, encoding, chunks[i]);
                 }
 
-                return buffer.ToArray();
+                return [.. buffer];
             }
 
-            static byte[] ChunkToBytes(Encoding encoding, object chunk)
+            private static byte[] ChunkToBytes(Encoding encoding, object chunk)
             {
                 var buffer = new ValueList<byte>();
 
                 ChunkToBytes(ref buffer, encoding, chunk);
 
-                return buffer.ToArray();
+                return [.. buffer];
             }
 
-            static void ChunkToBytes(ref ValueList<byte> output, Encoding encoding, object chunk)
+            private static void ChunkToBytes(ref ValueList<byte> output, Encoding encoding, object chunk)
             {
                 AssertChunkObject(chunk);
 
@@ -1332,7 +1332,7 @@ namespace Pchp.Core
                 }
             }
 
-            static Exception InvalidChunkException(object chunk) => new ArgumentException(chunk != null ? chunk.GetType().ToString() : "null");
+            private static Exception InvalidChunkException(object chunk) => new ArgumentException(chunk != null ? chunk.GetType().ToString() : "null");
 
             #endregion
 
@@ -1361,7 +1361,7 @@ namespace Pchp.Core
                             var arr = (object[])chunks;
                             foreach (var ch in arr)
                             {
-                                int ch_length = ChunkLength(ch);
+                                var ch_length = ChunkLength(ch);
                                 if (index < ch_length)
                                 {
                                     return GetCharInChunk(ch, index);
@@ -1417,9 +1417,9 @@ namespace Pchp.Core
                             if (chunks.GetType() == typeof(object[]))
                             {
                                 var arr = (object[])chunks;
-                                for (int i = 0; i < arr.Length; i++)
+                                for (var i = 0; i < arr.Length; i++)
                                 {
-                                    int ch_length = ChunkLength(arr[i]);
+                                    var ch_length = ChunkLength(arr[i]);
                                     if (index < ch_length)
                                     {
                                         SetCharInChunk(ref arr[i], index, value);
@@ -1441,7 +1441,7 @@ namespace Pchp.Core
                 }
             }
 
-            static BlobChar GetCharInChunk(object chunk, int index)
+            private static BlobChar GetCharInChunk(object chunk, int index)
             {
                 AssertChunkObject(chunk);
 
@@ -1454,7 +1454,7 @@ namespace Pchp.Core
                 throw InvalidChunkException(chunk);
             }
 
-            static void SetCharInChunk(ref object chunk, int index, BlobChar ch)
+            private static void SetCharInChunk(ref object chunk, int index, BlobChar ch)
             {
                 AssertChunkObject(chunk);
 
@@ -1535,7 +1535,7 @@ namespace Pchp.Core
                 return false;
             }
 
-            static bool ChunkToBoolean(object chunk)
+            private static bool ChunkToBoolean(object chunk)
             {
                 AssertChunkObject(chunk);
 
@@ -1571,7 +1571,7 @@ namespace Pchp.Core
 
             public PhpValue GetItemValue(PhpValue index)
             {
-                if (index.TryToIntStringKey(out IntStringKey key))
+                if (index.TryToIntStringKey(out var key))
                 {
                     return GetItemValue(key);
                 }
@@ -1668,7 +1668,7 @@ namespace Pchp.Core
         /// Content of the string.
         /// Can be either <see cref="string"/> or <see cref="Blob"/> or a <c>null</c> reference (because of <c>default</c>).
         /// </summary>
-        object _data;
+        private object _data;
 
         /// <summary>
         /// Gets the count of characters and binary characters.
@@ -1987,7 +1987,7 @@ namespace Pchp.Core
                     {
                         if (startIndex + length > str.Length)
                         {
-                            str = str.Substring(startIndex);
+                            str = str[startIndex..];
                         }
                         else
                         {

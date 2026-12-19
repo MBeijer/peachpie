@@ -335,15 +335,15 @@ namespace Pchp.CodeAnalysis.Symbols
                     var moduleSymbol = ContainingPEModule;
 
                     // If this is a nested type generic parameters in metadata include generic parameters of the outer types.
-                    int firstIndex = _genericParameterHandles.Count - _arity;
+                    var firstIndex = _genericParameterHandles.Count - _arity;
 
                     var ownedParams = new TypeParameterSymbol[_arity];
-                    for (int i = 0; i < ownedParams.Length; i++)
+                    for (var i = 0; i < ownedParams.Length; i++)
                     {
                         ownedParams[i] = new PETypeParameterSymbol(moduleSymbol, this, (ushort)i, _genericParameterHandles[firstIndex + i]);
                     }
 
-                    ImmutableInterlocked.InterlockedInitialize(ref _lazyTypeParameters, ImmutableArray.Create(ownedParams));
+                    ImmutableInterlocked.InterlockedInitialize(ref _lazyTypeParameters, [.. ownedParams]);
                 }
             }
 
@@ -510,14 +510,14 @@ namespace Pchp.CodeAnalysis.Symbols
 
         private static readonly Dictionary<string, ImmutableArray<PENamedTypeSymbol>> s_emptyNestedTypes = new Dictionary<string, ImmutableArray<PENamedTypeSymbol>>();
 
-        readonly TypeDefinitionHandle _handle;
-        readonly NamespaceOrTypeSymbol _container;
-        readonly TypeAttributes _flags;
+        private readonly TypeDefinitionHandle  _handle;
+        private readonly NamespaceOrTypeSymbol _container;
+        private readonly TypeAttributes        _flags;
 
-        ImmutableArray<AttributeData> _lazyCustomAttributes;
-        readonly string _name;
-        string _ns;
-        readonly SpecialType _corTypeId;
+        private          ImmutableArray<AttributeData> _lazyCustomAttributes;
+        private readonly string                        _name;
+        private          string                        _ns;
+        private readonly SpecialType                   _corTypeId;
 
         /// <summary>
         /// A set of all the names of the members in this type.
@@ -538,13 +538,13 @@ namespace Pchp.CodeAnalysis.Symbols
         /// A map of members immediately contained within this type 
         /// grouped by their name (case-sensitively).
         /// </summary>
-        Dictionary<string, ImmutableArray<Symbol>> _lazyMembersByName;
+        private Dictionary<string, ImmutableArray<Symbol>> _lazyMembersByName;
 
         /// <summary>
         /// A map of members immediately contained within this type 
         /// grouped by their PHP name (case-insensitively, without special suffixes).
         /// </summary>
-        Dictionary<string, ImmutableArray<Symbol>> _lazyMembersByPhpName;
+        private Dictionary<string, ImmutableArray<Symbol>> _lazyMembersByPhpName;
 
         /// <summary>
         /// A map of types immediately contained within this type 
@@ -552,11 +552,11 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         private Dictionary<string, ImmutableArray<PENamedTypeSymbol>> _lazyNestedTypes;
 
-        TypeKind _lazyKind;
+        private TypeKind _lazyKind;
 
         private NullableContextKind _lazyNullableContextValue;
 
-        NamedTypeSymbol _lazyUnderlayingType;
+        private NamedTypeSymbol _lazyUnderlayingType;
 
         private KeyValuePair<CultureInfo, string> _lazyDocComment;
 
@@ -903,7 +903,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal sealed override bool IsInterface => _flags.IsInterface();
 
-        ImmutableArray<NamedTypeSymbol> MakeAcyclicInterfaces()
+        private ImmutableArray<NamedTypeSymbol> MakeAcyclicInterfaces()
         {
             var declaredInterfaces = GetDeclaredInterfaces(null);
             if (!IsInterface)
@@ -926,7 +926,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return _lazyDeclaredInterfaces;
         }
 
-        ImmutableArray<NamedTypeSymbol> MakeDeclaredInterfaces()
+        private ImmutableArray<NamedTypeSymbol> MakeDeclaredInterfaces()
         {
             try
             {
@@ -935,10 +935,10 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 if (interfaceImpls.Count > 0)
                 {
-                    NamedTypeSymbol[] symbols = new NamedTypeSymbol[interfaceImpls.Count];
+                    var symbols = new NamedTypeSymbol[interfaceImpls.Count];
                     var tokenDecoder = new MetadataDecoder(moduleSymbol, this);
 
-                    int i = 0;
+                    var i = 0;
                     foreach (var interfaceImpl in interfaceImpls)
                     {
                         EntityHandle interfaceHandle = moduleSymbol.Module.MetadataReader.GetInterfaceImplementation(interfaceImpl).Interface;
@@ -955,7 +955,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
             catch (BadImageFormatException mrEx)
             {
-                return ImmutableArray.Create<NamedTypeSymbol>(new UnsupportedMetadataTypeSymbol(mrEx));
+                return [new UnsupportedMetadataTypeSymbol(mrEx)];
             }
         }
 
@@ -1133,7 +1133,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     ArrayBuilder<PEFieldSymbol> fieldMembers = ArrayBuilder<PEFieldSymbol>.GetInstance();
                     ArrayBuilder<Symbol> nonFieldMembers = ArrayBuilder<Symbol>.GetInstance();
 
-                    MultiDictionary<string, PEFieldSymbol> privateFieldNameToSymbols = this.CreateFields(fieldMembers);
+                    var privateFieldNameToSymbols = this.CreateFields(fieldMembers);
 
                     // A method may be referenced as an accessor by one or more properties. And,
                     // any of those properties may be "bogus" if one of the property accessors
@@ -1171,7 +1171,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     this.CreateProperties(methodHandleToSymbol, nonFieldMembers);
                     //this.CreateEvents(privateFieldNameToSymbols, methodHandleToSymbol, nonFieldMembers);
 
-                    foreach (PEFieldSymbol field in fieldMembers)
+                    foreach (var field in fieldMembers)
                     {
                         if ((object)field.AssociatedSymbol == null)
                         {
@@ -1235,7 +1235,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     }
                 }
 
-                Dictionary<string, ImmutableArray<Symbol>> membersDict = GroupByName(members);
+                var membersDict = GroupByName(members);
 
                 var exchangeResult = Interlocked.CompareExchange(ref _lazyMembersByName, membersDict, null);
                 if (exchangeResult == null)
@@ -1394,8 +1394,8 @@ namespace Pchp.CodeAnalysis.Symbols
                     {
                         var methods = module.GetPropertyMethodsOrThrow(propertyDef);
 
-                        PEMethodSymbol getMethod = GetAccessorMethod(module, methodHandleToSymbol, methods.Getter);
-                        PEMethodSymbol setMethod = GetAccessorMethod(module, methodHandleToSymbol, methods.Setter);
+                        var getMethod = GetAccessorMethod(module, methodHandleToSymbol, methods.Getter);
+                        var setMethod = GetAccessorMethod(module, methodHandleToSymbol, methods.Setter);
 
                         if (((object)getMethod != null) || ((object)setMethod != null))
                         {
@@ -1454,7 +1454,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             PEMethodSymbol method;
-            bool found = methodHandleToSymbol.TryGetValue(methodDef, out method);
+            var found = methodHandleToSymbol.TryGetValue(methodDef, out method);
             Debug.Assert(found || !module.ShouldImportMethod(methodDef, this.ContainingPEModule.ImportOptions));
             return method;
         }
@@ -1538,7 +1538,10 @@ namespace Pchp.CodeAnalysis.Symbols
             }
         }
 
-        public override bool IsSerializable => (_flags & TypeAttributes.Serializable) != 0;
+        // ECMA-335 II.23.1.15. Preserve the metadata bit when importing a type.
+        private const TypeAttributes SerializableFlag = (TypeAttributes)0x00002000;
+
+        public override bool IsSerializable => (_flags & SerializableFlag) != 0;
 
         internal override bool IsMetadataSealed => (_flags & TypeAttributes.Sealed) != 0;
 
@@ -1601,7 +1604,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                         if ((object)@base != null)
                         {
-                            SpecialType baseCorTypeId = @base.SpecialType;
+                            var baseCorTypeId = @base.SpecialType;
 
                             // Code is cloned from MetaImport::DoImportBaseAndImplements()
                             if (baseCorTypeId == SpecialType.System_Enum)

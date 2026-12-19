@@ -9,12 +9,17 @@
     <Optimize Condition="'$(PeachpieOptimizeRuntime)' != 'false' and ('$(MSBuildProjectName)' == 'Peachpie.Runtime' or '$(MSBuildProjectName)' == 'Peachpie.Library')">true</Optimize>
   </PropertyGroup>
 
-  <!-- SourceLink -->
-  <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="1.0.0">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
-    </PackageReference>
+  <!-- Docker excludes .git. Supply the verified checkout to the SDK's Source Link provider. -->
+  <ItemGroup Condition="'$(SourceRevisionId)' != '' and !Exists('$(MSBuildThisFileDirectory).git')">
+    <SourceRoot Include="$(MSBuildThisFileDirectory)" SourceControl="git"
+                ScmRepositoryUrl="$(RepositoryUrl)" RevisionId="$(SourceRevisionId)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(NuspecFile)' == ''">
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(NuspecFile)' == ''">
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

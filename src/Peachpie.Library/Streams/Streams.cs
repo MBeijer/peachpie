@@ -68,7 +68,7 @@ namespace Pchp.Library.Streams
         /// </summary>
         /// <param name="options">The data to be stored into context.</param>
         /// <returns></returns>
-        static bool CheckContextData(PhpArray options)
+        private static bool CheckContextData(PhpArray options)
         {
             // Check if the supplied data are correctly formed.
             var enumerator = options.GetFastEnumerator();
@@ -96,14 +96,14 @@ namespace Pchp.Library.Streams
             if ((stream_or_context != null) && (stream_or_context.IsValid))
             {
                 // Get the context out of the stream
-                PhpStream stream = stream_or_context as PhpStream;
+                var stream = stream_or_context as PhpStream;
                 if (stream != null)
                 {
                     Debug.Assert(stream.Context != null);
                     stream_or_context = stream.Context;
                 }
 
-                StreamContext context = stream_or_context as StreamContext;
+                var context = stream_or_context as StreamContext;
                 if (context == StreamContext.Default)
                 {
                     if (!createContext) return null;
@@ -219,7 +219,7 @@ namespace Pchp.Library.Streams
             }
         }
 
-        static PhpArray GetWrapperData(PhpArray context_data, string wrapper)
+        private static PhpArray GetWrapperData(PhpArray context_data, string wrapper)
         {
             Debug.Assert(context_data != null);
 
@@ -329,7 +329,7 @@ namespace Pchp.Library.Streams
 
         #region stream_filter_append, stream_filter_prepend, stream_filter_remove
 
-        sealed class StreamFilterResource : PhpResource
+        private sealed class StreamFilterResource : PhpResource
         {
             internal PhpStream Stream { get; private set; }
             internal PhpFilter WriteFilter { get; private set; }
@@ -361,7 +361,7 @@ namespace Pchp.Library.Streams
         [return: CastToFalse]
         public static PhpResource stream_filter_append(Context ctx, PhpResource stream, string filter, FilterChainOptions read_write = FilterChainOptions.ReadWrite, PhpValue parameters = default)
         {
-            PhpStream s = PhpStream.GetValid(stream);
+            var s = PhpStream.GetValid(stream);
             if (s == null) return null; // false;
 
             var where = read_write & FilterChainOptions.ReadWrite;
@@ -410,7 +410,7 @@ namespace Pchp.Library.Streams
         /// </summary>
         public static bool stream_filter_remove(PhpResource stream_filter)
         {
-            bool removed = false;
+            var removed = false;
 
             if (stream_filter is StreamFilterResource s && s.IsValid && s.Stream != null && s.Stream.IsValid)
             {
@@ -778,7 +778,7 @@ namespace Pchp.Library.Streams
             // If we have positive offset, we will skip the data
             if (offset > 0)
             {
-                int haveskipped = 0;
+                var haveskipped = 0;
 
                 while (haveskipped != offset)
                 {
@@ -810,7 +810,7 @@ namespace Pchp.Library.Streams
                 TextElement data;
 
                 // Is is safe to read a whole block?
-                int toread = maxlength - haveread;
+                var toread = maxlength - haveread;
                 if ((maxlength == -1) || (toread > from.GetNextDataLength()))
                 {
                     data = from.ReadMaximumData();
@@ -827,7 +827,7 @@ namespace Pchp.Library.Streams
                 haveread += data.Length;
                 Debug.Assert((maxlength == -1) || (haveread <= maxlength));
 
-                int written = to.WriteData(data);
+                var written = to.WriteData(data);
                 if (written <= 0)
                 {
                     // Warning already thrown at PhpStream.WriteData.
@@ -872,7 +872,7 @@ namespace Pchp.Library.Streams
             }
 
             // The ending is not included in the returned data.
-            string rv = stream.ReadLine(length, ending);
+            var rv = stream.ReadLine(length, ending);
             if (rv == null) return null;
             if (rv.Length >= ending.Length)
             {
@@ -945,7 +945,7 @@ namespace Pchp.Library.Streams
         /// </summary>
         /// <param name="stream"></param>
         /// <returns></returns>
-        static PhpArray GetFiltersName(PhpStream/*!*/stream)
+        private static PhpArray GetFiltersName(PhpStream/*!*/stream)
         {
             var array = new PhpArray();
 
@@ -961,7 +961,7 @@ namespace Pchp.Library.Streams
         /// Restores the file mode from the stream options.
         /// See <c>StreamWrapper.ParseMode</c>c> for details.
         /// </summary>
-        static string GetFileMode(StreamAccessOptions options)
+        private static string GetFileMode(StreamAccessOptions options)
         {
             var mode = (options & StreamAccessOptions.ModeMask) switch
             {
@@ -1039,7 +1039,7 @@ namespace Pchp.Library.Streams
             var stream = PhpStream.GetValid(resource);
             if (stream == null) return false;
 
-            double timeout = seconds + (microseconds / 1000000.0);
+            var timeout = seconds + (microseconds / 1000000.0);
             if (timeout < 0.0) timeout = 0.0;
             return stream.SetParameter(StreamParameterOptions.ReadTimeout, (PhpValue)timeout);
         }
@@ -1085,16 +1085,16 @@ namespace Pchp.Library.Streams
 
             //
             var startTime = System.DateTime.UtcNow;
-            int wait_ms = (tv_sec >= 0 || tv_usec > 0) ? (tv_sec * 1_000 + tv_usec / 1_000) : -1;
+            var wait_ms = (tv_sec >= 0 || tv_usec > 0) ? (tv_sec * 1_000 + tv_usec / 1_000) : -1;
 
             //
             var readcheck = read != null ? new PhpArray() : null;
             var writecheck = write != null ? new PhpArray() : null;
             var errcheck = except != null ? new PhpArray() : null;
 
-            for (int i = 0; ; i++)
+            for (var i = 0; ; i++)
             {
-                int count = 0;
+                var count = 0;
 
                 //
                 if (read != null && read.Count != 0)
@@ -1228,7 +1228,7 @@ namespace Pchp.Library.Streams
         /// <returns>Returns TRUE on success or FALSE on failure.</returns>
         public static bool stream_is_local(Context ctx, string url)
         {
-            string scheme = PhpStream.GetSchemeInternal(url, out var _);
+            var scheme = PhpStream.GetSchemeInternal(url, out var _);
             var wrapper = StreamWrapper.GetWrapperInternal(ctx, scheme);
             return !wrapper?.IsUrl ?? false;
         }
@@ -1264,7 +1264,7 @@ namespace Pchp.Library.Streams
         /// <see cref="WindowsPlatform.STD_OUTPUT_HANDLE"/>,
         /// <see cref="WindowsPlatform.STD_INPUT_HANDLE"/>.
         /// </summary>
-        static bool TryResolveWindowsIoStdHandle(PhpResource stream, out int handle)
+        private static bool TryResolveWindowsIoStdHandle(PhpResource stream, out int handle)
         {
             if (CurrentPlatform.IsWindows)
             {

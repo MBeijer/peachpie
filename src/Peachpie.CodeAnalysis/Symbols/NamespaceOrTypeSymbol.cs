@@ -126,9 +126,9 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </remarks>
         internal IEnumerable<NamespaceOrTypeSymbol> GetNamespaceOrTypeByQualifiedName(IEnumerable<string> qualifiedName)
         {
-            NamespaceOrTypeSymbol namespaceOrType = this;
+            var namespaceOrType = this;
             IEnumerable<NamespaceOrTypeSymbol> symbols = null;
-            foreach (string name in qualifiedName)
+            foreach (var name in qualifiedName)
             {
                 if (symbols != null)
                 {
@@ -161,7 +161,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(!emittedTypeName.IsNull);
 
-            NamespaceOrTypeSymbol scope = this;
+            var scope = this;
 
             if (scope.Kind == SymbolKind.ErrorType)
             {
@@ -171,7 +171,7 @@ namespace Pchp.CodeAnalysis.Symbols
             NamedTypeSymbol namedType = null;
 
             ImmutableArray<NamedTypeSymbol> namespaceOrTypeMembers;
-            bool isTopLevel = scope.IsNamespace;
+            var isTopLevel = scope.IsNamespace;
 
             //Debug.Assert(!isTopLevel || scope.ToDisplayString(SymbolDisplayFormat.QualifiedNameOnlyFormat) == emittedTypeName.NamespaceName);
 

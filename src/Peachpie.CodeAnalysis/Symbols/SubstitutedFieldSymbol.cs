@@ -44,9 +44,9 @@ namespace Pchp.CodeAnalysis.Symbols
 
         #endregion
 
-        NamedTypeSymbol _containingType;
-        readonly FieldSymbol _originalDefinition;
-        readonly object _token;
+        private          NamedTypeSymbol _containingType;
+        private readonly FieldSymbol     _originalDefinition;
+        private readonly object          _token;
 
         private TypeSymbol _lazyType;
 
@@ -174,7 +174,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             get
             {
-                Symbol underlying = _originalDefinition.AssociatedSymbol;
+                var underlying = _originalDefinition.AssociatedSymbol;
 
                 if ((object)underlying == null)
                 {

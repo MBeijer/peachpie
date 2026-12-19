@@ -102,11 +102,11 @@ namespace Pchp.Library.Reflection
         {
             var parameters = new List<ParameterInfo>();
 
-            for (int mi = 0; mi < overloads.Length; mi++)
+            for (var mi = 0; mi < overloads.Length; mi++)
             {
                 var ps = overloads[mi].GetParameters();
                 var implicitps = Core.Reflection.ReflectionUtils.ImplicitParametersCount(ps);   // number of implicit compiler-generated parameters
-                int pi = implicitps;
+                var pi = implicitps;
 
                 for (; pi < ps.Length; pi++)
                 {
@@ -144,11 +144,11 @@ namespace Pchp.Library.Reflection
         {
             var parameters = new List<ReflectionParameter>();
 
-            for (int mi = 0; mi < overloads.Length; mi++)
+            for (var mi = 0; mi < overloads.Length; mi++)
             {
                 var ps = overloads[mi].GetParameters();
                 var implicitps = Core.Reflection.ReflectionUtils.ImplicitParametersCount(ps);   // number of implicit compiler-generated parameters
-                int pi = implicitps;
+                var pi = implicitps;
 
                 for (; pi < ps.Length; pi++)
                 {
@@ -173,7 +173,7 @@ namespace Pchp.Library.Reflection
                         defaultValue = default;
                     }
 
-                    int index = pi - implicitps;
+                    var index = pi - implicitps;
                     if (index == parameters.Count)
                     {
                         if (mi != 0) // we are adding and optional parameter!
@@ -216,7 +216,7 @@ namespace Pchp.Library.Reflection
 
         public static string getDocComment(TypeInfo type) => getDocComment(type.Assembly, type.FullName);
 
-        static string getDocComment(string metadata)
+        private static string getDocComment(string metadata)
         {
             if (metadata != null)
             {
@@ -245,7 +245,7 @@ namespace Pchp.Library.Reflection
             return CollectAttributes(new PhpArray(), symbol, class_name, flags);
         }
 
-        static PhpArray CollectAttributes(PhpArray result, ICustomAttributeProvider symbol, string class_name = null, int flags = 0)
+        private static PhpArray CollectAttributes(PhpArray result, ICustomAttributeProvider symbol, string class_name = null, int flags = 0)
         {
             if (symbol == null)
             {

@@ -19,14 +19,16 @@ namespace Peachpie.Library.Network
             get => _mime;   // default: "application/octet-stream";
             set => _mime = value ?? string.Empty;
         }
-        string _mime;
+
+        private string _mime;
 
         public string postname
         {
             get => _postname;   // default: name;
             set => _postname = value ?? string.Empty;
         }
-        string _postname;
+
+        private string _postname;
 
         //[PhpFieldsOnlyCtor]
         //protected CURLFile() { }

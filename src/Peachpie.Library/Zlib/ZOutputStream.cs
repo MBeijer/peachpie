@@ -123,7 +123,7 @@ namespace ComponentAce.Compression.Libs.zlib
             if (len == 0)
                 return;
             int err;
-            byte[] b = new byte[b1.Length];
+            var b = new byte[b1.Length];
             System.Array.Copy(b1, 0, b, 0, b1.Length);
             z.next_in = b;
             z.next_in_index = off;

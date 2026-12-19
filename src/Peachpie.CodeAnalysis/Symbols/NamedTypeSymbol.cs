@@ -244,7 +244,7 @@ namespace Pchp.CodeAnalysis.Symbols
             //    }
             //}
 
-            NamedTypeSymbol other = t2 as NamedTypeSymbol;
+            var other = t2 as NamedTypeSymbol;
             if ((object)other == null) return false;
 
             // Compare OriginalDefinitions.
@@ -302,7 +302,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 return false;
             }
 
-            bool hasTypeArgumentsCustomModifiers = this.HasTypeArgumentsCustomModifiers;
+            var hasTypeArgumentsCustomModifiers = this.HasTypeArgumentsCustomModifiers;
 
             if (!ignoreCustomModifiersAndArraySizesAndLowerBounds && hasTypeArgumentsCustomModifiers != other.HasTypeArgumentsCustomModifiers)
             {
@@ -311,12 +311,12 @@ namespace Pchp.CodeAnalysis.Symbols
 
             var typeArguments = this.TypeArgumentsNoUseSiteDiagnostics.ToArray();
             var otherTypeArguments = other.TypeArgumentsNoUseSiteDiagnostics.ToArray();
-            int count = typeArguments.Length;
+            var count = typeArguments.Length;
 
             // since both are constructed from the same (original) type, they must have the same arity
             Debug.Assert(count == otherTypeArguments.Length);
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 if (!typeArguments[i].Equals(otherTypeArguments[i], ignoreCustomModifiersAndArraySizesAndLowerBounds, ignoreDynamic)) return false;
             }
@@ -325,7 +325,7 @@ namespace Pchp.CodeAnalysis.Symbols
             {
                 Debug.Assert(other.HasTypeArgumentsCustomModifiers);
 
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     if (!this.GetTypeArgumentCustomModifiers(i).SequenceEqual(other.GetTypeArgumentCustomModifiers(i)))
                     {
@@ -352,7 +352,7 @@ namespace Pchp.CodeAnalysis.Symbols
             else
             {
                 var builder = ArrayBuilder<TypeWithModifiers>.GetInstance(arguments.Length);
-                foreach (TypeSymbol t in arguments)
+                foreach (var t in arguments)
                 {
                     builder.Add((object)t == null ? default(TypeWithModifiers) : new TypeWithModifiers(t));
                 }

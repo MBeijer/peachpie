@@ -49,7 +49,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                 // We are supposed to compare only states from the same routine
                 Debug.Assert(_varState.Length == other._varState.Length);
 
-                for (int i = 0; i < other._varState.Length; i++)
+                for (var i = 0; i < other._varState.Length; i++)
                 {
                     if (_varState[i] != other._varState[i])
                         return false;
@@ -73,7 +73,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                 }
 
                 var merged = new CopyAnalysisState(_varState.Length);
-                for (int i = 0; i < merged._varState.Length; i++)
+                for (var i = 0; i < merged._varState.Length; i++)
                 {
                     merged._varState[i] = _varState[i] | other._varState[i];
                 }
@@ -153,7 +153,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             /// <summary>
             /// Adds the value to lazily initialized set.
             /// </summary>
-            static void Add<TCollection, TValue>(ref TCollection set, TValue value) where
+            private static void Add<TCollection, TValue>(ref TCollection set, TValue value) where
                 TCollection : ICollection<TValue>, new()
             {
                 Debug.Assert(value != null);
@@ -174,7 +174,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                     analysis.Accept(block);
                 }
 
-                HashSet<BoundCopyValue> result = analysis._lazyReturnCopies;  // analysis won't be used anymore, no need to copy the set
+                var result = analysis._lazyReturnCopies;  // analysis won't be used anymore, no need to copy the set
                 foreach (var kvp in analysis._copyIndices)
                 {
                     if (!analysis._neededCopies.Get(kvp.Value))
@@ -261,13 +261,13 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
                 // Handle assignment to a variable
                 if (assign.Target is BoundVariableRef trgVarRef && CheckVariable(trgVarRef, out var trgHandle))
                 {
-                    if (MatchSourceVarOrNestedAssignment(assign.Value, out var srcHandle, out bool isCopied))
+                    if (MatchSourceVarOrNestedAssignment(assign.Value, out var srcHandle, out var isCopied))
                     {
                         if (isCopied)
                         {
                             // Make the assignment a candidate for copy removal, possibly causing aliasing.
                             // It is removed if either trgVar or srcVar are modified later.
-                            int copyIndex = EnsureCopyIndex((BoundCopyValue)assign.Value);
+                            var copyIndex = EnsureCopyIndex((BoundCopyValue)assign.Value);
                             State = State.WithCopyAssignment(trgHandle, srcHandle, copyIndex);
                         }
                         else
@@ -301,7 +301,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
             {
                 void MarkAllKnownAssignments()
                 {
-                    for (int i = 0; i < State.VariableCount; i++)
+                    for (var i = 0; i < State.VariableCount; i++)
                     {
                         _neededCopies |= State.GetValue(i);
                     }
@@ -384,7 +384,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 
             private int EnsureCopyIndex(BoundCopyValue copy)
             {
-                if (!_copyIndices.TryGetValue(copy, out int index))
+                if (!_copyIndices.TryGetValue(copy, out var index))
                 {
                     index = _copyIndices.Count;
                     _copyIndices.Add(copy, index);

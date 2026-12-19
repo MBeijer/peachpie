@@ -93,7 +93,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
             //
             var arr = new TypeRefMask[count];
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
                 arr[i] = value;
 
             return arr;

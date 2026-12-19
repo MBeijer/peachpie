@@ -29,7 +29,7 @@ namespace Pchp.Core
         /// </summary>
         [StructLayout(LayoutKind.Explicit)]
         [DebuggerNonUserCode]
-        struct ValueField
+        private struct ValueField
         {
             [FieldOffset(0)]
             public bool @bool; // NOTE: must be first field, having bool as the last field confuses .NET debugger and converts the entire struct to `0` or `1` // https://github.com/peachpiecompiler/peachpie/issues/249 // if still causes issues, remove this field and use Long only
@@ -50,7 +50,7 @@ namespace Pchp.Core
         /// </summary>
         [StructLayout(LayoutKind.Explicit)]
         [DebuggerNonUserCode]
-        struct ObjectField
+        private struct ObjectField
         {
             [FieldOffset(0)]
             public object @object;
@@ -75,17 +75,17 @@ namespace Pchp.Core
         /// <summary>
         /// The value type.
         /// </summary>
-        readonly PhpTypeCode _type;  // CONSIDER: encode future flags into the int value
+        private readonly PhpTypeCode _type;  // CONSIDER: encode future flags into the int value
 
         /// <summary>
         /// A value type container.
         /// </summary>
-        readonly ValueField _value;
+        private readonly ValueField _value;
 
         /// <summary>
         /// A reference type container.
         /// </summary>
-        readonly ObjectField _obj;
+        private readonly ObjectField _obj;
 
         #endregion
 
@@ -288,7 +288,7 @@ namespace Pchp.Core
             _ => throw InvalidTypeCodeException(),
         };
 
-        public decimal ToDecimal() => (decimal)ToDouble();    // TODO: more precision when converting from string 
+        public decimal ToDecimal() => (decimal)ToDouble();    // TODO: more precision when converting from string
 
         public object ToClass()
         {
@@ -472,13 +472,13 @@ namespace Pchp.Core
 
         /// <summary>
         /// Converts value to <see cref="PhpArray"/>.
-        /// 
+        ///
         /// Value is converted according to PHP semantic:
         /// - array is returned as it is.
         /// - null is converted to an empty array.
         /// - scalars are converted to a new array containing a single item.
         /// - object is converted to a new array containing the object's properties.
-        /// 
+        ///
         /// This method cannot return a <c>null</c> reference.
         /// </summary>
         public PhpArray/*!*/ToArray() => TypeCode switch
@@ -877,7 +877,7 @@ namespace Pchp.Core
             }
         }
 
-        readonly PhpValue DeepCopyImpl()
+        private readonly PhpValue DeepCopyImpl()
         {
             switch (_type)
             {
@@ -1104,7 +1104,7 @@ namespace Pchp.Core
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static Exception InvalidTypeCodeException() => new InvalidOperationException();
+        private static Exception InvalidTypeCodeException() => new InvalidOperationException();
 
         #endregion
 
@@ -1278,34 +1278,34 @@ namespace Pchp.Core
         public static PhpValue FromClr(object value)
         {
             // implicit conversion from CLR types to PHP types
-            if (value != null)
-            {
-                if (value.GetType() == typeof(int)) return Create((int)value);
-                if (value.GetType() == typeof(long)) return Create((long)value);
-                if (value.GetType() == typeof(double)) return Create((double)value);
-                if (value.GetType() == typeof(float)) return Create((double)(float)value);
-                if (value.GetType() == typeof(bool)) return Create((bool)value);
-                if (value.GetType() == typeof(string)) return Create((string)value);
-                if (value.GetType() == typeof(PhpString)) return Create((PhpString)value);
-                if (value.GetType() == typeof(PhpAlias)) return Create((PhpAlias)value);
-                if (value.GetType() == typeof(PhpArray)) return Create((PhpArray)value);
-                if (value.GetType() == typeof(PhpValue)) return (PhpValue)value;
-                if (value.GetType() == typeof(PhpNumber)) return Create((PhpNumber)value);
-                if (value.GetType() == typeof(uint)) return Create((long)(uint)value);
-                if (value.GetType() == typeof(byte[])) return Create(new PhpString((byte[])value));
-                if (value.GetType() == typeof(decimal)) return Create((double)(decimal)value); // downcast to double
-                if (value.GetType() == typeof(IntStringKey)) return Create((IntStringKey)value);
-                if (value.GetType() == typeof(sbyte)) return Create((sbyte)value);
-                if (value.GetType() == typeof(short)) return Create((short)value);
+            if (value == null) return Null;
 
-                // object        
-                //if (value is IStructBox box) return FromClass(box);
-                return FromClass(value);
-            }
-            else
+
+            if (value.GetType() == typeof(byte[])) return Create(new PhpString((byte[])value));
+            return value switch
             {
-                return Null;
-            }
+                int i               => Create(i),
+                long l              => Create(l),
+                double d            => Create(d),
+                float f             => Create((double)f),
+                bool b              => Create(b),
+                string s            => Create(s),
+                PhpAlias alias => Create(alias),
+                PhpArray array => Create(array),
+                PhpString phpString => Create(phpString),
+                PhpValue phpValue   => phpValue,
+                PhpNumber number    => Create(number),
+                uint u              => Create((long)u),
+                decimal value1   => Create((double)value1),
+                IntStringKey key => Create(key),
+                sbyte value1     => Create(value1),
+                short s          => Create(s),
+                byte[] bytes       => Create(new PhpString(bytes)),
+                _                => FromClass(value),
+            };
+
+            // object
+            //if (value is IStructBox box) return FromClass(box);
         }
 
         /// <summary>
@@ -1325,7 +1325,7 @@ namespace Pchp.Core
 
             //
             var result = new PhpValue[values.Length];
-            for (int i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Length; i++)
             {
                 result[i] = FromClr(values[i]);
             }

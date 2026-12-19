@@ -76,7 +76,7 @@ namespace Pchp.Library.Streams
             if (result.IsEmpty == false)
             {
                 var bytes = result.ToBytes(RuntimeContext);
-                int readbytes = bytes.Length;
+                var readbytes = bytes.Length;
                 if (readbytes > count)
                 {
                     //php_error_docref(NULL TSRMLS_CC, E_WARNING, "%s::" USERSTREAM_READ " - read %ld bytes more data than requested (%ld read, %ld max) - excess data will be lost",

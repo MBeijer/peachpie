@@ -165,7 +165,7 @@ namespace Pchp.CodeAnalysis.Symbols
             // We don't want to blow the stack if we have a type like T***************...***,
             // so we do not recurse until we have a non-array. 
 
-            int indirections = 0;
+            var indirections = 0;
             TypeSymbol current = this;
             while (current.TypeKind == TypeKind.Pointer)
             {
@@ -199,14 +199,14 @@ namespace Pchp.CodeAnalysis.Symbols
                 var mod = this.CustomModifiers;
                 var otherMod = other.CustomModifiers;
 
-                int count = mod.Length;
+                var count = mod.Length;
 
                 if (count != otherMod.Length)
                 {
                     return false;
                 }
 
-                for (int i = 0; i < count; i++)
+                for (var i = 0; i < count; i++)
                 {
                     if (!mod[i].Equals(otherMod[i]))
                     {

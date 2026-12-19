@@ -102,9 +102,9 @@ namespace Pchp.Core
         {
             if (index < 0) throw new ArgumentOutOfRangeException();
 
-            int end = Math.Min(index + length, values.Length);
+            var end = Math.Min(index + length, values.Length);
 
-            for (int i = index; i < end; i++)
+            for (var i = index; i < end; i++)
             {
                 Add(i, PhpValue.FromClr(values.GetValue(i)));
             }
@@ -122,17 +122,17 @@ namespace Pchp.Core
         public PhpHashtable(int[] values, int start, int length, int value, bool doFilter)
             : this(length)
         {
-            int end = start + length;
-            int max = values.Length;
+            var end = start + length;
+            var max = values.Length;
             if (end > max) end = max;
 
             if (doFilter)
             {
-                for (int i = start; i < end; i++) if (values[i] != value) Add(i, values[i]);
+                for (var i = start; i < end; i++) if (values[i] != value) Add(i, values[i]);
             }
             else
             {
-                for (int i = start; i < end; i++) if (values[i] == value) Add(i, value);
+                for (var i = start; i < end; i++) if (values[i] == value) Add(i, value);
             }
         }
 
@@ -220,7 +220,7 @@ namespace Pchp.Core
         /// </summary>
         bool ICollection<PhpValue>.Remove(PhpValue item)
         {
-            bool found = false;
+            var found = false;
 
             var e = GetFastEnumerator();
             while (e.MoveNext())
@@ -242,14 +242,14 @@ namespace Pchp.Core
         #region IDictionaryAdapter
 
         //[Serializable]
-        sealed class DictionaryAdapter : IDictionaryEnumerator
+        private sealed class DictionaryAdapter : IDictionaryEnumerator
         {
             #region Fields
 
             /// <summary>
             /// Currently pointed element.
             /// </summary>
-            OrderedDictionary.FastEnumerator _enumerator;
+            private OrderedDictionary.FastEnumerator _enumerator;
 
             #endregion
 
@@ -289,17 +289,17 @@ namespace Pchp.Core
         #region DictionaryKeysValuesCollection
 
         /// <remarks>Thread safe.</remarks>
-        sealed class DictionaryKeysOrValuesCollection : ICollection
+        private sealed class DictionaryKeysOrValuesCollection : ICollection
         {
             /// <summary>
             /// Array to be enumerated.
             /// </summary>
-            readonly PhpHashtable _array;
+            private readonly PhpHashtable _array;
 
             /// <summary>
             /// Whether the collection represents keys or values.
             /// </summary>
-            readonly bool _keys;
+            private readonly bool _keys;
 
             /// <summary>
             /// If the collection represents keys.
@@ -685,7 +685,7 @@ namespace Pchp.Core
         /// <param name="enumeration">The value enumeration. Cannot be <c>null</c>.</param>
         public void AddRange(string[] enumeration)
         {
-            for (int i = 0; i < enumeration.Length; i++)
+            for (var i = 0; i < enumeration.Length; i++)
             {
                 AddToEnd(enumeration[i]);
             }
@@ -1002,14 +1002,14 @@ namespace Pchp.Core
             if (comparers.Length == 0) return;
 
             // prepare tables (check they are the same length and make them writable):
-            int count = hashtables[0].Count;
-            for (int i = 1; i < hashtables.Length; i++)
+            var count = hashtables[0].Count;
+            for (var i = 1; i < hashtables.Length; i++)
             {
                 if (hashtables[i].Count != count)
                     throw new ArgumentException(/*CoreResources.GetString("lengths_are_different", "hashtables[0]", $"hashtables[{i}]"), "hashtables"*/);
             }
 
-            for (int i = 0; i < hashtables.Length; i++)
+            for (var i = 0; i < hashtables.Length; i++)
             {
                 hashtables[i].EnsureWritable();
             }

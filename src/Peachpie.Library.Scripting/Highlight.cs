@@ -15,9 +15,9 @@ namespace Peachpie.Library.Scripting
     [PhpExtension(PhpExtensionAttribute.KnownExtensionNames.Standard, Registrator = typeof(Config))]
     public static class Highlight
     {
-        static string ExtensionName => PhpExtensionAttribute.KnownExtensionNames.Standard;
+        private static string ExtensionName => PhpExtensionAttribute.KnownExtensionNames.Standard;
 
-        sealed class Config : IPhpConfiguration
+        private sealed class Config : IPhpConfiguration
         {
             public Config()
             {
@@ -73,7 +73,7 @@ namespace Peachpie.Library.Scripting
             }
         }
 
-        static Config GetConfig(Context ctx) => ctx.Configuration.Get<Config>();
+        private static Config GetConfig(Context ctx) => ctx.Configuration.Get<Config>();
 
         /// <summary>
         /// Outputs or returns html code for a highlighted version of the given PHP code.
@@ -103,7 +103,7 @@ namespace Peachpie.Library.Scripting
                     {
                         var category = TokensExtension.GetTokenCategory(t, tokenizer);
 
-                        string color = category switch
+                        var color = category switch
                         {
                             TokenCategory.Html => null,
                             TokenCategory.Comment => config.comment,

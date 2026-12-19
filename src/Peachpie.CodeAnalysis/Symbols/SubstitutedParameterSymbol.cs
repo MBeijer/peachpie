@@ -52,7 +52,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     return type;
                 }
 
-                TypeWithModifiers substituted = ((TypeMap)mapOrType).SubstituteType(this.underlyingParameter.Type);
+                var substituted = ((TypeMap)mapOrType).SubstituteType(this.underlyingParameter.Type);
 
                 type = substituted.Type;
 

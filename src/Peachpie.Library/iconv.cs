@@ -17,7 +17,7 @@ namespace Pchp.Library
     {
         #region IconvConfig, Options
 
-        sealed class IconvConfig : IPhpConfiguration
+        private sealed class IconvConfig : IPhpConfiguration
         {
             public string InputEncoding = "ISO-8859-1";
             public string InternalEncoding = "ISO-8859-1";
@@ -58,7 +58,7 @@ namespace Pchp.Library
             internal static void RegisterLegacyOptions()
             {
                 const string s = "iconv";
-                GetSetDelegate d = new GetSetDelegate(GetSet);
+                var d = new GetSetDelegate(GetSet);
 
                 Register("iconv.input_encoding", IniFlags.Supported | IniFlags.Local, d, s);
                 Register("iconv.internal_encoding", IniFlags.Supported | IniFlags.Local, d, s);
@@ -66,7 +66,7 @@ namespace Pchp.Library
             }
         }
 
-        static IconvConfig GetConfig(Context ctx) => ctx.Configuration.Get<IconvConfig>();
+        private static IconvConfig GetConfig(Context ctx) => ctx.Configuration.Get<IconvConfig>();
 
         internal class Registrator
         {
@@ -258,10 +258,10 @@ namespace Pchp.Library
                         var t2 = line.IndexOf('\t', t1 + 1);
                         Debug.Assert(t2 > 0);
 
-                        var strHex = line.Substring(0, t1);
+                        var strHex      = line[..t1];
                         var strTranslit = line.Substring(t1 + 1, t2 - t1 - 1);
 
-                        int charNumber = int.Parse(strHex, System.Globalization.NumberStyles.HexNumber);
+                        var charNumber = int.Parse(strHex, System.Globalization.NumberStyles.HexNumber);
 
                         if (transliterationsMaxCharCount < strTranslit.Length)
                             transliterationsMaxCharCount = strTranslit.Length;
@@ -328,12 +328,12 @@ namespace Pchp.Library
         /// <summary>
         /// An optional string that can be appended to the output encoding name. Causes transliteration of characters that cannot be converted to the output encoding.
         /// </summary>
-        const string TranslitEncOption = "//TRANSLIT";
+        private const string TranslitEncOption = "//TRANSLIT";
 
         /// <summary>
         /// An optional string that can be appended to the output encoding name (before <see cref="TranslitEncOption"/> if both are specified). Causes ignoring of characters that cannot be converted to the output encoding.
         /// </summary>
-        const string IgnoreEncOption = "//IGNORE";
+        private const string IgnoreEncOption = "//IGNORE";
 
         /// <summary>
         /// Remove optional encoding options such as <see cref="TranslitEncOption"/> or <see cref="IgnoreEncOption"/>.
@@ -342,10 +342,8 @@ namespace Pchp.Library
         /// <param name="transliterate">Is set to <c>true</c> if <see cref="TranslitEncOption"/> was specified.</param>
         /// <param name="discard_ilseq">Is set to <c>true</c> if <see cref="IgnoreEncOption"/> was specified.</param>
         /// <returns><paramref name="encoding"/> without optional options.</returns>
-        static string ParseOutputEncoding(ReadOnlySpan<char>/*!*/encoding, out bool transliterate, out bool discard_ilseq)
+        private static string ParseOutputEncoding(ReadOnlySpan<char>/*!*/encoding, out bool transliterate, out bool discard_ilseq)
         {
-            Debug.Assert(encoding != null);
-
             transliterate = false;
             discard_ilseq = false;
 
@@ -353,12 +351,12 @@ namespace Pchp.Library
             {
                 if (encoding.EndsWith(TranslitEncOption.AsSpan(), StringComparison.Ordinal))
                 {
-                    encoding = encoding.Slice(0, encoding.Length - TranslitEncOption.Length);
+                    encoding      = encoding[..^TranslitEncOption.Length];
                     transliterate = true;
                 }
                 else if (encoding.EndsWith(IgnoreEncOption.AsSpan(), StringComparison.Ordinal))
                 {
-                    encoding = encoding.Slice(0, encoding.Length - IgnoreEncOption.Length);
+                    encoding      = encoding[..^IgnoreEncOption.Length];
                     discard_ilseq = true;
                 }
                 else
@@ -377,7 +375,7 @@ namespace Pchp.Library
         /// <param name="ctx">Runtime context.</param>
         /// <param name="encoding">Encoding name.</param>
         /// <returns><see cref="Encoding"/> instance or <c>null</c> if nothing was found.</returns>
-        static Encoding ResolveEncoding(Context ctx, string encoding)
+        private static Encoding ResolveEncoding(Context ctx, string encoding)
         {
             return MultiByteString.GetEncoding(encoding ?? GetConfig(ctx).InternalEncoding);
         }
@@ -435,7 +433,7 @@ namespace Pchp.Library
             return PhpValue.False;
         }
 
-        static PhpArray/*!*/GetIconvEncodingAll(Context ctx)
+        private static PhpArray/*!*/GetIconvEncodingAll(Context ctx)
         {
             var local = GetConfig(ctx);
 
@@ -538,8 +536,8 @@ namespace Pchp.Library
                 return -1;
 
             var encoding = ResolveEncoding(ctx, charset);
-            string haystackstr = haystack.ToString(encoding);
-            string needlestr = needle.ToString(encoding);
+            var haystackstr = haystack.ToString(encoding);
+            var needlestr = needle.ToString(encoding);
 
             return haystackstr.IndexOf(needlestr, offset, StringComparison.Ordinal);
         }
@@ -560,8 +558,8 @@ namespace Pchp.Library
                 return -1;
 
             var encoding = ResolveEncoding(ctx, charset);
-            string haystackstr = haystack.ToString(encoding);
-            string needlestr = needle.ToString(encoding);
+            var haystackstr = haystack.ToString(encoding);
+            var needlestr = needle.ToString(encoding);
 
             return Strings.strrpos(haystackstr, (PhpValue)needlestr);
         }
@@ -708,29 +706,29 @@ namespace Pchp.Library
         /// <summary>
         /// rfc2047, allows for the encoded-text to be multilined with leading white-spaces.
         /// </summary>
-        readonly static Lazy<Regex> s_mime_header_regex = new Lazy<Regex>(() => new Regex(@"=\?[\w-]+\?[QB]\?([^\s\?]+([\r\n]+[ \t]*)?)+\?=", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline));
+        private readonly static Lazy<Regex> s_mime_header_regex = new Lazy<Regex>(() => new Regex(@"=\?[\w-]+\?[QB]\?([^\s\?]+([\r\n]+[ \t]*)?)+\?=", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline));
 
-        readonly static char[] s_whitespaces = new[] { ' ', '\t', '\n', '\r' };
+        private readonly static char[] s_whitespaces = [' ', '\t', '\n', '\r'];
 
         /// <summary>
         /// Strip a headers and decode values.
         /// </summary>
-        static IEnumerable<string> decode_headers(string encoded)
+        private static IEnumerable<string> decode_headers(string encoded)
         {
-            int headerstart = 0;// current header start
+            var headerstart = 0;// current header start
             Match match = null; // next match
 
-            for (int i = 0; i < encoded.Length; i++)
+            for (var i = 0; i < encoded.Length; i++)
             {
                 var nl = StringUtils.IsNewLine(encoded, i);
                 if (nl != 0 && i + nl < encoded.Length && char.IsWhiteSpace(encoded[i + nl]))
                 {
                     // line continues with an indented text
                     // trim leading whitespaces and replace with a single space
-                    int end = i + nl;
+                    var end = i + nl;
                     do { end++; } while (end < encoded.Length && char.IsWhiteSpace(encoded, end));
 
-                    encoded = encoded.Remove(i) + " " + encoded.Substring(end); // TODO: we can do it later in `yield`, with a smaller portion of text
+                    encoded = encoded.Remove(i) + " " + encoded[end..]; // TODO: we can do it later in `yield`, with a smaller portion of text
 
                     //
                     i--;
@@ -741,7 +739,7 @@ namespace Pchp.Library
                 {
                     // end of line,
                     // decode values within
-                    for (int startindex = headerstart; ;)
+                    for (var startindex = headerstart; ;)
                     {
                         match ??= s_mime_header_regex.Value.Match(encoded, startindex);
 
@@ -761,7 +759,7 @@ namespace Pchp.Library
                             : match.Index;
 
                         // replace with decoded value
-                        encoded = encoded.Remove(replaceFrom) + decoded_value + encoded.Substring(match.Index + match.Length);
+                        encoded = encoded.Remove(replaceFrom) + decoded_value + encoded[(match.Index + match.Length)..];
 
                         //
                         startindex = replaceFrom + decoded_value.Length;
@@ -772,7 +770,7 @@ namespace Pchp.Library
                     }
 
                     // trim whitespaces from end of the value:
-                    int end = i;
+                    var end = i;
                     while (end > headerstart && char.IsWhiteSpace(encoded[end - 1])) end--;
 
                     // submit header line:
@@ -821,7 +819,7 @@ namespace Pchp.Library
                     // trim leading value whitespaces
                     do { col++; } while (col < header.Length && char.IsWhiteSpace(header, col));
 
-                    var header_value = header.Substring(col);
+                    var header_value = header[col..];
 
                     if (result.TryGetValue(header_name, out var existing))
                     {
@@ -858,11 +856,11 @@ namespace Pchp.Library
             const char Base64Scheme = 'B';
             const char QuotedPrintableScheme = 'Q';
 
-            char scheme = Base64Scheme;  // B, Q
+            var scheme = Base64Scheme;  // B, Q
             //string input_charset = null;
             //string output_charset = null;
-            int line_length = 76;
-            string line_break_chars = "\r\n";
+            var line_length = 76;
+            var line_break_chars = "\r\n";
             var encoding = Encoding.UTF8;
 
             if (preference != null)
@@ -891,8 +889,8 @@ namespace Pchp.Library
             // internal System.Net.Mime.MimeBasePart.EncodeHeaderValue(field_value, Encoding.UTF8, scheme == 'B', line_length);
             //
 
-            string header = $"=?{encoding.HeaderName.ToUpperInvariant()}?{scheme}?";
-            string footer = "?=";
+            var header = $"=?{encoding.HeaderName.ToUpperInvariant()}?{scheme}?";
+            var footer = "?=";
 
             //
             var result = ObjectPools.GetStringBuilder();
@@ -929,8 +927,8 @@ namespace Pchp.Library
                 encode_func = (_bytes, _from, _count) => System.Convert.ToBase64String(_bytes, _from, _count);
             }
 
-            int bytes_from = 0;
-            int line_remaining = line_length - result.Length;
+            var bytes_from = 0;
+            var line_remaining = line_length - result.Length;
 
             for (; bytes_from < bytes.Length;)
             {
@@ -963,11 +961,11 @@ namespace Pchp.Library
         /// <summary>
         /// Counts bytes to be encoded in order to get <paramref name="maxchars"/> characters.
         /// </summary>
-        static int QuotedPrintableCount(byte[] bytes, int from, int maxchars)
+        private static int QuotedPrintableCount(byte[] bytes, int from, int maxchars)
         {
-            int chars = 0;
+            var chars = 0;
 
-            for (int i = from; i < bytes.Length; i++)
+            for (var i = from; i < bytes.Length; i++)
             {
                 if (chars == maxchars)
                 {
@@ -998,11 +996,11 @@ namespace Pchp.Library
         /// <summary>
         /// Encode bytes as quoted-printable string.
         /// </summary>
-        static string QuotedPrintableEncode(byte[] bytes, int from, int count)
+        private static string QuotedPrintableEncode(byte[] bytes, int from, int count)
         {
             var result = ObjectPools.GetStringBuilder();
 
-            for (int i = from; i < bytes.Length && count > 0; i++, count--)
+            for (var i = from; i < bytes.Length && count > 0; i++, count--)
             {
                 var b = bytes[i];
 

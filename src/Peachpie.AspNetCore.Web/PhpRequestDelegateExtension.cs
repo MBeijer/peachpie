@@ -8,7 +8,7 @@ namespace Microsoft.AspNetCore.Builder
 {
     public static class PhpRequestDelegateExtension
     {
-        static IApplicationBuilder UsePhp(IApplicationBuilder builder, PhpHandlerConfiguration configuration)
+        private static IApplicationBuilder UsePhp(IApplicationBuilder builder, PhpHandlerConfiguration configuration)
         {
             return builder.UseMiddleware<PhpHandlerMiddleware>(configuration ?? new PhpHandlerConfiguration { });
         }

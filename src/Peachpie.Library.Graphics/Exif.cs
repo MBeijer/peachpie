@@ -1,15 +1,9 @@
 ﻿using System;
 using System.IO;
 using Pchp.Core;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Metadata.Profiles.Exif;
-using SixLabors.ImageSharp.PixelFormats;
+using ImageMagick;
 using System.Collections.Generic;
 using System.Threading;
-using System.Diagnostics;
 
 namespace Peachpie.Library.Graphics
 {
@@ -97,28 +91,20 @@ namespace Peachpie.Library.Graphics
             //array.Add("FileDateTime", (int)File.GetCreationTime(filename).ToOADate());
             array.Add("FileSize", (int)bytes.Length);
 
-            ImageInfo image;
-
-            using (var ms = new MemoryStream(bytes))
+            try
             {
-                try
+                using var image = new MagickImage();
+                image.Ping(bytes, PhpGdImageResource.RasterSettings(bytes));
+                var profile = image.GetExifProfile();
+                if (profile != null)
                 {
-                    image = Image.Identify(ms);
+                    foreach (var item in profile.Values)
+                        array[item.Tag.ToString()] = ExifValueToPhpValue(item.GetValue());
                 }
-                catch
-                {
-                    return null;
-                }
-
-                // TODO: image.MetaData.Properties, image.MetaData.IccProfile, image.MetaData.***Resolution
-
-                if (image.Metadata.ExifProfile != null)
-                {
-                    foreach (var item in image.Metadata.ExifProfile.Values)
-                    {
-                        array.Add(item.Tag.ToString(), ExifValueToPhpValue(item.GetValue()));
-                    }
-                }
+            }
+            catch (Exception ex) when (ex is MagickException or InvalidDataException)
+            {
+                return null;
             }
 
             return array;
@@ -282,7 +268,6 @@ namespace Peachpie.Library.Graphics
                     }
                 }
 
-                Debug.Assert(map.Count <= 256, "perf: initialize {map} with bigger capacity please");
 
                 return map;
             }
@@ -356,56 +341,28 @@ namespace Peachpie.Library.Graphics
                 return default(PhpString);
             }
 
-            Image<Rgba32> thumbnail = null;
-            IImageFormat format = null;
-            byte[] result;
-
             var bytes = Utils.ReadPhpBytes(ctx, filename);
-
             if (bytes == null)
-                return default(PhpString);
+                return default;
 
-            // get thumbnail from <filename>'s content:
             try
             {
-                //using (var image = Image.Load(bytes.AsSpan()))
-                {
-                    // TODO: Image.Identify needs a new overload that returns the format.
-                    var imageInfo = Image.Identify(bytes.AsSpan());
-                    // return byte[] ~ image.MetaData.ExifProfile{ this.data, this.thumbnailOffset, this.thumbnailLength }
-                    imageInfo.Metadata.ExifProfile.TryCreateThumbnail<Rgba32>(out thumbnail);
-                }
+                using var image = new MagickImage();
+                image.Ping(bytes, PhpGdImageResource.RasterSettings(bytes));
+                using var thumbnail = image.GetExifProfile()?.CreateThumbnail();
+                if (thumbnail == null)
+                    return default;
+
+                var result = thumbnail.ToByteArray(MagickFormat.Png);
+                if (width != null) width.Value = (long)thumbnail.Width;
+                if (height != null) height.Value = (long)thumbnail.Height;
+                if (imagetype != null) imagetype.Value = PhpImage.IMAGETYPE_PNG;
+                return new PhpString(result);
             }
-            catch
+            catch (Exception ex) when (ex is MagickException or InvalidDataException)
             {
-                return default(PhpString);
+                return default;
             }
-
-            if (thumbnail == null)
-            {
-                return default(PhpString);
-            }
-
-            //
-            if (width != null)
-                width.Value = (PhpValue)thumbnail.Width;
-
-            if (height != null)
-                height.Value = (PhpValue)thumbnail.Height;
-
-            if (imagetype != null)  // TODO: get thumbnail image format
-                imagetype.Value = (PhpValue)(format == JpegFormat.Instance ? PhpImage.IMAGETYPE_JPEG : PhpImage.IMAGETYPE_TIFF_II);
-
-            using (var ms2 = new MemoryStream())
-            {
-                thumbnail.Save(ms2, new PngEncoder());
-                result = ms2.ToArray();
-            }
-
-            thumbnail.Dispose();
-
-            //
-            return new PhpString(result);
         }
 
         #endregion

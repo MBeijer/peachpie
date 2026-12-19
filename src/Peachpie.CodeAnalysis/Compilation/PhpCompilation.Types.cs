@@ -52,19 +52,21 @@ namespace Pchp.CodeAnalysis
         /// Well known types associated with this compilation.
         /// </summary>
         internal CoreTypes CoreTypes => _coreTypes;
-        readonly CoreTypes _coreTypes;
+
+        private readonly CoreTypes _coreTypes;
 
         /// <summary>
         /// Well known methods associated with this compilation.
         /// </summary>
         internal CoreMethods CoreMethods => _coreMethods;
-        readonly CoreMethods _coreMethods;
+
+        private readonly CoreMethods _coreMethods;
 
         #endregion
 
         #region PHP Type Hierarchy
 
-        GlobalSymbolProvider _model;
+        private GlobalSymbolProvider _model;
 
         /// <summary>
         /// Gets global semantics. To be replaced once we implement SyntaxNode (<see cref="CommonGetSemanticModel"/>).
@@ -143,7 +145,7 @@ namespace Pchp.CodeAnalysis
             else
             {
                 var t = (TypeSymbol)types[0];
-                for (int i = 1; i < types.Length && t != null && t.SpecialType != SpecialType.System_Object; i++)
+                for (var i = 1; i < types.Length && t != null && t.SpecialType != SpecialType.System_Object; i++)
                 {
                     t = FindCommonBase(t, types[i]);
                 }
@@ -229,7 +231,7 @@ namespace Pchp.CodeAnalysis
             return type;
         }
 
-        static bool IsIntegerNumber(TypeSymbol type)
+        private static bool IsIntegerNumber(TypeSymbol type)
         {
             Contract.ThrowIfNull(type);
 
@@ -247,7 +249,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        static bool IsFloatNumber(TypeSymbol type)
+        private static bool IsFloatNumber(TypeSymbol type)
         {
             Contract.ThrowIfNull(type);
 
@@ -329,7 +331,7 @@ namespace Pchp.CodeAnalysis
 
         #region Factory
 
-        Dictionary<Accessibility, AttributeData> _lazyPhpMemberVisibilityAttribute = null;
+        private Dictionary<Accessibility, AttributeData> _lazyPhpMemberVisibilityAttribute = null;
 
         internal AttributeData GetPhpMemberVisibilityAttribute(Symbol member, Accessibility accessibility)
         {
@@ -341,12 +343,12 @@ namespace Pchp.CodeAnalysis
                     _lazyPhpMemberVisibilityAttribute = new Dictionary<Accessibility, AttributeData>();
                 }
 
-                if (!_lazyPhpMemberVisibilityAttribute.TryGetValue(accessibility, out AttributeData attr))
+                if (!_lazyPhpMemberVisibilityAttribute.TryGetValue(accessibility, out var attr))
                 {
                     // [PhpMemberVisibilityAttribute( {(int)DeclaredAccessibility} )]
                     attr = new SynthesizedAttributeData(
                         CoreTypes.PhpMemberVisibilityAttribute.Ctor(CoreTypes.Int32),
-                        ImmutableArray.Create(new TypedConstant(CoreTypes.Int32.Symbol, TypedConstantKind.Primitive, (int)accessibility)),
+                        [new TypedConstant(CoreTypes.Int32.Symbol, TypedConstantKind.Primitive, (int)accessibility)],
                         ImmutableArray<KeyValuePair<string, TypedConstant>>.Empty);
 
                     _lazyPhpMemberVisibilityAttribute[accessibility] = attr;
@@ -437,7 +439,7 @@ namespace Pchp.CodeAnalysis
                 {
                     var wellKnownTypeMembers = new Symbol[(int)WellKnownMember.Count];
 
-                    for (int i = 0; i < wellKnownTypeMembers.Length; i++)
+                    for (var i = 0; i < wellKnownTypeMembers.Length; i++)
                     {
                         wellKnownTypeMembers[i] = ErrorTypeSymbol.UnknownResultType;
                     }
@@ -446,7 +448,7 @@ namespace Pchp.CodeAnalysis
                 }
 
                 MemberDescriptor descriptor = WellKnownMembers.GetDescriptor(member);
-                NamedTypeSymbol type = descriptor.DeclaringTypeId <= (int)SpecialType.Count
+                var type = descriptor.DeclaringTypeId <= (int)SpecialType.Count
                                             ? this.GetSpecialType((SpecialType)descriptor.DeclaringTypeId)
                                             : this.GetWellKnownType((WellKnownType)descriptor.DeclaringTypeId);
                 Symbol result = null;
@@ -466,7 +468,7 @@ namespace Pchp.CodeAnalysis
         {
             Debug.Assert(type >= WellKnownType.First && type < WellKnownType.NextAvailable);
 
-            int index = (int)type - (int)WellKnownType.First;
+            var index = (int)type - (int)WellKnownType.First;
             if (_lazyWellKnownTypes == null || (object)_lazyWellKnownTypes[index] == null)
             {
                 if (_lazyWellKnownTypes == null)
@@ -474,7 +476,7 @@ namespace Pchp.CodeAnalysis
                     Interlocked.CompareExchange(ref _lazyWellKnownTypes, new NamedTypeSymbol[(int)WellKnownTypes.Count], null);
                 }
 
-                string mdName = type.GetMetadataName();
+                var mdName = type.GetMetadataName();
                 var warnings = DiagnosticBag.GetInstance();
                 NamedTypeSymbol result;
 
@@ -557,7 +559,7 @@ namespace Pchp.CodeAnalysis
             Symbol result = null;
             SymbolKind targetSymbolKind;
             MethodKind targetMethodKind = MethodKind.Ordinary;
-            bool isStatic = (descriptor.Flags & MemberFlags.Static) != 0;
+            var isStatic = (descriptor.Flags & MemberFlags.Static) != 0;
 
             switch (descriptor.Flags & MemberFlags.KindMask)
             {
@@ -602,8 +604,8 @@ namespace Pchp.CodeAnalysis
                 {
                     case SymbolKind.Method:
                         {
-                            MethodSymbol method = (MethodSymbol)member;
-                            MethodKind methodKind = method.MethodKind;
+                            var method = (MethodSymbol)member;
+                            var methodKind = method.MethodKind;
                             // Treat user-defined conversions and operators as ordinary methods for the purpose
                             // of matching them here.
                             if (methodKind == MethodKind.Conversion || methodKind == MethodKind.UserDefinedOperator)
@@ -627,7 +629,7 @@ namespace Pchp.CodeAnalysis
 
                     case SymbolKind.Property:
                         {
-                            PropertySymbol property = (PropertySymbol)member;
+                            var property = (PropertySymbol)member;
                             if (((descriptor.Flags & MemberFlags.Virtual) != 0) != (property.IsVirtual || property.IsOverride || property.IsAbstract))
                             {
                                 continue;
@@ -709,7 +711,7 @@ namespace Pchp.CodeAnalysis
                     Debug.Assert(!typeCtx.IsNull(typeMask));
                 }
 
-                bool returnsvoid = false;
+                var returnsvoid = false;
 
                 //
                 TypeSymbol result = null;
@@ -916,7 +918,7 @@ namespace Pchp.CodeAnalysis
 
             private static void HandleCustomModifiers(int customModifiersCount, ArrayBuilder<bool> transformFlagsBuilder)
             {
-                for (int i = 0; i < customModifiersCount; i++)
+                for (var i = 0; i < customModifiersCount; i++)
                 {
                     // Native compiler encodes an extra transforms flag, always false, for each custom modifier.
                     transformFlagsBuilder.Add(false);
@@ -940,7 +942,7 @@ namespace Pchp.CodeAnalysis
                 {
                     return null;
                 }
-                ArrayTypeSymbol array = (ArrayTypeSymbol)type;
+                var array = (ArrayTypeSymbol)type;
                 if (array.IsSZArray)
                 {
                     return null;
@@ -964,7 +966,7 @@ namespace Pchp.CodeAnalysis
                 {
                     return null;
                 }
-                NamedTypeSymbol named = (NamedTypeSymbol)type;
+                var named = (NamedTypeSymbol)type;
                 if (named.Arity <= argumentIndex)
                 {
                     return null;
@@ -982,7 +984,7 @@ namespace Pchp.CodeAnalysis
                 {
                     return null;
                 }
-                NamedTypeSymbol named = (NamedTypeSymbol)type;
+                var named = (NamedTypeSymbol)type;
                 if ((object)named.ContainingType != null)
                 {
                     return null;
@@ -1028,7 +1030,7 @@ namespace Pchp.CodeAnalysis
                 {
                     return null;
                 }
-                ArrayTypeSymbol array = (ArrayTypeSymbol)type;
+                var array = (ArrayTypeSymbol)type;
                 if (!array.IsSZArray)
                 {
                     return null;
@@ -1057,7 +1059,7 @@ namespace Pchp.CodeAnalysis
                 {
                     return false;
                 }
-                TypeParameterSymbol typeParam = (TypeParameterSymbol)type;
+                var typeParam = (TypeParameterSymbol)type;
                 if (typeParam.ContainingSymbol.Kind != SymbolKind.Method)
                 {
                     return false;
@@ -1071,7 +1073,7 @@ namespace Pchp.CodeAnalysis
                 {
                     return false;
                 }
-                TypeParameterSymbol typeParam = (TypeParameterSymbol)type;
+                var typeParam = (TypeParameterSymbol)type;
                 if (typeParam.ContainingSymbol.Kind != SymbolKind.NamedType)
                 {
                     return false;
@@ -1086,7 +1088,7 @@ namespace Pchp.CodeAnalysis
                     return false;
                 }
 
-                ArrayTypeSymbol array = (ArrayTypeSymbol)type;
+                var array = (ArrayTypeSymbol)type;
                 return (array.Rank == countOfDimensions);
             }
 
@@ -1107,7 +1109,7 @@ namespace Pchp.CodeAnalysis
 
             protected override bool MatchTypeToTypeId(TypeSymbol type, int typeId)
             {
-                WellKnownType wellKnownId = (WellKnownType)typeId;
+                var wellKnownId = (WellKnownType)typeId;
                 if (wellKnownId >= WellKnownType.First && wellKnownId < WellKnownType.NextAvailable)
                 {
                     return (type == _compilation.GetWellKnownType(wellKnownId));

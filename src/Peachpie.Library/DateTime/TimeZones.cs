@@ -76,10 +76,10 @@ namespace Pchp.Library.DateTime
                 {
                     // Abbreviation.Split(new[] { ',' }).Contains(abbr, StringComparer.OrdinalIgnoreCase);
 
-                    int index = 0;
+                    var index = 0;
                     while ((index = Abbreviation.IndexOf(abbr, index, StringComparison.OrdinalIgnoreCase)) >= 0)
                     {
-                        int end = index + abbr.Length;
+                        var end = index + abbr.Length;
                         if (index == 0 || Abbreviation[index - 1] == ',')
                         {
                             if (end == Abbreviation.Length || Abbreviation[end] == ',')
@@ -150,17 +150,17 @@ namespace Pchp.Library.DateTime
             //{ "Turkey"  
 
             //
-            return sortedTZ.ToArray();
+            return [.. sortedTZ];
         }
 
-        static bool IsAlias(string id)
+        private static bool IsAlias(string id)
         {
             // whether to not display such tz within timezone_identifiers_list()
             var isphpname = id.IndexOf('/') >= 0 || id.IndexOf("GMT", StringComparison.Ordinal) >= 0 && id.IndexOf(' ') < 0;
             return !isphpname;
         }
 
-        static Dictionary<string, string> LoadAbbreviations()
+        private static Dictionary<string, string> LoadAbbreviations()
         {
             var abbrs = new Dictionary<string, string>(512); // timezone_id => abbrs
 
@@ -175,7 +175,7 @@ namespace Pchp.Library.DateTime
                     {
                         // abbreviation[space]timezone_id
                         var abbr = line.Remove(idx); // abbreviation
-                        var tz = line.Substring(idx + 1); // timezone_id
+                        var tz = line[(idx + 1)..]; // timezone_id
                         if (abbrs.TryGetValue(tz, out var oldabbr))
                         {
                             // more abbrs for a single tz
@@ -191,7 +191,7 @@ namespace Pchp.Library.DateTime
             return abbrs;
         }
 
-        static IEnumerable<string[]> LoadKnownTimeZones()
+        private static IEnumerable<string[]> LoadKnownTimeZones()
         {
             // collect php time zone names and match them with Windows TZ IDs:
             using (var xml = XmlReader.Create(new System.IO.StreamReader(Resources.LibResources.GetManifestResourceStreamOrThrow("WindowsTZ.xml"))))
@@ -210,17 +210,20 @@ namespace Pchp.Library.DateTime
 
                                 if (string.IsNullOrEmpty(phpIds))
                                 {
-                                    yield return new[] { winId };
+                                    yield return [winId];
                                 }
                                 else if (phpIds.IndexOf(' ') < 0)
                                 {
-                                    yield return new[] { winId, phpIds };
+                                    yield return [winId, phpIds];
                                 }
                                 else
                                 {
-                                    var list = new List<string>(4) { winId };
-                                    list.AddRange(phpIds.Split(' '));
-                                    yield return list.ToArray();
+                                    List<string> list =
+                                    [
+                                        with(4), winId,
+                                        .. phpIds.Split(' '),
+                                    ];
+                                    yield return [.. list];
                                 }
                             }
                             break;
@@ -230,22 +233,22 @@ namespace Pchp.Library.DateTime
 
             // other time zones:
 
-            yield return new[] { "US/Alaska", "Alaskan Standard Time" };
+            yield return ["US/Alaska", "Alaskan Standard Time"];
             //yield return new[] { "US/Aleutian", (???) };
-            yield return new[] { "US/Arizona", "US Mountain Standard Time" };
-            yield return new[] { "US/Central", "Central Standard Time" };
-            yield return new[] { "East-Indiana", "US Eastern Standard Time" };
-            yield return new[] { "Eastern", "Eastern Standard Time" };
-            yield return new[] { "US/Hawaii", "Hawaiian Standard Time" };
+            yield return ["US/Arizona", "US Mountain Standard Time"];
+            yield return ["US/Central", "Central Standard Time"];
+            yield return ["East-Indiana", "US Eastern Standard Time"];
+            yield return ["Eastern", "Eastern Standard Time"];
+            yield return ["US/Hawaii", "Hawaiian Standard Time"];
             // "US/Indiana-Starke"
             // "US/Michigan"
-            yield return new[] { "US/Mountain", "Mountain Standard Time" };
-            yield return new[] { "US/Pacific", "Pacific Standard Time" };
-            yield return new[] { "US/Pacific-New", "Pacific Standard Time" };
-            yield return new[] { "US/Samoa", "Samoa Standard Time" };
+            yield return ["US/Mountain", "Mountain Standard Time"];
+            yield return ["US/Pacific", "Pacific Standard Time"];
+            yield return ["US/Pacific-New", "Pacific Standard Time"];
+            yield return ["US/Samoa", "Samoa Standard Time"];
         }
 
-        static IEnumerable<TimeZoneInfoItem>/*!!*/ReadTimeZones()
+        private static IEnumerable<TimeZoneInfoItem>/*!!*/ReadTimeZones()
         {
             // map of time zones:
             var tzdict = TimeZoneInfo
@@ -255,7 +258,7 @@ namespace Pchp.Library.DateTime
             // add aliases and knonwn time zones from bundled XML:
             foreach (var names in LoadKnownTimeZones())
             {
-                for (int i = 0; i < names.Length; i++)
+                for (var i = 0; i < names.Length; i++)
                 {
                     if (tzdict.TryGetValue(names[i], out var tz) && tz != null)
                     {
@@ -409,8 +412,8 @@ namespace Pchp.Library.DateTime
             int a = 0, b = timezones.Length - 1;
             while (a <= b)
             {
-                int x = (a + b) >> 1;
-                int comparison = StringComparer.OrdinalIgnoreCase.Compare(timezones[x].PhpName, phpName);
+                var x = (a + b) >> 1;
+                var comparison = StringComparer.OrdinalIgnoreCase.Compare(timezones[x].PhpName, phpName);
                 if (comparison == 0)
                     return timezones[x].Info;
 
@@ -438,13 +441,13 @@ namespace Pchp.Library.DateTime
         /// <summary>
         /// Tries to match given <paramref name="systemTimeZone"/> to our fixed <see cref="s_timezones"/>.
         /// </summary>
-        static TimeZoneInfo? SystemToPhpTimeZone(TimeZoneInfo systemTimeZone)
+        private static TimeZoneInfo? SystemToPhpTimeZone(TimeZoneInfo systemTimeZone)
         {
             if (systemTimeZone == null)
                 return null;
 
             var tzns = s_lazyTimeZones.Value;
-            for (int i = 0; i < tzns.Length; i++)
+            for (var i = 0; i < tzns.Length; i++)
             {
                 var tz = tzns[i].Info;
                 if (tz != null && tz.DisplayName.Equals(systemTimeZone.DisplayName, StringComparison.OrdinalIgnoreCase)) // TODO: && tz.HasSameRules(systemTimeZone))
@@ -486,7 +489,7 @@ namespace Pchp.Library.DateTime
 
         #region timezone_identifiers_list, timezone_version_get, timezone_abbreviations_list, timezone_name_from_abbr
 
-        static readonly Dictionary<string, int> s_what = new Dictionary<string, int>(10, StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, int> s_what = new Dictionary<string, int>(10, StringComparer.OrdinalIgnoreCase)
         {
             {"africa", DateTimeZone.AFRICA},
             {"america", DateTimeZone.AMERICA},
@@ -504,12 +507,12 @@ namespace Pchp.Library.DateTime
         /// <summary>
         /// Gets zone constant.
         /// </summary>
-        static int GuessWhat(TimeZoneInfoItem tz)
+        private static int GuessWhat(TimeZoneInfoItem tz)
         {
-            int slash = tz.PhpName.IndexOf('/');
+            var slash = tz.PhpName.IndexOf('/');
             if (slash > 0)
             {
-                s_what.TryGetValue(tz.PhpName.Remove(slash), out int code);
+                s_what.TryGetValue(tz.PhpName.Remove(slash), out var code);
                 return code;
             }
             else
@@ -532,7 +535,7 @@ namespace Pchp.Library.DateTime
 
             // copy names to PHP array:
             var array = new PhpArray(timezones.Length);
-            for (int i = 0; i < timezones.Length; i++)
+            for (var i = 0; i < timezones.Length; i++)
             {
                 if (timezones[i].IsAlias)
                 {
@@ -576,7 +579,7 @@ namespace Pchp.Library.DateTime
             var result = new PhpArray();
 
             //
-            for (int i = 0; i < timezones.Length; i++)
+            for (var i = 0; i < timezones.Length; i++)
             {
                 var tz = timezones[i];
                 var abbrs = tz.Abbreviation;
@@ -619,7 +622,7 @@ namespace Pchp.Library.DateTime
             }
 
             //
-            for (int i = 0; i < timezones.Length; i++)
+            for (var i = 0; i < timezones.Length; i++)
             {
                 var tz = timezones[i];
 

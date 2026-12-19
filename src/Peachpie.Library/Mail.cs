@@ -50,8 +50,8 @@ namespace Pchp.Library
             }
             catch (Exception e)
             {
-                string error_message = e.Message;
-                Exception inner = e;
+                var error_message = e.Message;
+                var inner = e;
                 while ((inner = inner.InnerException) != null)
                     error_message += "; " + inner.Message;
 
@@ -78,7 +78,7 @@ namespace Pchp.Library
 
             unchecked // overflow may occur, this is OK.
             {
-                for (int j = 0; j < addr.Length; j++)
+                for (var j = 0; j < addr.Length; j++)
                 {
                     h = (h + (h << 5)) ^ (uint)addr[j];
                 }
@@ -297,7 +297,7 @@ namespace Pchp.Library
             /// <summary>
             /// Internal exception.
             /// </summary>
-            sealed class RawSmtpException : Exception
+            private sealed class RawSmtpException : Exception
             {
                 public RawSmtpException(string message)
                     : base(message)
@@ -417,7 +417,7 @@ namespace Pchp.Library
                 if (_connected)
                 {
                     // check whether the socket is OK
-                    bool error = _socket.Poll(_pollTime, SelectMode.SelectError);
+                    var error = _socket.Poll(_pollTime, SelectMode.SelectError);
 
                     if (!error)
                         // ok, we keep this connection
@@ -500,7 +500,7 @@ namespace Pchp.Library
                         }
                         else if (line[3] == '-')
                         {
-                            List<string> extensions = new List<string>();
+                            var extensions = new List<string>();
 
                             // we do not need to read first line - there is only a welcome string
 
@@ -512,14 +512,14 @@ namespace Pchp.Library
                                 if (line.StartsWith("250-"))
                                 {
                                     //add new extension name
-                                    extensions.Add(line.Substring(4, line.Length - 4));
+                                    extensions.Add(line[4..]);
                                 }
                                 else if (line.StartsWith("250 "))
                                 {
                                     //add new extension name and finish handshake
-                                    extensions.Add(line.Substring(4, line.Length - 4));
-                                    _extensions = extensions.ToArray();
-                                    _connected = true;
+                                    extensions.Add(line[4..]);
+                                    _extensions = [.. extensions];
+                                    _connected  = true;
                                     return;// true;
                                 }
                                 else
@@ -606,23 +606,23 @@ namespace Pchp.Library
             /// <returns>List of message body lines.</returns>
             private IEnumerable<string>/*!*/ProcessMessageHeaders(string from, string to, string subject, string headers, string body)
             {
-                Dictionary<string, int> headerHashtable = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                List<KeyValuePair<string, string>> headerList = new List<KeyValuePair<string, string>>();
-                List<string> recipients = new List<string>(1) { to };
+                var headerHashtable = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                var headerList = new List<KeyValuePair<string, string>>();
+                var recipients = new List<string>(1) { to };
 
                 //parse headers
                 if (headers != null)
-                    using (StringReader reader = new StringReader(headers))
+                    using (var reader = new StringReader(headers))
                     {
                         string line;
                         while ((line = reader.ReadLine()) != null)
                         {
-                            int index = line.IndexOf(": ", StringComparison.Ordinal);
+                            var index = line.IndexOf(": ", StringComparison.Ordinal);
 
                             if (index > 0)
                             {
-                                string name = line.Substring(0, index);
-                                string value = line.Substring(index + 2);
+                                var name  = line[..index];
+                                var value = line[(index + 2)..];
 
                                 //
                                 headerHashtable[name] = headerList.Count;   // remember last position of <name> header
@@ -645,11 +645,11 @@ namespace Pchp.Library
                 Post(FormatEmailAddress(from, "MAIL FROM:<{0}>"));
                 Ack("250");
 
-                for (int i = 0; i < recipients.Count; i++)
+                for (var i = 0; i < recipients.Count; i++)
                     PostRcptTo(recipients[i]);
 
                 // additional message lines:
-                List<string> ret = new List<string>();
+                var ret = new List<string>();
 
                 // Date:
                 ret.Add("Date: " + System.DateTime.Now.ToString("ddd, dd MMM yyyy HH:mm:ss zz00", new System.Globalization.CultureInfo("en-US")));
@@ -757,7 +757,7 @@ namespace Pchp.Library
             private void PostRcptTo(string recipients)
             {
                 if (!string.IsNullOrEmpty(recipients))
-                    foreach (var rcpt in recipients.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    foreach (var rcpt in recipients.Split([','], StringSplitOptions.RemoveEmptyEntries))
                     {
                         if (rcpt.StartsWith("undisclosed-recipients:", StringComparison.Ordinal))
                             continue;   // this should be specified in To: header, it is not intended for the SMTP server within RCPT TO command
@@ -791,12 +791,12 @@ namespace Pchp.Library
                 Post("DATA");
                 Ack("354");
 
-                foreach (string dataLine in dataLines)
+                foreach (var dataLine in dataLines)
                 {
                     // PHP implementation uses 991 line length limit (including CRLF)
                     const int maxLineLength = 989;
-                    int lineStart = 0;
-                    int correction = 0;
+                    var lineStart = 0;
+                    var correction = 0;
 
                     // if SP character is on the first place, we need to duplicate it
                     if (dataLine.Length > 0 && dataLine[0] == '.')
@@ -816,7 +816,7 @@ namespace Pchp.Library
                     }
 
                     //output the rest of the line
-                    _writer.WriteLine(dataLine.Substring(lineStart));
+                    _writer.WriteLine(dataLine[lineStart..]);
 
                     // flush the stream
                     _writer.Flush();

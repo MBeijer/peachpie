@@ -40,7 +40,7 @@ namespace Pchp.Core
         /// <summary>
         /// Default implementation of PHP autoload looks for <c>__autoload</c> global function and calls it.
         /// </summary>
-        PhpTypeInfo? DefaultAutoloadTypeByName(string fullName)
+        private PhpTypeInfo? DefaultAutoloadTypeByName(string fullName)
         {
             var autoload = _lazyAutoloadRoutine;
             if (autoload == null)
@@ -56,7 +56,7 @@ namespace Pchp.Core
             // remove leading \ from the type name
             if (fullName.Length != 0 && fullName[0] == Utilities.PhpClassName.NamespaceSeparator)
             {
-                fullName = fullName.Substring(1);
+                fullName = fullName[1..];
             }
 
             //
@@ -88,7 +88,7 @@ namespace Pchp.Core
 
             if (fullName.Length != 0 && fullName[0] == Utilities.PhpClassName.NamespaceSeparator)
             {
-                fullName = fullName.Substring(1);
+                fullName = fullName[1..];
             }
 
             if (s_typeMap.TryGetType(fullName, out var tinfo, out var autoload) && tinfo != null)
@@ -127,7 +127,7 @@ namespace Pchp.Core
         /// This ensures when even the caller does not define PHP class autoloading, we allows seamless use of PHP classes and PHP program.
         /// This mechanism gets enabled by default, disabled only when SPL autoload gets initiated (or anything that sets own <see cref="Context.AutoloadService"/>).
         /// </summary>
-        PhpTypeInfo? ImplicitAutoloadTypeByName(string fullName)
+        private PhpTypeInfo? ImplicitAutoloadTypeByName(string fullName)
         {
             return AutoloadByTypeNameFromClassMap(fullName, onlyAllowed: !EnableImplicitAutoload);
         }
@@ -135,17 +135,17 @@ namespace Pchp.Core
         /// <summary>
         /// Map of all PHP types in loaded assemblies.
         /// </summary>
-        static readonly AutoloadClassMap s_typeMap = new AutoloadClassMap();
+        private static readonly AutoloadClassMap s_typeMap = new AutoloadClassMap();
 
         /// <summary>
         /// Default autoload function in PHP to be used when there is no autoload service.
         /// </summary>
-        const string AutoloadFunctionName = "__autoload";
+        private const string AutoloadFunctionName = "__autoload";
 
         /// <summary>
         /// Lazily resolved <c>__autoload</c> routine in current context.
         /// </summary>
-        RoutineInfo _lazyAutoloadRoutine;
+        private RoutineInfo _lazyAutoloadRoutine;
 
         /// <summary>
         /// Gets instance of <see cref="IPhpAutoloadService"/> to be used for resolving autoloads.
@@ -156,6 +156,7 @@ namespace Pchp.Core
             get { return _autoloadService ?? this; }
             set { _autoloadService = value; }
         }
-        IPhpAutoloadService _autoloadService;
+
+        private IPhpAutoloadService _autoloadService;
     }
 }

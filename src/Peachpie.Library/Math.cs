@@ -33,7 +33,8 @@ namespace Pchp.Library
 		/// Gets an initialized Mersenne Twister random number generator associated with the current thread.
 		/// </summary>
 		internal static MersenneTwister MTGenerator => _mtGenerator.Value;   // lazily creates the value using the factory method once
-        readonly static ThreadLocal<MersenneTwister> _mtGenerator = new ThreadLocal<MersenneTwister>(
+
+        private readonly static ThreadLocal<MersenneTwister> _mtGenerator = new ThreadLocal<MersenneTwister>(
             () => new MersenneTwister(unchecked((uint)System.DateTime.UtcNow.ToFileTimeUtc())));
 
         #endregion
@@ -236,10 +237,7 @@ namespace Pchp.Library
 
             Span<byte> bytes = stackalloc byte[sizeof(long)];
 
-            using (var rng = new RNGCryptoServiceProvider())
-            {
-                rng.GetBytes(bytes);
-            }
+            RandomNumberGenerator.Fill(bytes);
 
             var value = (decimal)BitConverter.ToUInt64(bytes);
 
@@ -261,10 +259,7 @@ namespace Pchp.Library
 
             var bytes = new byte[length];
 
-            using (var rng = new RNGCryptoServiceProvider())
-            {
-                rng.GetBytes(bytes);
-            }
+            RandomNumberGenerator.Fill(bytes);
 
             return new PhpString(bytes);
         }
@@ -377,7 +372,7 @@ namespace Pchp.Library
         public static string decbin(double number)
         {
             // Trim the number to the lower 32 binary digits.
-            uint temp = unchecked((uint)number);
+            var temp = unchecked((uint)number);
             return DoubleToBase(temp, 2) ?? "0";
         }
 
@@ -495,9 +490,9 @@ namespace Pchp.Library
             }
 
             double fnum = 0;
-            for (int i = 0; i < number.Length; i++)
+            for (var i = 0; i < number.Length; i++)
             {
-                int digit = Core.Convert.AlphaNumericToDigit(number[i]);
+                var digit = Core.Convert.AlphaNumericToDigit(number[i]);
                 if (digit < fromBase)
                 {
                     fnum = fnum * fromBase + digit;
@@ -539,9 +534,12 @@ namespace Pchp.Library
         //}
 
         private const string digitsUnicode = "0123456789abcdefghijklmnopqrstuvwxyz";
-        private static byte[] digits = new byte[] {(byte)'0',(byte)'1',(byte)'2',(byte)'3',(byte)'4',(byte)'5',(byte)'6',(byte)'7',(byte)'8',(byte)'9',
+        private static byte[] digits =
+        [
+            (byte)'0',(byte)'1',(byte)'2',(byte)'3',(byte)'4',(byte)'5',(byte)'6',(byte)'7',(byte)'8',(byte)'9',
             (byte)'a',(byte)'b',(byte)'c',(byte)'d',(byte)'e',(byte)'f',(byte)'g',(byte)'h',(byte)'i',(byte)'j',(byte)'k',(byte)'l',(byte)'m',(byte)'n',
-            (byte)'o',(byte)'p',(byte)'q',(byte)'r',(byte)'s',(byte)'t',(byte)'u',(byte)'v',(byte)'w',(byte)'x',(byte)'y',(byte)'z' };
+            (byte)'o',(byte)'p',(byte)'q',(byte)'r',(byte)'s',(byte)'t',(byte)'u',(byte)'v',(byte)'w',(byte)'x',(byte)'y',(byte)'z',
+        ];
 
         private static string DoubleToBase(double number, int toBase)
         {
@@ -558,7 +556,7 @@ namespace Pchp.Library
                 return null; // FALSE
             }
 
-            double fvalue = Math.Floor(number); /* floor it just in case */
+            var fvalue = Math.Floor(number); /* floor it just in case */
             if (Math.Abs(fvalue) < 1)
             {
                 return "0";
@@ -568,9 +566,9 @@ namespace Pchp.Library
 
             while (Math.Abs(fvalue) >= 1)
             {
-                double mod = fmod(fvalue, toBase);
-                int i = (int)mod;
-                char c = digitsUnicode[i];
+                var mod = fmod(fvalue, toBase);
+                var i = (int)mod;
+                var c = digitsUnicode[i];
                 //sb.Append(digits[(int) fmod(fvalue, toBase)]);
                 sb.Append(c);
                 fvalue /= toBase;
@@ -660,7 +658,7 @@ namespace Pchp.Library
 
         public static double atan2(double y, double x)
         {
-            double rv = Math.Atan(y / x);
+            var rv = Math.Atan(y / x);
             if (x < 0)
             {
                 return ((rv > 0) ? -Math.PI : Math.PI) + rv;
@@ -1010,13 +1008,13 @@ namespace Pchp.Library
             return tmp_value;
         }
 
-        private static readonly double[] _Log10AbsValues = new[]
-        {
+        private static readonly double[] _Log10AbsValues =
+        [
             1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1,
             1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,
             1e8,  1e9,  1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
-            1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23
-        };
+            1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23,
+        ];
 
         private static int _Log10Abs(double value)
         {
@@ -1183,7 +1181,7 @@ namespace Pchp.Library
 		public static double fmod(double x, double y)
         {
             y = Math.Abs(y);
-            double rem = Math.IEEERemainder(Math.Abs(x), y);
+            var rem = Math.IEEERemainder(Math.Abs(x), y);
             if (rem < 0) rem += y;
             return (x >= 0) ? rem : -rem;
         }
@@ -1252,7 +1250,7 @@ namespace Pchp.Library
             {
                 ex = enumerator.Current.GetValue();
 
-                int fact = maximum ? 1 : -1;
+                var fact = maximum ? 1 : -1;
 
                 while (enumerator.MoveNext())
                 {

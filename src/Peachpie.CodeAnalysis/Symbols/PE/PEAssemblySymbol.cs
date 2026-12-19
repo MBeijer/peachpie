@@ -19,19 +19,19 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// An Assembly object providing metadata for the assembly.
         /// </summary>
-        readonly PEAssembly _assembly;
+        private readonly PEAssembly _assembly;
 
         /// <summary>
         /// The list of contained PEModuleSymbol objects.
         /// The list doesn't use type ReadOnlyCollection(Of PEModuleSymbol) so that we
         /// can return it from Modules property as is.
         /// </summary>
-        readonly ImmutableArray<ModuleSymbol> _modules;
+        private readonly ImmutableArray<ModuleSymbol> _modules;
 
         /// <summary>
         /// Optional full file path to the assembly.
         /// </summary>
-        readonly string _filePath;
+        private readonly string _filePath;
 
         /// <summary>
         /// An array of assemblies referenced by this assembly, which are linked (/l-ed) by 
@@ -44,7 +44,7 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// Assembly is /l-ed by compilation that is using it as a reference.
         /// </summary>
-        readonly bool _isLinked;
+        private readonly bool _isLinked;
 
         /// <summary>
         /// Assembly's custom attributes
@@ -54,19 +54,19 @@ namespace Pchp.CodeAnalysis.Symbols
         /// <summary>
         /// The assembly purpose, and whether the compiler treats it as a .NET reference, PHP extension or a Cor library.
         /// </summary>
-        SpecialAssembly _specialAssembly;
+        private SpecialAssembly _specialAssembly;
 
         /// <summary>
         /// Public static classes containing public static methods and nested classes seen as global declarations in source module.
         /// </summary>
-        ImmutableArray<NamedTypeSymbol> _lazyExtensionContainers;
+        private ImmutableArray<NamedTypeSymbol> _lazyExtensionContainers;
 
-        bool _lazyIsExtensionLibraryResolved;
+        private bool _lazyIsExtensionLibraryResolved;
 
         /// <summary>
         /// A DocumentationProvider that provides XML documentation comments for this assembly.
         /// </summary>
-        readonly DocumentationProvider _documentationProvider;
+        private readonly DocumentationProvider _documentationProvider;
 
         internal PEAssembly Assembly => _assembly;
 
@@ -137,7 +137,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
             var modules = new ModuleSymbol[assembly.Modules.Length];
 
-            for (int i = 0; i < assembly.Modules.Length; i++)
+            for (var i = 0; i < assembly.Modules.Length; i++)
             {
                 modules[i] = new PEModuleSymbol(this, assembly.Modules[i], importOptions, i);
             }

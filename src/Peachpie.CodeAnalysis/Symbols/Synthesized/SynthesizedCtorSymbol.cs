@@ -74,8 +74,8 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal class SynthesizedPhpCtorSymbol : SynthesizedMethodSymbol
     {
-        readonly MethodSymbol _basector;
-        readonly MethodSymbol _phpconstruct;
+        private readonly MethodSymbol _basector;
+        private readonly MethodSymbol _phpconstruct;
 
         /// <summary>
         /// Base <c>.ctor</c> to be called by this method.
@@ -87,11 +87,11 @@ namespace Pchp.CodeAnalysis.Symbols
         /// </summary>
         public MethodSymbol PhpConstructor => _phpconstruct;
 
-        readonly int _sourceParamsCount;
+        private readonly int _sourceParamsCount;
 
         public override bool IsInitFieldsOnly => IsInitFieldsOnlyPrivate;
 
-        bool IsInitFieldsOnlyPrivate;
+        private bool IsInitFieldsOnlyPrivate;
 
         protected SynthesizedPhpCtorSymbol(SourceTypeSymbol containingType, Accessibility accessibility,
             MethodSymbol basector, MethodSymbol __construct, int paramsLimit = int.MaxValue)
@@ -113,7 +113,7 @@ namespace Pchp.CodeAnalysis.Symbols
                     // clone parameters from __construct ?? basector
                     var template = (_phpconstruct ?? _basector).Parameters;
 
-                    _parameters = CreateParameters(template.Take(_sourceParamsCount)).ToImmutableArray();
+                    _parameters = [.. CreateParameters(template.Take(_sourceParamsCount))];
                 }
 
                 return _parameters;
@@ -122,7 +122,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected virtual IEnumerable<ParameterSymbol> CreateParameters(IEnumerable<ParameterSymbol> baseparams)
         {
-            int index = 0;
+            var index = 0;
 
             // Context <ctx>
             yield return new SpecialParameterSymbol(this, DeclaringCompilation.CoreTypes.Context, SpecialParameterSymbol.ContextName, index++);
@@ -170,11 +170,11 @@ namespace Pchp.CodeAnalysis.Symbols
             var btype = type.BaseType;
             var fieldsonlyctor = (MethodSymbol)(btype as IPhpTypeSymbol)?.InstanceConstructorFieldsOnly;   // base..ctor() to be called if provided
             var basectors = (fieldsonlyctor != null)
-                ? ImmutableArray.Create(fieldsonlyctor)
+                ? [fieldsonlyctor]
                 : btype.InstanceConstructors
-                    .Where(c => c.DeclaredAccessibility != Accessibility.Private)   // ignore inaccessible .ctors
-                    .OrderByDescending(c => c.ParameterCount)   // longest ctors first
-                    .AsImmutable();
+                       .Where(c => c.DeclaredAccessibility != Accessibility.Private)   // ignore inaccessible .ctors
+                       .OrderByDescending(c => c.ParameterCount)   // longest ctors first
+                       .AsImmutable();
 
             // what parameters are provided
             var givenparams = (phpconstruct != null)
@@ -241,7 +241,7 @@ namespace Pchp.CodeAnalysis.Symbols
             return ctors.ToImmutable();
         }
 
-        static MethodSymbol ResolveBaseCtor(ImmutableArray<ParameterSymbol> givenparams, ImmutableArray<MethodSymbol> candidates)
+        private static MethodSymbol ResolveBaseCtor(ImmutableArray<ParameterSymbol> givenparams, ImmutableArray<MethodSymbol> candidates)
         {
             MethodSymbol best = null;
             var bestcost = OverrideHelper.ConversionCost.MissingArgs; // the minimal errornous case
@@ -336,7 +336,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             Debug.Assert(baseparams.Count() == 0);
 
-            int index = 0;
+            var index = 0;
 
             // note: the signature is very similar to global code routine <Main>
 
@@ -367,7 +367,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
         protected override IEnumerable<ParameterSymbol> CreateParameters(IEnumerable<ParameterSymbol> baseparams)
         {
-            int index = 0;
+            var index = 0;
 
             // same parameters as PHP constructor
             foreach (var p in baseparams)

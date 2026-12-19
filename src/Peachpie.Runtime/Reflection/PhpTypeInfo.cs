@@ -73,13 +73,14 @@ namespace Pchp.Core.Reflection
         /// CLR type declaration.
         /// </summary>
         public TypeInfo Type => _type;
-        readonly TypeInfo _type;
+
+        private readonly TypeInfo _type;
 
         /// <summary>
         /// Resolved <see cref="PhpTypeAttribute"/>.
         /// Can be <c>null</c>.
         /// </summary>
-        readonly PhpTypeAttribute _attr;
+        private readonly PhpTypeAttribute _attr;
 
         /// <summary>
         /// Gets <see cref="RuntimeTypeHandle"/> of corresponding type information.
@@ -97,9 +98,9 @@ namespace Pchp.Core.Reflection
         /// </summary>
         public bool isInstantiable => this.Creator != null /*ensures _flags initialized */ && (_flags & Flags.InstantiationNotAllowed) == 0;
 
-        TObjectCreator Creator_private => _lazyCreatorPrivate ?? BuildCreatorPrivate();
-        TObjectCreator Creator_protected => _lazyCreatorProtected ?? BuildCreatorProtected();
-        TObjectCreator _lazyCreator, _lazyCreatorPrivate, _lazyCreatorProtected;
+        private TObjectCreator Creator_private   => _lazyCreatorPrivate ?? BuildCreatorPrivate();
+        private TObjectCreator Creator_protected => _lazyCreatorProtected ?? BuildCreatorProtected();
+        private TObjectCreator _lazyCreator, _lazyCreatorPrivate, _lazyCreatorProtected;
 
         /// <summary>
         /// Dynamically constructed delegate for object creation in specific type context.
@@ -145,12 +146,13 @@ namespace Pchp.Core.Reflection
                 return _lazyBaseType;
             }
         }
-        PhpTypeInfo _lazyBaseType;
+
+        private PhpTypeInfo _lazyBaseType;
 
         /// <summary>
         /// Build creation delegate using public .ctors.
         /// </summary>
-        TObjectCreator BuildCreator()
+        private TObjectCreator BuildCreator()
         {
             lock (this)
             {
@@ -187,7 +189,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Build creation delegate using public, protected and private .ctors.
         /// </summary>
-        TObjectCreator BuildCreatorPrivate()
+        private TObjectCreator BuildCreatorPrivate()
         {
             lock (this)
             {
@@ -196,7 +198,7 @@ namespace Pchp.Core.Reflection
                     if (ReflectionUtils.IsInstantiable(_type) && !IsTrait)
                     {
                         var ctorsList = new ValueList<ConstructorInfo>();
-                        bool hasPrivate = false;
+                        var hasPrivate = false;
                         foreach (var c in _type.DeclaredConstructors)
                         {
                             if (!c.IsStatic && !c.IsPhpFieldsOnlyCtor() && !c.IsPhpHidden())
@@ -206,7 +208,7 @@ namespace Pchp.Core.Reflection
                             }
                         }
                         _lazyCreatorPrivate = hasPrivate
-                            ? Dynamic.BinderHelpers.BindToCreator(_type.AsType(), ctorsList.ToArray())
+                            ? Dynamic.BinderHelpers.BindToCreator(_type.AsType(), [.. ctorsList])
                             : this.Creator_protected;
                     }
                     else
@@ -223,7 +225,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Build creation delegate using public and protected .ctors.
         /// </summary>
-        TObjectCreator BuildCreatorProtected()
+        private TObjectCreator BuildCreatorProtected()
         {
             lock (this)
             {
@@ -232,7 +234,7 @@ namespace Pchp.Core.Reflection
                     if (ReflectionUtils.IsInstantiable(_type) && !IsTrait)
                     {
                         var ctorsList = new ValueList<ConstructorInfo>();
-                        bool hasProtected = false;
+                        var hasProtected = false;
                         foreach (var c in _type.DeclaredConstructors)
                         {
                             if (!c.IsStatic && !c.IsPrivate && !c.IsPhpFieldsOnlyCtor() && !c.IsPhpHidden())
@@ -242,7 +244,7 @@ namespace Pchp.Core.Reflection
                             }
                         }
                         _lazyCreatorProtected = hasProtected
-                            ? Dynamic.BinderHelpers.BindToCreator(_type.AsType(), ctorsList.ToArray())
+                            ? Dynamic.BinderHelpers.BindToCreator(_type.AsType(), [.. ctorsList])
                             : this.Creator;
                     }
                     else
@@ -269,14 +271,14 @@ namespace Pchp.Core.Reflection
             ExtensionsAppContext.ExtensionsTable.AddType(this);
         }
 
-        PhpTypeAttribute GetPhpTypeAttribute() => _attr;
+        private PhpTypeAttribute GetPhpTypeAttribute() => _attr;
 
         /// <summary>
         /// Resolves PHP-like type name.
         /// </summary>
-        static string ResolvePhpTypeName(Type tinfo, PhpTypeAttribute attr)
+        private static string ResolvePhpTypeName(Type tinfo, PhpTypeAttribute attr)
         {
-            string name = (attr != null ? attr.TypeNameAs : PhpTypeAttribute.PhpTypeName.Default) switch
+            var name = (attr != null ? attr.TypeNameAs : PhpTypeAttribute.PhpTypeName.Default) switch
             {
                 PhpTypeAttribute.PhpTypeName.Default => // CLR type 
                     tinfo.FullName      // full PHP type name instead of CLR type name
@@ -313,7 +315,7 @@ namespace Pchp.Core.Reflection
         /// Array of characters used to separate class name from its metadata indexes (order, generics, etc).
         /// These characters and suffixed text has to be ignored.
         /// </summary>
-        private static readonly char[] s_metadataSeparators = new[] { '#', '`', '<', '?' };
+        private static readonly char[] s_metadataSeparators = ['#', '`', '<', '?'];
 
         #region Reflection
 
@@ -321,7 +323,7 @@ namespace Pchp.Core.Reflection
         /// Various type info flags.
         /// </summary>
         [Flags]
-        enum Flags
+        private enum Flags
         {
             BaseTypePopulated = 64,
             RuntimeFieldsHolderPopulated = 128,
@@ -332,19 +334,21 @@ namespace Pchp.Core.Reflection
             InstantiationNotAllowed = 256,
         }
 
-        Flags _flags;
+        private Flags _flags;
 
         /// <summary>
         /// Gets collection of PHP methods in this type and base types.
         /// </summary>
         public TypeMethods RuntimeMethods => _runtimeMethods ?? (_runtimeMethods = new TypeMethods(this));
-        TypeMethods _runtimeMethods;
+
+        private TypeMethods _runtimeMethods;
 
         /// <summary>
         /// Gets collection of PHP fields, static fields and constants declared in this type.
         /// </summary>
         public TypeFields DeclaredFields => _declaredfields ?? (_declaredfields = new TypeFields(this));
-        TypeFields _declaredfields;
+
+        private TypeFields _declaredfields;
 
         /// <summary>
         /// Gets field holding the array of runtime fields.
@@ -362,7 +366,8 @@ namespace Pchp.Core.Reflection
                 return _runtimeFieldsHolder;
             }
         }
-        FieldInfo _runtimeFieldsHolder;
+
+        private FieldInfo _runtimeFieldsHolder;
 
         // TODO: PHPDoc
 
@@ -379,12 +384,12 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// <see cref="MethodInfo"/> of <see cref="PhpTypeInfoExtension.GetPhpTypeInfo{TType}"/>.
         /// </summary>
-        readonly static MethodInfo s_getPhpTypeInfo_T = typeof(PhpTypeInfoExtension).GetRuntimeMethod(nameof(GetPhpTypeInfo), Array.Empty<Type>());
+        private readonly static MethodInfo s_getPhpTypeInfo_T = typeof(PhpTypeInfoExtension).GetRuntimeMethod(nameof(GetPhpTypeInfo), []);
 
         /// <summary>
         /// Cache of resolved <see cref="PhpTypeInfo"/> corresponding to <see cref="RuntimeTypeHandle"/>.
         /// </summary>
-        readonly static ConcurrentDictionary<Type, PhpTypeInfo> s_cache = new ConcurrentDictionary<Type, PhpTypeInfo>();
+        private readonly static ConcurrentDictionary<Type, PhpTypeInfo> s_cache = new ConcurrentDictionary<Type, PhpTypeInfo>();
 
         /// <summary>
         /// Gets <see cref="PhpTypeInfo"/> of given <typeparamref name="TType"/>.
@@ -422,7 +427,7 @@ namespace Pchp.Core.Reflection
                     // invoke GetPhpTypeInfo<TType>() dynamically and cache the result
                     return (PhpTypeInfo)s_getPhpTypeInfo_T
                         .MakeGenericMethod(t)
-                        .Invoke(null, Array.Empty<object>());
+                        .Invoke(null, []);
                 }
             });
         }
@@ -463,7 +468,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Enumerates self and all base types.
         /// </summary>
-        static IEnumerable<PhpTypeInfo> EnumerateClassHierarchy(this PhpTypeInfo phptype)
+        private static IEnumerable<PhpTypeInfo> EnumerateClassHierarchy(this PhpTypeInfo phptype)
         {
             for (; phptype != null; phptype = phptype.BaseType)
             {
@@ -501,14 +506,14 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Cached functions that creates an empty instance (instance of a class without calling its PHP constructor).
         /// </summary>
-        readonly static ConcurrentDictionary<PhpTypeInfo, Func<Context, object>> s_emptyObjectActivators = new ConcurrentDictionary<PhpTypeInfo, Func<Context, object>>();
+        private readonly static ConcurrentDictionary<PhpTypeInfo, Func<Context, object>> s_emptyObjectActivators = new ConcurrentDictionary<PhpTypeInfo, Func<Context, object>>();
 
         /// <summary>
         /// Creates instance of the class without invoking its constructor.
         /// </summary>
         public static object CreateUninitializedInstance(this PhpTypeInfo phptype, Context ctx)
         {
-            Func<Context, object> activator = s_emptyObjectActivators.GetOrAdd(phptype, t =>
+            var activator = s_emptyObjectActivators.GetOrAdd(phptype, t =>
             {
                 if (!TryBuildCreateEmptyObjectFunc(t, out var activator))
                 {
@@ -527,7 +532,7 @@ namespace Pchp.Core.Reflection
         /// <summary>
         /// Builds delegate that creates uninitialized class instance for purposes of deserialization and reflection.
         /// </summary>
-        static bool TryBuildCreateEmptyObjectFunc(PhpTypeInfo tinfo, out Func<Context, object> activator)
+        private static bool TryBuildCreateEmptyObjectFunc(PhpTypeInfo tinfo, out Func<Context, object> activator)
         {
             Debug.Assert(tinfo != null);
 
@@ -543,7 +548,7 @@ namespace Pchp.Core.Reflection
                 // generate a non-abstract class that implements this one:
 
                 var dummytype = EmitHelpers.CreatDefaultAbstractClassImplementation(tinfo.Type, out var ctor);
-                activator = _ctx => ctor.Invoke(new object[] { _ctx });
+                activator = _ctx => ctor.Invoke([_ctx]);
             }
             else if (tinfo.IsTrait)
             {
@@ -564,7 +569,7 @@ namespace Pchp.Core.Reflection
                         var ps = c.GetParameters();
                         if (ps.Length == 2 && ps[0].IsContextParameter() && ps[1].ParameterType == typeof(object) && c.IsPublic)
                         {
-                            activator = _ctx => c.Invoke(new[] { _ctx, new object(), });
+                            activator = _ctx => c.Invoke([_ctx, new object()]);
                         }
                     }
                 }
@@ -586,17 +591,17 @@ namespace Pchp.Core.Reflection
                     {
                         // .ctor()
                         case 0:
-                            activator = (_ctx) => c.Invoke(Array.Empty<object>());
+                            activator = (_ctx) => c.Invoke([]);
                             break;
 
                         // .ctor(Context)
                         case 1 when ps[0].IsContextParameter():
-                            activator = (_ctx) => c.Invoke(new object[] { _ctx });
+                            activator = (_ctx) => c.Invoke([_ctx]);
                             break;
 
                         // [PhpFieldsOnly] .ctor(Context, Dummy)
                         case 2 when ps[0].IsContextParameter() && ps[1].ParameterType == typeof(DummyFieldsOnlyCtor):
-                            activator = (_ctx) => c.Invoke(new object[] { _ctx, default(DummyFieldsOnlyCtor) });
+                            activator = (_ctx) => c.Invoke([_ctx, default(DummyFieldsOnlyCtor)]);
                             break;
                     }
 

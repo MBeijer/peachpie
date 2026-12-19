@@ -37,12 +37,12 @@ namespace Pchp.Core
         /// <summary>
         /// Textual sink where buffered unicode output is flushed.
         /// </summary>
-        TextWriter _textSink;
+        private TextWriter _textSink;
 
         /// <summary>
         /// Byte stream sink where buffered binary output is flushed.
         /// </summary>
-        Stream _streamSink;
+        private Stream _streamSink;
 
         /// <summary>
         /// Buffered output associated with the context.
@@ -50,9 +50,9 @@ namespace Pchp.Core
         public BufferedOutput/*!*/BufferedOutput => EnsureBufferedOutput(false);    // Initialize lazily as not buffered output by default.
 
         /// <remarks>Is <c>null</c> reference until it is not used for the first time.</remarks>
-        BufferedOutput _bufferedOutput;
+        private BufferedOutput _bufferedOutput;
 
-        BufferedOutput EnsureBufferedOutput(bool enableBuffering)
+        private BufferedOutput EnsureBufferedOutput(bool enableBuffering)
             => _bufferedOutput ?? (_bufferedOutput = new BufferedOutput(this, enableBuffering, _textSink, _streamSink));
 
         /// <summary>
@@ -75,7 +75,8 @@ namespace Pchp.Core
                     _output = value;
             }
         }
-        TextWriter _output;
+
+        private TextWriter _output;
 
         /// <summary>
         /// Stream where binary output will be sent.

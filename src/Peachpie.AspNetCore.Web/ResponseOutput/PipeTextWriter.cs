@@ -10,7 +10,7 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
 {
     internal class PipeTextWriter : TextWriter
     {
-        HttpResponse HttpResponse { get; }
+        private HttpResponse HttpResponse { get; }
 
         public override Encoding Encoding { get; }
 
@@ -25,11 +25,11 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
             Encoding = encoding ?? throw new ArgumentNullException(nameof(encoding));
         }
 
-        const int UTF8MaxByteLength = 6;
+        private const int UTF8MaxByteLength = 6;
 
-        const int MaxCharsSegment = 2048;
+        private const int MaxCharsSegment = 2048;
 
-        static int GetEncodingMaxByteSize(Encoding encoding)
+        private static int GetEncodingMaxByteSize(Encoding encoding)
         {
             if (encoding == Encoding.UTF8)
             {
@@ -77,13 +77,13 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
 
             while (chars.Length > 0)
             {
-                var segment = chars.Length > MaxCharsSegment ? chars.Slice(0, MaxCharsSegment) : chars;
+                var segment    = chars.Length > MaxCharsSegment ? chars[..MaxCharsSegment] : chars;
                 var bytesCount = Encoding.GetByteCount(segment);
-                var span = pipe.GetSpan(bytesCount);
+                var span       = pipe.GetSpan(bytesCount);
                 pipe.Advance(Encoding.GetBytes(segment, span));
 
                 //
-                chars = chars.Slice(segment.Length);
+                chars = chars[segment.Length..];
             }
 
             // CONSIDER: Flush
@@ -91,8 +91,8 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
 
         public override void Write(char value)
         {
-            Span<char> chars = stackalloc char[1] { value };
-            var buffer = HttpResponse.BodyWriter.GetSpan(GetEncodingMaxByteSize(Encoding));
+            Span<char> chars  = [value];
+            var        buffer = HttpResponse.BodyWriter.GetSpan(GetEncodingMaxByteSize(Encoding));
             HttpResponse.BodyWriter.Advance(Encoding.GetBytes(chars, buffer));
 
             // CONSIDER: Flush

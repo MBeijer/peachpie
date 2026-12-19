@@ -141,7 +141,7 @@ namespace Pchp.Library
         /// <param name="ctx">Runtime context with declared types.</param>
         /// <param name="interfaces">Whether to list interfaces or classes.</param>
         /// <param name="traits">Whether to list traits.</param>
-        static PhpArray get_declared_types(Context ctx, bool interfaces, bool traits)
+        private static PhpArray get_declared_types(Context ctx, bool interfaces, bool traits)
         {
             var result = new PhpArray();
 
@@ -218,7 +218,7 @@ namespace Pchp.Library
         public static bool is_a(Context ctx, PhpValue @object, string class_name, bool allow_string = false)
         {
             // first load type of {value}
-            PhpTypeInfo tvalue = TypeNameOrObjectToType(ctx, @object, autoload: true, allowName: allow_string);
+            var tvalue = TypeNameOrObjectToType(ctx, @object, autoload: true, allowName: allow_string);
 
             // second, load type of {class_name}
             var ctype = ctx.GetDeclaredType(class_name, false);
@@ -588,8 +588,7 @@ namespace Pchp.Library
     [PhpType(PhpTypeAttribute.PhpTypeName.NameOnly), PhpExtension(PhpExtensionAttribute.KnownExtensionNames.Core)]
     public sealed class WeakReference
     {
-        [PhpHidden]
-        readonly WeakReference<object> _value;
+        [PhpHidden] private readonly WeakReference<object> _value;
 
         private WeakReference(object value)
         {

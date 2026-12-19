@@ -57,7 +57,7 @@ namespace Pchp.CodeAnalysis.Symbols
             get
             {
                 CheckDefinitionInvariant();
-                MethodSymbol getMethod = this.GetMethod;
+                var getMethod = this.GetMethod;
                 if ((object)getMethod != null || !this.IsSealed)
                 {
                     return getMethod;
@@ -117,7 +117,7 @@ namespace Pchp.CodeAnalysis.Symbols
             get
             {
                 CheckDefinitionInvariant();
-                MethodSymbol setMethod = this.SetMethod;
+                var setMethod = this.SetMethod;
                 if ((object)setMethod != null || !this.IsSealed)
                 {
                     return setMethod;

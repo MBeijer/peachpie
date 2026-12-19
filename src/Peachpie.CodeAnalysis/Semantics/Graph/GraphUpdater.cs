@@ -26,7 +26,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
 
             List<T> alternate = null;
-            for (int i = 0; i < list.Count; i++)
+            for (var i = 0; i < list.Count; i++)
             {
                 var orig = list[i];
                 var visited = orig?.Accept(this);
@@ -52,7 +52,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
 
             ImmutableArray<T>.Builder alternate = null;
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
             {
                 var orig = arr[i];
                 var visited = orig?.Accept(this);
@@ -78,7 +78,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
 
             ImmutableArray<T>.Builder alternate = null;
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
             {
                 var orig = arr[i];
                 var visited = orig?.Accept(this);
@@ -105,7 +105,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
 
             ImmutableArray<BoundArrayEx.BoundArrayItem>.Builder alternate = null;
 
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
             {
                 var orig = arr[i];
                 var visitedKey = (BoundExpression)orig.Key?.Accept(this);
@@ -138,7 +138,7 @@ namespace Pchp.CodeAnalysis.Semantics.Graph
             }
 
             ImmutableArray<KeyValuePair<T1, T2>>.Builder alternate = null;
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
             {
                 var orig = arr[i];
                 var visitedKey = orig.Key?.Accept(this);

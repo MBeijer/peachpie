@@ -11,11 +11,11 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal sealed class AnonymousTypeParameterSymbol : TypeParameterSymbol
     {
-        readonly Symbol _container;
-        readonly int _ordinal;
-        readonly string _name;
+        private readonly Symbol _container;
+        private readonly int    _ordinal;
+        private readonly string _name;
 
-        readonly bool _hasReferenceTypeConstraint;
+        private readonly bool _hasReferenceTypeConstraint;
 
         public AnonymousTypeParameterSymbol(Symbol container, int ordinal, string name,
             bool hasReferenceTypeConstraint = false)

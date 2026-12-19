@@ -42,12 +42,14 @@ using System.Collections.Generic;
 		internal int Position { get { return pos; } }
 		private int pos = 0;
 		private string str;
-		void INIT()
+
+        private void INIT()
 		{
 			str = new string(buffer, token_start, token_end - token_start);
 			pos = 0;
 		}
-		void DEINIT()
+
+        private void DEINIT()
 		{
 		}
 		
@@ -103,9 +105,8 @@ using System.Collections.Generic;
 		#region Accept
 		
 		#pragma warning disable 162
-		
-		
-		Tokens Accept0(int state,out bool accepted)
+
+        private Tokens Accept0(int state,out bool accepted)
 		{
 			accepted = true;
 			
@@ -546,7 +547,7 @@ using System.Collections.Generic;
 						while (pos < str.Length) 
 						{
 						  int behavior;
-							int amount = DateInfo.ParseRelativeText(str, ref pos, out behavior);
+							var amount = DateInfo.ParseRelativeText(str, ref pos, out behavior);
 							while (pos < str.Length && str[pos] == ' ') pos++;
 							time.SetRelative(DateInfo.ReadToSpace(str,ref pos), amount, behavior);
 					  }
@@ -676,13 +677,13 @@ using System.Collections.Generic;
 						INIT();
 						time.HAVE_RELATIVE();
 						int behavior;
-						int amount = DateInfo.ParseRelativeText(str, ref pos, out behavior);
+						var amount = DateInfo.ParseRelativeText(str, ref pos, out behavior);
 						while (pos < str.Length && (str[pos] == ' ' || str[pos] == '\t')) pos++;
-						int beh = amount > 0 ? 1 : behavior;
+						var beh = amount > 0 ? 1 : behavior;
 						time.relative.special = amount > 0
 							? DateInfo.SpecialDayOfWeekInMonth
 							: DateInfo.SpecialLastDayOfWeekInMonth;
-						int start = pos;
+						var start = pos;
 						while (pos < str.Length && str[pos] != ' ' && str[pos] != '\t') pos++;
 						time.SetRelative(str.Substring(start, pos - start), amount, beh);
 						DEINIT();
@@ -1200,7 +1201,7 @@ using System.Collections.Generic;
 				if (token_start > 0)
 				{
 					// shift buffer left:
-					int length = chars_read - token_start;
+					var length = chars_read - token_start;
 					System.Buffer.BlockCopy(buffer, token_start << 1, buffer, 0, length << 1);
 					token_end -= token_start;
 					token_chunk_start -= token_start;
@@ -1208,7 +1209,7 @@ using System.Collections.Generic;
 					chars_read = lookahead_index = length;
 					
 					// populate the remaining bytes:
-					int count = reader.Read(buffer, chars_read, buffer.Length - chars_read);
+					var count = reader.Read(buffer, chars_read, buffer.Length - chars_read);
 					if (count <= 0) return EOF;
 					
 					chars_read += count;
@@ -1219,7 +1220,7 @@ using System.Collections.Generic;
 					if (lookahead_index >= buffer.Length)
 						buffer = ResizeBuffer(buffer);
 					
-					int count = reader.Read(buffer, chars_read, buffer.Length - chars_read);
+					var count = reader.Read(buffer, chars_read, buffer.Length - chars_read);
 					if (count <= 0) return EOF;
 					chars_read += count;
 				}
@@ -1230,7 +1231,7 @@ using System.Collections.Generic;
 		
 		private char[] ResizeBuffer(char[] buf)
 		{
-			char[] result = new char[buf.Length << 1];
+			var result = new char[buf.Length << 1];
 			System.Buffer.BlockCopy(buf, 0, result, 0, buf.Length << 1);
 			return result;
 		}
@@ -1310,9 +1311,9 @@ using System.Collections.Generic;
 		
 		#region Tables
 		
-		private static readonly AcceptConditions[] acceptCondition = new AcceptConditions[]
-		{
-			AcceptConditions.NotAccept, // 0
+		private static readonly AcceptConditions[] acceptCondition =
+        [
+            AcceptConditions.NotAccept, // 0
 			AcceptConditions.Accept, // 1
 			AcceptConditions.Accept, // 2
 			AcceptConditions.Accept, // 3
@@ -2359,11 +2360,11 @@ using System.Collections.Generic;
 			AcceptConditions.Accept, // 1044
 			AcceptConditions.Accept, // 1045
 			AcceptConditions.NotAccept, // 1046
-		};
+        ];
 		
-		private static int[] colMap = new int[]
-		{
-			2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 3, 3, 2, 3, 3, 
+		private static int[] colMap =
+        [
+            2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 3, 3, 2, 3, 3, 
 			3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 
 			5, 3, 3, 3, 3, 3, 3, 3, 6, 7, 3, 8, 9, 10, 11, 12, 
 			13, 14, 15, 16, 17, 18, 19, 20, 21, 21, 22, 3, 3, 3, 3, 3, 
@@ -2371,12 +2372,12 @@ using System.Collections.Generic;
 			3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 24, 
 			3, 25, 26, 27, 28, 29, 1, 30, 31, 32, 33, 34, 35, 36, 37, 38, 
 			39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 40, 3, 3, 3, 3, 3, 
-			3, 3
-		};
+			3, 3,
+        ];
 		
-		private static int[] rowMap = new int[]
-		{
-			0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 
+		private static int[] rowMap =
+        [
+            0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 
 			14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 2, 
 			29, 2, 21, 2, 21, 30, 2, 2, 31, 32, 33, 34, 33, 35, 36, 37, 
 			38, 21, 39, 40, 2, 2, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 
@@ -2441,8 +2442,8 @@ using System.Collections.Generic;
 			908, 909, 910, 911, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 923, 
 			924, 925, 926, 927, 928, 929, 930, 931, 932, 933, 934, 852, 935, 936, 937, 938, 
 			939, 940, 941, 942, 943, 944, 21, 945, 946, 947, 948, 949, 950, 951, 952, 953, 
-			954, 955, 956, 957, 958, 959, 960
-		};
+			954, 955, 956, 957, 958, 959, 960,
+        ];
 		
 		private static readonly int[,] nextState = new int[,]
 		{
@@ -3410,18 +3411,18 @@ using System.Collections.Generic;
 		};
 		
 		
-		private static readonly int[] yy_state_dtrans = new int[]
-		{
-			  0
-		};
+		private static readonly int[] yy_state_dtrans =
+        [
+            0,
+        ];
 		
 		#endregion
 		
 		private Tokens GetNextToken()
 		{
-			int current_state = yy_state_dtrans[(int)current_lexical_state];
-			int last_accept_state = NoState;
-			bool is_initial_state = true;
+			var current_state = yy_state_dtrans[(int)current_lexical_state];
+			var last_accept_state = NoState;
+			var is_initial_state = true;
 			
 			MarkTokenChunkStart();
 			token_start = token_chunk_start;
@@ -3435,8 +3436,8 @@ using System.Collections.Generic;
 			
 			while (true)
 			{
-				char lookahead = (is_initial_state && yy_at_bol) ? BOL : Advance();
-				int next_state = nextState[rowMap[current_state], colMap[lookahead]];
+				var lookahead = (is_initial_state && yy_at_bol) ? BOL : Advance();
+				var next_state = nextState[rowMap[current_state], colMap[lookahead]];
 				
 				if (lookahead == EOF && is_initial_state)
 				{
@@ -3472,7 +3473,7 @@ using System.Collections.Generic;
 						}
 						else
 						{
-							bool accepted = false;
+							var accepted = false;
 							yyreturn = Accept0(last_accept_state, out accepted);
 							if (accepted)
 							{

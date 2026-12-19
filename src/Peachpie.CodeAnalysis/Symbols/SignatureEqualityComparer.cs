@@ -25,7 +25,7 @@ namespace Pchp.CodeAnalysis.Symbols
 
                 if (px.Length == py.Length)
                 {
-                    for (int i = 0; i < px.Length; i++)
+                    for (var i = 0; i < px.Length; i++)
                     {
                         if (!SymbolEqualityComparer.Default.Equals(px[i].Type, py[i].Type))
                         {
@@ -44,7 +44,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             var hash = 0; ;
             var ps = obj.Parameters;
-            for (int i = 0; i < ps.Length; i++)
+            for (var i = 0; i < ps.Length; i++)
             {
                 hash = unchecked(hash + ps[i].Type.GetHashCode());
             }

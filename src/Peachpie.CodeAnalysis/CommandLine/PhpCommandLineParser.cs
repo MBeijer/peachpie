@@ -20,10 +20,12 @@ namespace Pchp.CodeAnalysis.CommandLine
     {
         public static PhpCommandLineParser Default { get; } = new PhpCommandLineParser();
 
-        static readonly HashSet<string> s_true_values = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "true", "1", "yes", "on"
-        };
+        private static readonly HashSet<string> s_true_values =
+        [
+            with(StringComparer.OrdinalIgnoreCase),
+            "true", "1", "yes",
+            "on",
+        ];
 
         protected override string RegularFileExtension { get; } = Constants.ScriptFileExtension;
 
@@ -43,12 +45,12 @@ namespace Pchp.CodeAnalysis.CommandLine
                 var colon = arg.IndexOf(':');
                 if (colon > 0)
                 {
-                    name = arg.Substring(2, colon - 2).ToLowerInvariant();
-                    value = arg.Substring(colon + 1);
+                    name  = arg[2..colon].ToLowerInvariant();
+                    value = arg[(colon + 1)..];
                 }
                 else
                 {
-                    name = arg.Substring(2).ToLowerInvariant();
+                    name  = arg[2..].ToLowerInvariant();
                     value = null;
                 }
                 return true;
@@ -61,7 +63,7 @@ namespace Pchp.CodeAnalysis.CommandLine
         /// <summary>
         /// Extends support for encoding names in additon to codepages.
         /// </summary>
-        static new Encoding TryParseEncodingName(string arg)
+        private static new Encoding TryParseEncodingName(string arg)
         {
             try
             {
@@ -83,13 +85,13 @@ namespace Pchp.CodeAnalysis.CommandLine
         /// <summary>
         /// Gets value indicating the given string represents <c>true</c> option value.
         /// </summary>
-        static bool IsTrueValue(string value) => value != null && s_true_values.Contains(value.Trim());
+        private static bool IsTrueValue(string value) => value != null && s_true_values.Contains(value.Trim());
 
-        IEnumerable<CommandLineSourceFile> ExpandFileArgument(string path, string baseDirectory, List<Diagnostic> diagnostics)
+        private IEnumerable<CommandLineSourceFile> ExpandFileArgument(string path, string baseDirectory, List<Diagnostic> diagnostics)
         {
             if (string.IsNullOrEmpty(path))
             {
-                return Array.Empty<CommandLineSourceFile>();
+                return [];
             }
 
             var gindex = path.IndexOf('*');
@@ -107,13 +109,13 @@ namespace Pchp.CodeAnalysis.CommandLine
             }
             else if (path[1] == ':') // windows root
             {
-                dir = path.Substring(0, 3); // C:\
-                path = path.Substring(3);
+                dir  = path[..3]; // C:\
+                path = path[3..];
             }
 
             // process the path parts and go through the directory
-            var parts = path.Split(new char[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
-            for (int i = 0; i < parts.Length; i++)
+            var parts = path.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+            for (var i = 0; i < parts.Length; i++)
             {
                 var p = parts[i];
                 if (p == ".")
@@ -154,7 +156,7 @@ namespace Pchp.CodeAnalysis.CommandLine
         /// <c>ERR_FileNotFound</c> is reported in case files are not found in the given directory, however,
         /// since we call this function repetitiously for more directories this error makes no sense just for one of them.
         /// </summary>
-        IEnumerable<CommandLineSourceFile> ParseFileArgumentWithoutFileNotFound(string path, string dir, IList<Diagnostic> errors)
+        private IEnumerable<CommandLineSourceFile> ParseFileArgumentWithoutFileNotFound(string path, string dir, IList<Diagnostic> errors)
         {
             // we don't care about empty folders reported as file not found,
             // this error is ment for cases where no files are enumerated at all
@@ -166,9 +168,9 @@ namespace Pchp.CodeAnalysis.CommandLine
 
         internal override CommandLineArguments CommonParse(IEnumerable<string> args, string baseDirectory, string sdkDirectoryOpt, string additionalReferenceDirectories)
         {
-            List<Diagnostic> diagnostics = new List<Diagnostic>();
-            List<string> flattenedArgs = new List<string>();
-            List<string> scriptArgs = IsScriptCommandLineParser ? new List<string>() : null;
+            var diagnostics = new List<Diagnostic>();
+            var flattenedArgs = new List<string>();
+            var scriptArgs = IsScriptCommandLineParser ? new List<string>() : null;
             FlattenArgs(args, diagnostics, flattenedArgs, scriptArgs, baseDirectory);
 
             var sourceFiles = new List<CommandLineSourceFile>();
@@ -180,7 +182,7 @@ namespace Pchp.CodeAnalysis.CommandLine
             var managedResources = new List<ResourceDescription>();
             var assemblyAttributes = new List<AST.IAttributeElement>();
             var defines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            string outputDirectory = baseDirectory;
+            var outputDirectory = baseDirectory;
             string subDirectory = null;
             string targetFramework = null;
             string outputFileName = null;
@@ -190,13 +192,13 @@ namespace Pchp.CodeAnalysis.CommandLine
             string compilationName = null;
             string versionString = null;
             Encoding codepage = null;
-            bool deferMissingBases = false;
-            bool embedAllSourceFiles = false;
-            PhpOptimizationLevel optimization = PhpOptimizationLevel.Debug;
-            bool concurrentBuild = true;
+            var deferMissingBases = false;
+            var embedAllSourceFiles = false;
+            var optimization = PhpOptimizationLevel.Debug;
+            var concurrentBuild = true;
             var diagnosticOptions = new Dictionary<string, ReportDiagnostic>();
             OutputKind outputKind = OutputKind.ConsoleApplication;
-            bool optionsEnded = false;
+            var optionsEnded = false;
             bool displayHelp = false, displayLogo = true;
             bool emitPdb = true, debugPlus = false;
             string sourceLink = null;
@@ -205,21 +207,21 @@ namespace Pchp.CodeAnalysis.CommandLine
             bool? delaySignSetting = null;
             string keyFileSetting = null;
             string keyContainerSetting = null;
-            bool publicSign = false;
-            bool shortOpenTags = false;
-            bool printFullPaths = false;
-            bool resourcesOrModulesSpecified = false;
+            var publicSign = false;
+            var shortOpenTags = false;
+            var printFullPaths = false;
+            var resourcesOrModulesSpecified = false;
             DebugInformationFormat debugInformationFormat = DebugInformationFormat.Pdb;
-            List<string> referencePaths = new List<string>();
-            List<string> keyFileSearchPaths = new List<string>();
+            var referencePaths = new List<string>();
+            var keyFileSearchPaths = new List<string>();
             var autoload_classmapfiles = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
             var autoload_files = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
             var autoload_psr4 = new List<(string prefix, string path)>();
 
             if (!string.IsNullOrEmpty(sdkDirectoryOpt)) referencePaths.Add(sdkDirectoryOpt);
-            if (!string.IsNullOrEmpty(additionalReferenceDirectories)) referencePaths.AddRange(additionalReferenceDirectories.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+            if (!string.IsNullOrEmpty(additionalReferenceDirectories)) referencePaths.AddRange(additionalReferenceDirectories.Split([';'], StringSplitOptions.RemoveEmptyEntries));
 
-            foreach (string arg in flattenedArgs)
+            foreach (var arg in flattenedArgs)
             {
                 Debug.Assert(optionsEnded || !arg.StartsWith("@", StringComparison.Ordinal));
 
@@ -408,7 +410,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                         }
                         else
                         {
-                            foreach (var warn in value.Split(new char[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                            foreach (var warn in value.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries))
                             {
                                 diagnosticOptions[warn] = ReportDiagnostic.Suppress;
                             }
@@ -723,17 +725,17 @@ namespace Pchp.CodeAnalysis.CommandLine
                         if (value.StartsWith(classmapprefix, StringComparison.OrdinalIgnoreCase))
                         {
                             // "classmap,<fullfilename>"
-                            autoload_classmapfiles.Add(value.Substring(classmapprefix.Length));
+                            autoload_classmapfiles.Add(value[classmapprefix.Length..]);
                             break;
                         }
                         else if (value.StartsWith(psr4prefix, StringComparison.OrdinalIgnoreCase))
                         {
                             // "psr-4,<prefix>,<path>"
-                            var prefix_dir = value.Substring(psr4prefix.Length);
-                            var comma = prefix_dir.IndexOf(',');
+                            var prefix_dir = value[psr4prefix.Length..];
+                            var comma      = prefix_dir.IndexOf(',');
                             if (comma >= 0)
                             {
-                                autoload_psr4.Add((prefix_dir.Remove(comma), prefix_dir.Substring(comma + 1)));
+                                autoload_psr4.Add((prefix_dir.Remove(comma), prefix_dir[(comma + 1)..]));
                             }
 
                             break;
@@ -741,7 +743,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                         else if (value.StartsWith(filesprefix, StringComparison.OrdinalIgnoreCase))
                         {
                             // "files,<fullfilename>"
-                            autoload_files.Add(value.Substring(filesprefix.Length));
+                            autoload_files.Add(value[filesprefix.Length..]);
                             break;
                         }
 
@@ -800,7 +802,7 @@ namespace Pchp.CodeAnalysis.CommandLine
             }
 
             // sanitize autoload paths, prefix them with subdir
-            for (int i = 0; i < autoload_psr4.Count; i++)
+            for (var i = 0; i < autoload_psr4.Count; i++)
             {
                 var value = autoload_psr4[i];
                 var path = subDirectory == null
@@ -810,13 +812,17 @@ namespace Pchp.CodeAnalysis.CommandLine
                 autoload_psr4[i] = (value.prefix, PhpFileUtilities.NormalizeSlashes(path));
             }
 
-            autoload_classmapfiles = new HashSet<string>(
-                autoload_classmapfiles.Select(path => PhpFileUtilities.NormalizeSlashes(subDirectory == null ? path : PathUtilities.CombinePathsUnchecked(subDirectory, path))),
-                autoload_classmapfiles.Comparer);
+            autoload_classmapfiles =
+            [
+                with(autoload_classmapfiles.Comparer),
+                .. autoload_classmapfiles.Select(path => PhpFileUtilities.NormalizeSlashes(subDirectory == null ? path : PathUtilities.CombinePathsUnchecked(subDirectory, path))),
+            ];
 
-            autoload_files = new HashSet<string>(
-                autoload_files.Select(path => PhpFileUtilities.NormalizeSlashes(subDirectory == null ? path : PathUtilities.CombinePathsUnchecked(subDirectory, path))),
-                autoload_files.Comparer);
+            autoload_files =
+            [
+                with(autoload_files.Comparer),
+                .. autoload_files.Select(path => PhpFileUtilities.NormalizeSlashes(subDirectory == null ? path : PathUtilities.CombinePathsUnchecked(subDirectory, path))),
+            ];
 
             // event source // TODO: change to EventSource
             var evetsources = new[] { CreateObserver("Peachpie.Compiler.Diagnostics.Observer,Peachpie.Compiler.Diagnostics", moduleName) }.WhereNotNull();
@@ -1047,7 +1053,7 @@ namespace Pchp.CodeAnalysis.CommandLine
 
         private static void ParseDefine(string value, Dictionary<string, string> defines)
         {
-            foreach (var pair in value.Split(new char[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var pair in value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries))
             {
                 // NAME=VALUE
                 var eq = pair.IndexOf('=');
@@ -1057,7 +1063,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                 }
                 else
                 {
-                    defines[pair.Remove(eq)] = pair.Substring(eq + 1);
+                    defines[pair.Remove(eq)] = pair[(eq + 1)..];
                 }
             }
         }
@@ -1082,7 +1088,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                 {
                     if (text.Length != 0 && text[0] == ch)
                     {
-                        text = text.Slice(1);
+                        text = text[1..];
                         return true;
                     }
                     return false;
@@ -1100,7 +1106,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                     while (text.Length != 0)
                     {
                         var ch = text[0];
-                        text = text.Slice(1);
+                        text = text[1..];
 
                         if (escaped) { }
                         else if (ch == '\\') { escaped = true; continue; }
@@ -1153,7 +1159,7 @@ namespace Pchp.CodeAnalysis.CommandLine
             attr = new AST.AttributeElement(
                 span,
                 new AST.ClassTypeRef(span, QualifiedName.Parse(fqn.Trim().ToString().Replace('.', QualifiedName.Separator), true)),
-                new AST.CallSignature(signature.ToArray(), span)
+                new AST.CallSignature([.. signature], span)
             );
             return true;
         }
@@ -1184,13 +1190,13 @@ namespace Pchp.CodeAnalysis.CommandLine
             //    yield break;
             //}
 
-            int eqlOrQuote = value.IndexOfAny(new[] { '"', '=' });
+            var eqlOrQuote = value.IndexOfAny(['"', '=']);
 
             string alias;
             if (eqlOrQuote >= 0 && value[eqlOrQuote] == '=')
             {
-                alias = value.Substring(0, eqlOrQuote);
-                value = value.Substring(eqlOrQuote + 1);
+                alias = value[..eqlOrQuote];
+                value = value[(eqlOrQuote + 1)..];
 
                 //if (!SyntaxFacts.IsValidIdentifier(alias))
                 //{
@@ -1203,7 +1209,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                 alias = null;
             }
 
-            List<string> paths = ParseSeparatedPaths(value).Where((path) => !string.IsNullOrWhiteSpace(path)).ToList();
+            List<string> paths = [.. ParseSeparatedPaths(value).Where((path) => !string.IsNullOrWhiteSpace(path))];
             if (alias != null)
             {
                 //if (paths.Count > 1)
@@ -1220,7 +1226,7 @@ namespace Pchp.CodeAnalysis.CommandLine
                 throw new NotSupportedException();  // TODO: ErrorCode
             }
 
-            foreach (string path in paths)
+            foreach (var path in paths)
             {
                 var aliases = (alias != null) ? ImmutableArray.Create(alias) : ImmutableArray<string>.Empty;
 
@@ -1288,13 +1294,13 @@ namespace Pchp.CodeAnalysis.CommandLine
             return new ResourceDescription(resourceName, fileName, dataProvider, isPublic, embedded, checkArgs: false);
         }
 
-        static IObserver<object> CreateObserver(string name, string moduleName)
+        private static IObserver<object> CreateObserver(string name, string moduleName)
         {
             var ci = name.IndexOf(',');
             if (ci > 0)
             {
                 var tname = name.Remove(ci).Trim();
-                var assname = name.Substring(ci + 1).Trim();
+                var assname = name[(ci + 1)..].Trim();
 
                 try
                 {

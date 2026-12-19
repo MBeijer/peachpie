@@ -101,7 +101,7 @@ namespace Peachpie.Library.XmlDom
             if (IsAssociated) return new DOMAttr(XmlAttribute);
             else
             {
-                DOMAttr copy = new DOMAttr();
+                var copy = new DOMAttr();
                 copy.__construct(this._name, this._value);
                 return copy;
             }
@@ -130,7 +130,7 @@ namespace Peachpie.Library.XmlDom
         {
             if (!IsAssociated)
             {
-                XmlAttribute attr = document.CreateAttribute(_name);
+                var attr = document.CreateAttribute(_name);
                 if (_value != null) attr.Value = _value;
 
                 XmlAttribute = attr;

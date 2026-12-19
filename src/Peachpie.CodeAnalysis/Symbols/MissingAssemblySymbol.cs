@@ -16,7 +16,7 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal sealed class MissingAssemblySymbol : AssemblySymbol
     {
-        readonly AssemblyIdentity identity;
+        private readonly AssemblyIdentity identity;
 
         public MissingAssemblySymbol(AssemblyIdentity identity)
         {

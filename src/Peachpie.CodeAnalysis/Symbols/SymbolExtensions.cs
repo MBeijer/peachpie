@@ -223,7 +223,7 @@ namespace Pchp.CodeAnalysis.Symbols
         public static AttributeData GetAttribute(this Symbol symbol, string clrname)
         {
             var attrs = symbol.GetAttributes();
-            for (int i = 0; i < attrs.Length; i++)
+            for (var i = 0; i < attrs.Length; i++)
             {
                 var a = attrs[i];
 
@@ -264,7 +264,7 @@ namespace Pchp.CodeAnalysis.Symbols
                         case TypedConstantKind.Primitive:
                             if (args[0].Value is string extensionName)
                             {
-                                return new[] { extensionName };
+                                return [extensionName];
                             }
                             break;
                     }
@@ -272,7 +272,7 @@ namespace Pchp.CodeAnalysis.Symbols
             }
 
             //
-            return Array.Empty<string>();
+            return [];
         }
     }
 }

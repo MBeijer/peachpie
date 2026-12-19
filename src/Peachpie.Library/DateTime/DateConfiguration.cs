@@ -60,7 +60,7 @@ namespace Pchp.Library.DateTime
             }
         }
 
-        TimeZoneInfo _TimeZoneInfo;
+        private TimeZoneInfo _TimeZoneInfo;
 
         IPhpConfiguration IPhpConfiguration.Copy() => new DateConfiguration(this);
     }

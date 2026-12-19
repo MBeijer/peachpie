@@ -85,8 +85,8 @@ namespace Pchp.Core
                         // keyed file entry:
 
                         // the variable name is a key to the "array", dots are replaced by underscores in top-level name:
-                        var field_name_key = new IntStringKey(NameValueCollectionUtils.EncodeTopLevelName(field_name.Substring(0, left)));
-                        var file_entry = NameValueCollectionUtils.EnsureItemArray(files, field_name_key);
+                        var field_name_key = new IntStringKey(NameValueCollectionUtils.EncodeTopLevelName(field_name[..left]));
+                        var file_entry     = NameValueCollectionUtils.EnsureItemArray(files, field_name_key);
 
                         // file entry key,
                         // can be a string, empty or a number
@@ -173,9 +173,9 @@ namespace Pchp.Core
             /// <summary>
             /// Application wide $_ENV array.
             /// </summary>
-            static PhpArray StaticEnv => s_env ?? (s_env = InitEnv());
+            private static PhpArray StaticEnv => s_env ?? (s_env = InitEnv());
 
-            static PhpArray InitEnv()
+            private static PhpArray InitEnv()
             {
                 var env_vars = Environment.GetEnvironmentVariables();
                 var array = new PhpArray(env_vars.Count);
@@ -190,17 +190,17 @@ namespace Pchp.Core
 
             public static PhpArray CreateEnvArray() => StaticEnv.DeepCopy();
 
-            static PhpArray s_env;
+            private static PhpArray s_env;
         }
 
-        Superglobals _superglobals;
+        private Superglobals _superglobals;
 
         /// <summary>
         /// Must be called by derived constructor to initialize content of superglobal variables.
         /// </summary>
         protected void InitSuperglobals() => InitSuperglobals(ref _superglobals);
 
-        void InitSuperglobals(ref Superglobals superglobals)
+        private void InitSuperglobals(ref Superglobals superglobals)
         {
             //var var_order = DefaultPhpConfigurationService.Instance.Core.VariablesOrder; // TODO
             var egpcs = DefaultPhpConfigurationService.Instance.Core?.RegisteringOrder;
@@ -284,7 +284,7 @@ namespace Pchp.Core
                 var requestArray = new PhpArray(get.Count + post.Count + cookie.Count);
 
                 // adds items from GET, POST, COOKIE arrays in the order specified by RegisteringOrder config option:
-                for (int i = 0; i < gpcOrder.Length; i++)
+                for (var i = 0; i < gpcOrder.Length; i++)
                 {
                     switch (char.ToUpperInvariant(gpcOrder[i]))
                     {

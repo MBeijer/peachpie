@@ -88,7 +88,7 @@ namespace Peachpie.Library.XmlDom
 			if (IsAssociated) return new DOMProcessingInstruction(XmlProcessingInstruction);
 			else
 			{
-				DOMProcessingInstruction copy = new DOMProcessingInstruction();
+				var copy = new DOMProcessingInstruction();
 				copy.__construct(this._name, this._value);
 				return copy;
 			}

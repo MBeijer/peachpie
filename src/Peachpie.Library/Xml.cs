@@ -87,15 +87,15 @@ namespace Pchp.Library
         /// <summary>
         /// A resource object representing state of XML parsing.
         /// </summary>
-        sealed class XmlParserResource : PhpResource
+        private sealed class XmlParserResource : PhpResource
         {
-            enum ElementState
+            private enum ElementState
             {
                 Beginning,
                 Interior
             }
 
-            class ElementRecord
+            private class ElementRecord
             {
                 public int Level;
                 public string ElementName;
@@ -103,7 +103,7 @@ namespace Pchp.Library
                 public PhpArray Attributes;
             }
 
-            class TextRecord
+            private class TextRecord
             {
                 public string Text;
             }
@@ -113,7 +113,7 @@ namespace Pchp.Library
             /// <summary>
             /// Bound <see cref="Context"/>. Cannot be <c>null</c>.
             /// </summary>
-            readonly Context _ctx;
+            private readonly Context _ctx;
 
             private Encoding _outputEncoding;
             private readonly bool _processNamespaces;
@@ -157,7 +157,7 @@ namespace Pchp.Library
 
             #region Helper functions
 
-            void InvokeDefaultHandler(string value = "")
+            private void InvokeDefaultHandler(string value = "")
             {
                 DefaultHandler?.Invoke(_ctx, PhpValue.FromClass(this), (PhpValue)value);
             }
@@ -226,7 +226,7 @@ namespace Pchp.Library
 
                     if (_inputQueue != null)
                     {
-                        foreach (string s in _inputQueue)
+                        foreach (var s in _inputQueue)
                         {
                             sb.Append(s);
                         }
@@ -283,7 +283,7 @@ namespace Pchp.Library
                 {
                     DtdProcessing = DtdProcessing.Parse,
                 });
-                Stack<ElementRecord> elementStack = new Stack<ElementRecord>();
+                var elementStack = new Stack<ElementRecord>();
                 TextRecord textChunk = null;
 
                 while (reader.ReadState == ReadState.Initial || reader.ReadState == ReadState.Interactive)
@@ -351,7 +351,7 @@ namespace Pchp.Library
                     case XmlNodeType.Element:
                         elementName = reader.Name;
                         emptyElement = reader.IsEmptyElement;
-                        PhpArray attributeArray = new PhpArray();
+                        var attributeArray = new PhpArray();
 
                         //if (_processNamespaces && elementName.IndexOf(":") >= 0)
                         //{
@@ -365,8 +365,8 @@ namespace Pchp.Library
                             {
                                 if (_processNamespaces && reader.Name.StartsWith("xmlns:"))
                                 {
-                                    string namespaceID = reader.Name.Substring(6);
-                                    string namespaceUri = reader.Value;
+                                    var namespaceID  = reader.Name[6..];
+                                    var namespaceUri = reader.Value;
 
                                     if (StartNamespaceDeclHandler != null)
                                         StartNamespaceDeclHandler.Invoke(_ctx, PhpValue.FromClass(this), (PhpValue)namespaceID, (PhpValue)namespaceUri);
@@ -470,7 +470,7 @@ namespace Pchp.Library
 
                 if (values != null)
                 {
-                    PhpArray arrayRecord = new PhpArray();
+                    var arrayRecord = new PhpArray();
 
                     arrayRecord.Add("tag", elementRecord.ElementName);
                     arrayRecord.Add("level", elementRecord.Level);
@@ -513,7 +513,7 @@ namespace Pchp.Library
                 _ctx = ctx;
                 _outputEncoding = outputEncoding;
                 _processNamespaces = processNamespaces;
-                _namespaceSeparator = namespaceSeparator != null ? namespaceSeparator.Substring(0, 1) : ":";
+                _namespaceSeparator = namespaceSeparator != null ? namespaceSeparator[..1] : ":";
 
                 EnableCaseFolding = true;
                 EnableSkipWhitespace = false;

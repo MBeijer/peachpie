@@ -115,7 +115,7 @@ namespace Pchp.Library.Spl
         /// </summary>
         internal protected IPhpEnumerator _enumerator;
 
-        bool _isValid = false;
+        private bool _isValid = false;
 
         protected int _flags;
 
@@ -132,7 +132,7 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// Instantiates new enumerator and advances its position to the first element.
         /// </summary>
-        void InitEnumerator()
+        private void InitEnumerator()
         {
             Debug.Assert(storage != null);
 
@@ -415,7 +415,7 @@ namespace Pchp.Library.Spl
 
         public void seek(long position)
         {
-            int currentPosition = 0;
+            var currentPosition = 0;
 
             if (position < 0)
             {
@@ -801,8 +801,8 @@ namespace Pchp.Library.Spl
     [PhpType(PhpTypeAttribute.InheritName), PhpExtension(SplExtension.Name)]
     public class CallbackFilterIterator : FilterIterator
     {
-        readonly protected Context _ctx;
-        IPhpCallable _callback;
+        readonly protected Context      _ctx;
+        private            IPhpCallable _callback;
 
         [PhpFieldsOnlyCtor]
         protected CallbackFilterIterator(Context ctx) { _ctx = ctx; }
@@ -1093,7 +1093,7 @@ namespace Pchp.Library.Spl
         public RecursiveFilterIterator getChildren()
         {
             var childrenIt = ((RecursiveIterator)getInnerIterator()).getChildren();
-            object result = _ctx.Create(default(RuntimeTypeHandle), this.GetPhpTypeInfo(), PhpValue.FromClass(childrenIt));
+            var result = _ctx.Create(default(RuntimeTypeHandle), this.GetPhpTypeInfo(), PhpValue.FromClass(childrenIt));
 
             return (RecursiveFilterIterator)result;
         }
@@ -1180,8 +1180,8 @@ namespace Pchp.Library.Spl
         private static bool ValidateFlags(int flags)
         {
             // Only one of these flags must be specified
-            int stringMask = CALL_TOSTRING | TOSTRING_USE_KEY | TOSTRING_USE_CURRENT | TOSTRING_USE_INNER;
-            int stringSubset = flags & stringMask;
+            var stringMask = CALL_TOSTRING | TOSTRING_USE_KEY | TOSTRING_USE_CURRENT | TOSTRING_USE_INNER;
+            var stringSubset = flags & stringMask;
             return stringSubset == 0 || stringSubset == CALL_TOSTRING || stringSubset == TOSTRING_USE_KEY || stringSubset == TOSTRING_USE_CURRENT || stringSubset == TOSTRING_USE_INNER;
         }
 
@@ -1285,7 +1285,7 @@ namespace Pchp.Library.Spl
             if (!ValidateFlags(flags))
                 PhpException.InvalidArgument(nameof(flags), Resources.Resources.iterator_caching_string_flags_invalid);
 
-            if (!ValidateFlagUnset(_flags, flags, out string violatedFlagName))
+            if (!ValidateFlagUnset(_flags, flags, out var violatedFlagName))
                 PhpException.InvalidArgument(nameof(flags), string.Format(Resources.Resources.iterator_caching_string_flag_unset_impossible, violatedFlagName));
 
             _flags = flags;
@@ -1336,7 +1336,7 @@ namespace Pchp.Library.Spl
 
             if (_valid && IsFullCacheEnabled)
             {
-                bool isKeyConverted = _currentKey.TryToIntStringKey(out var key);
+                var isKeyConverted = _currentKey.TryToIntStringKey(out var key);
                 Debug.Assert(isKeyConverted);                                       // It was already used as a key in the previous iterator
 
                 _cache.Add(key, _currentVal);
@@ -1627,7 +1627,7 @@ namespace Pchp.Library.Spl
             _currentKey = key;
             _currentVal = val;
 
-            string subject = IsKeyUsed ? _currentKey.ToString(_ctx) : _currentVal.ToString(_ctx);
+            var subject = IsKeyUsed ? _currentKey.ToString(_ctx) : _currentVal.ToString(_ctx);
             PhpArray matches;
             bool result;
             switch (_mode)
@@ -1926,7 +1926,7 @@ namespace Pchp.Library.Spl
                 }
                 else if ((_flags & MIT_NEED_ALL) != 0)
                 {
-                    string msg = string.Format(
+                    var msg = string.Format(
                         Resources.Resources.iterator_multiple_invalid_subiterator,
                         isKey ? nameof(key) : nameof(current));
                     throw new RuntimeException(msg);

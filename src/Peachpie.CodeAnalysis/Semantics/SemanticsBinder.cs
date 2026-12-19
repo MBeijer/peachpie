@@ -106,7 +106,8 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Can be <c>null</c>.
         /// </summary>
         public SourceRoutineSymbol Routine => _routine ?? _locals?.Routine;
-        readonly SourceRoutineSymbol _routine;
+
+        private readonly SourceRoutineSymbol _routine;
 
         /// <summary>
         /// Found yield statements (needed for ControlFlowGraph)
@@ -134,9 +135,9 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Gets value determining whether to compile <c>assert</c>. otherwise the expression is ignored.
         /// </summary>
-        bool EnableAssertExpression => Routine != null && Routine.DeclaringCompilation.Options.DebugPlusMode;
+        private bool EnableAssertExpression => Routine != null && Routine.DeclaringCompilation.Options.DebugPlusMode;
 
-        int _tmpVariableIndex = 0;
+        private int _tmpVariableIndex = 0;
 
         protected string NextTempVariableName() => WellKnownPchpNames.TempVariablePrefix + _tmpVariableIndex++;
 
@@ -191,12 +192,12 @@ namespace Pchp.CodeAnalysis.Semantics
 
         protected ImmutableArray<BoundStatement> BindStatements(IEnumerable<AST.Statement> statements)
         {
-            return statements.Select(BindStatement).ToImmutableArray();
+            return [.. statements.Select(BindStatement)];
         }
 
         protected ImmutableArray<BoundExpression> BindExpressions(IEnumerable<AST.Expression> expressions)
         {
-            return expressions.Select(BindExpression).ToImmutableArray();
+            return [.. expressions.Select(BindExpression)];
         }
 
         protected BoundExpression BindExpression(AST.Expression expr) => BindExpression(expr, BoundAccess.Read);
@@ -229,7 +230,7 @@ namespace Pchp.CodeAnalysis.Semantics
             Debug.Assert(i == arguments.Length);
 
             //
-            return ImmutableArray.Create(arguments);
+            return [.. arguments];
         }
 
         protected ImmutableArray<BoundArgument> BindArguments(params AST.Expression[] expressions)
@@ -243,14 +244,14 @@ namespace Pchp.CodeAnalysis.Semantics
 
             //
             var arguments = new BoundArgument[expressions.Length];
-            for (int i = 0; i < expressions.Length; i++)
+            for (var i = 0; i < expressions.Length; i++)
             {
                 var expr = expressions[i];
                 arguments[i] = BindArgument(expr);
             }
 
             //
-            return ImmutableArray.Create(arguments);
+            return [.. arguments];
         }
 
         protected ImmutableArray<BoundArgument> BindArguments(params AST.ActualParam[] parameters)
@@ -272,7 +273,7 @@ namespace Pchp.CodeAnalysis.Semantics
             //
             var unpacking = false;
             var arguments = new BoundArgument[pcount];
-            for (int i = 0; i < pcount; i++)
+            for (var i = 0; i < pcount; i++)
             {
                 var p = parameters[i];
                 var arg = BindArgument(p.Expression, p.Ampersand, p.IsUnpack, p.IsNamedArgument ? p.Name.Name.Value : null);
@@ -296,7 +297,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
 
             //
-            return ImmutableArray.Create(arguments);
+            return [.. arguments];
         }
 
         protected ImmutableArray<BoundArgument> BindLambdaUseArguments(IList<AST.FormalParam> usevars)
@@ -341,7 +342,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
 
 
-            return attrs.ToImmutableArray();
+            return [.. attrs];
         }
 
         public SourceCustomAttribute BindAttribute(AST.IAttributeElement a)
@@ -363,7 +364,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         protected virtual BoundStatement BindStatement(AST.Statement stmt) => BindStatementCore(stmt).WithSyntax(stmt);
 
-        BoundStatement BindStatementCore(AST.Statement stmt)
+        private BoundStatement BindStatementCore(AST.Statement stmt)
         {
             Debug.Assert(stmt != null);
 
@@ -382,7 +383,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return BindEmptyStmt(stmt.Span);
         }
 
-        BoundStatement BindEcho(AST.EchoStmt stmt, ImmutableArray<BoundArgument> args)
+        private BoundStatement BindEcho(AST.EchoStmt stmt, ImmutableArray<BoundArgument> args)
         {
             return new BoundExpressionStatement(
                 new BoundEcho(args)
@@ -390,7 +391,7 @@ namespace Pchp.CodeAnalysis.Semantics
                 .WithSyntax(stmt));
         }
 
-        BoundStatement BindUnsetStmt(AST.UnsetStmt stmt)
+        private BoundStatement BindUnsetStmt(AST.UnsetStmt stmt)
         {
             if (stmt.VarList.Count == 1)
             {
@@ -399,21 +400,20 @@ namespace Pchp.CodeAnalysis.Semantics
             else
             {
                 return new BoundBlock(
-                    stmt.VarList
-                        .WhereNotNull()
-                        .Select(BindUnsetStmt)
-                        .ToList()
-                    );
+                    [
+                        .. stmt.VarList.WhereNotNull().Select(BindUnsetStmt),
+                    ]
+                );
             }
         }
 
-        BoundStatement BindUnsetStmt(AST.IExpression varuse)
+        private BoundStatement BindUnsetStmt(AST.IExpression varuse)
         {
             Debug.Assert(varuse != null);
             return new BoundUnset((BoundReferenceExpression)BindExpression(varuse, BoundAccess.Unset));
         }
 
-        BoundStatement BindGlobalStmt(AST.SimpleVarUse varuse)
+        private BoundStatement BindGlobalStmt(AST.SimpleVarUse varuse)
         {
             if (varuse is AST.DirectVarUse dvar && dvar.VarName.IsAutoGlobal)
             {
@@ -437,10 +437,10 @@ namespace Pchp.CodeAnalysis.Semantics
             else
             {
                 return new BoundBlock(
-                    stmt.VarList
-                        .Select(BindGlobalStmt)
-                        .ToList()
-                    );
+                    [
+                        .. stmt.VarList.Select(BindGlobalStmt),
+                    ]
+                );
             }
         }
 
@@ -463,10 +463,10 @@ namespace Pchp.CodeAnalysis.Semantics
             else
             {
                 return new BoundBlock(
-                    stmt.StVarList
-                        .Select(BindStaticStmt)
-                        .ToList()
-                    );
+                    [
+                        .. stmt.StVarList.Select(BindStaticStmt),
+                    ]
+                );
             }
         }
 
@@ -607,9 +607,10 @@ namespace Pchp.CodeAnalysis.Semantics
                     captured.Remove(p.Name.Name);
                 }
 
-                useparams = captured
-                    .Select(vname => new AST.FormalParam(Span.Invalid, vname))
-                    .ToList();
+                useparams =
+                [
+                    .. captured.Select(vname => new AST.FormalParam(Span.Invalid, vname)),
+                ];
             }
             else
             {
@@ -684,7 +685,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
             BoundExpression result = null;
 
-            for (int i = varlist.Count - 1; i >= 0; i--)
+            for (var i = varlist.Count - 1; i >= 0; i--)
             {
                 BoundExpression issetExpr;
 
@@ -730,11 +731,11 @@ namespace Pchp.CodeAnalysis.Semantics
             return new BoundIncludeEx(BindExpression(x.Target, BoundAccess.Read), x.InclusionType);
         }
 
-        void BindConcatIntoList(List<BoundArgument> list, AST.Expression expr)
+        private void BindConcatIntoList(List<BoundArgument> list, AST.Expression expr)
         {
             if (expr is AST.ConcatEx cex)
             {
-                for (int i = 0; i < cex.Expressions.Length; i++)
+                for (var i = 0; i < cex.Expressions.Length; i++)
                 {
                     BindConcatIntoList(list, cex.Expressions[i]);
                 }
@@ -764,7 +765,7 @@ namespace Pchp.CodeAnalysis.Semantics
         protected BoundExpression BindConcatEx(List<BoundArgument> boundargs)
         {
             // flattern concat arguments
-            for (int i = 0; i < boundargs.Count; i++)
+            for (var i = 0; i < boundargs.Count; i++)
             {
                 if (boundargs[i].Value is BoundConcatEx c)
                 {
@@ -783,7 +784,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Binds chain of <see cref="AST.VarLikeConstructUse.IsMemberOf"/> expressions using own stack
         /// in order to avoid <see cref="StackOverflowException"/> for really long expression chains.
         /// </summary>
-        BoundExpression BindIsMemberOfChain(AST.Expression expr, BoundAccess access)
+        private BoundExpression BindIsMemberOfChain(AST.Expression expr, BoundAccess access)
         {
             Debug.Assert(access.IsRead);
 
@@ -938,7 +939,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return result;
         }
 
-        BoundExpression BindAssertExpression(ImmutableArray<BoundArgument> boundArguments)
+        private BoundExpression BindAssertExpression(ImmutableArray<BoundArgument> boundArguments)
         {
             return EnableAssertExpression
                 ? (BoundExpression)new BoundAssertEx(boundArguments)
@@ -978,7 +979,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
                     AST.Expression condition = null;
 
-                    for (int i = 0; i < arm.ConditionList.Length; i++)
+                    for (var i = 0; i < arm.ConditionList.Length; i++)
                     {
                         // value === condition[i]
                         var cond = AST.BinaryEx.Create(
@@ -1023,9 +1024,9 @@ namespace Pchp.CodeAnalysis.Semantics
                 AST.Expression result = new AST.ThrowEx(value.Span,
                     new AST.NewEx(value.Span,
                         new AST.ClassTypeRef(Span.Invalid, NameUtils.SpecialNames.UnhandledMatchError),
-                        Array.Empty<AST.ActualParam>(), Span.Invalid));
+                        [], Span.Invalid));
 
-                for (int i = arms.Length - 1; i >= 0; i--)
+                for (var i = arms.Length - 1; i >= 0; i--)
                 {
                     result = BindArm(i == 0 ? assignment : tmpvar, arms[i], result);
                 }
@@ -1155,7 +1156,7 @@ namespace Pchp.CodeAnalysis.Semantics
             // trim trailing empty items
             while (items.Length != 0 && items[items.Length - 1].IsDefault)
             {
-                items = items.Slice(0, items.Length - 1);
+                items = items[..^1];
             }
 
             if (items.IsEmpty)
@@ -1349,7 +1350,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         protected virtual BoundExpression BindBinaryEx(AST.BinaryEx expr)
         {
-            BoundAccess laccess = BoundAccess.Read;
+            var laccess = BoundAccess.Read;
 
             switch (expr.Operation)
             {
@@ -1509,7 +1510,7 @@ namespace Pchp.CodeAnalysis.Semantics
                     // "ARRAY[] .= VALUE" => "ARRAY[] = (string)VALUE"
                     case AST.Operations.AssignPrepend:
                     case AST.Operations.AssignAppend:   // .=
-                        value = BindConcatEx(new List<BoundArgument>() { BoundArgument.Create(new BoundLiteral(null).WithAccess(BoundAccess.Read)), BoundArgument.Create(value) });
+                        value = BindConcatEx([BoundArgument.Create(new BoundLiteral(null).WithAccess(BoundAccess.Read)), BoundArgument.Create(value)]);
                         break;
 
                     default:
@@ -1547,7 +1548,7 @@ namespace Pchp.CodeAnalysis.Semantics
             throw new NotImplementedException();
         }
 
-        static BoundExpression BindStringLiteral(AST.StringLiteral str)
+        private static BoundExpression BindStringLiteral(AST.StringLiteral str)
         {
             if (str is AST.IStringLiteralValue chunks && chunks.Contains8bitText)
             {
@@ -1619,14 +1620,14 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Found yield statements (needed for ControlFlowGraph)
         /// </summary>
-        public override ImmutableArray<BoundYieldStatement> Yields { get => _yields.ToImmutableArray(); }
+        public override ImmutableArray<BoundYieldStatement> Yields { get => [.. _yields]; }
 
         public override int StatesCount => _yields.Count;
 
-        readonly List<BoundYieldStatement> _yields = new List<BoundYieldStatement>();
+        private readonly List<BoundYieldStatement> _yields = [];
 
-        readonly HashSet<AST.ILangElement> _yieldsToStatementRootPath = new HashSet<AST.ILangElement>();
-        int _underYieldLikeExLevel = -1;
+        private readonly HashSet<AST.ILangElement> _yieldsToStatementRootPath = [];
+        private          int                       _underYieldLikeExLevel     = -1;
 
         #endregion
 
@@ -1640,9 +1641,9 @@ namespace Pchp.CodeAnalysis.Semantics
 
         private IEnumerable<TryCatchEdge> _tryScopes;
 
-        BoundYieldStatement NewYieldStatement(BoundExpression valueExpression, BoundExpression keyExpression,
-            AST.LangElement syntax = null,
-            bool isYieldFrom = false)
+        private BoundYieldStatement NewYieldStatement(BoundExpression valueExpression, BoundExpression keyExpression,
+                                                      AST.LangElement syntax = null,
+                                                      bool isYieldFrom = false)
         {
             var yieldStmt = new BoundYieldStatement(_yields.Count + 1, valueExpression, keyExpression, _tryScopes)
             {
@@ -1655,19 +1656,19 @@ namespace Pchp.CodeAnalysis.Semantics
             return yieldStmt;
         }
 
-        void InitPreBoundBlocks()
+        private void InitPreBoundBlocks()
         {
             _preBoundBlockFirst = _preBoundBlockFirst ?? NewBlock();
             _preBoundBlockLast = _preBoundBlockLast ?? _preBoundBlockFirst;
         }
 
-        BoundBlock CurrentPreBoundBlock
+        private BoundBlock CurrentPreBoundBlock
         {
             get { InitPreBoundBlocks(); return _preBoundBlockLast; }
             set { _preBoundBlockLast = value; }
         }
 
-        bool AnyPreBoundItems
+        private bool AnyPreBoundItems
         {
             get
             {
@@ -1834,7 +1835,8 @@ namespace Pchp.CodeAnalysis.Semantics
                             // Template: "is_null( LValue )"
                             condition = new BoundGlobalFunctionCall(
                                 NameUtils.SpecialNames.is_null, null,
-                                ImmutableArray.Create(BoundArgument.Create(leftExpr)));
+                                [BoundArgument.Create(leftExpr)]
+                            );
                         }
                         break;
                     default:
@@ -1916,8 +1918,8 @@ namespace Pchp.CodeAnalysis.Semantics
              * return <tmp>.getReturn()
              */
 
-            string valueVarName = NextTempVariableName();
-            string keyVarName = valueVarName + "k";
+            var valueVarName = NextTempVariableName();
+            var keyVarName = valueVarName + "k";
 
             var move = NewBlock();
             var body = NewBlock();

@@ -12,8 +12,8 @@ namespace Pchp.Library.Reflection
     [PhpType(PhpTypeAttribute.InheritName), PhpExtension(ReflectionUtils.ExtensionName)]
     public class ReflectionGenerator
     {
-        Generator _g;
-        Context _ctx => Operators.GetGeneratorContext(_g);
+        private Generator _g;
+        private Context   _ctx => Operators.GetGeneratorContext(_g);
 
         [PhpFieldsOnlyCtor]
         protected ReflectionGenerator() { }

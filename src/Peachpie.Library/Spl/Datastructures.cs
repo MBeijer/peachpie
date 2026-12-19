@@ -130,7 +130,7 @@ namespace Pchp.Library.Spl
             }
             else
             {
-                int i = 0;
+                var i = 0;
                 while (enumerator.MoveNext())
                 {
                     result._array[i++] = enumerator.CurrentValue.DeepCopy();
@@ -299,8 +299,8 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// The current node used for iteration, and its index.
         /// </summary>
-        LinkedListNode<PhpValue> currentNode;
-        private int index = -1;
+        private LinkedListNode<PhpValue> currentNode;
+        private int                      index = -1;
 
         /// <summary>
         /// Current iteration mode.
@@ -570,7 +570,7 @@ namespace Pchp.Library.Spl
 
         public virtual void __unserialize(PhpArray array)
         {
-            iteratorMode = array.TryGetValue(0, out var flagsVal) && flagsVal.IsLong(out long flags)
+            iteratorMode = array.TryGetValue(0, out var flagsVal) && flagsVal.IsLong(out var flags)
                 ? (SplIteratorMode)flags : throw new InvalidDataException();
 
             var elements = array.TryGetValue(1, out var elementsVal) && elementsVal.IsPhpArray(out var elementsArray)
@@ -622,7 +622,7 @@ namespace Pchp.Library.Spl
         /// </summary>
         /// <returns>Node index.</returns>
         /// <exception cref="OutOfRangeException">Given index is out of range or invalid.</exception>
-        long GetValidIndex(PhpValue index)
+        private long GetValidIndex(PhpValue index)
         {
             if (index.TryToIntStringKey(out var key) && key.IsInteger && key.Integer >= 0 && key.Integer <= count()) // PHP's key conversion // == count() allowed
             {
@@ -735,12 +735,12 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// Comparer.
         /// </summary>
-        readonly IComparer<T> _comparer;
+        private readonly IComparer<T> _comparer;
 
         /// <summary>
         /// Binary heap nodes implemented as a list 
         /// </summary>
-        readonly List<T> _list = new List<T>();
+        private readonly List<T> _list = new List<T>();
 
         /// <summary>
         /// Indicator if the heap might be corrupted (true only when bubbling up or down hasn't finished correctly)
@@ -808,14 +808,14 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// Index of last node of a heap, or -1 if empty
         /// </summary>
-        int LastIndex => _list.Count - 1;
+        private int LastIndex => _list.Count - 1;
 
         /// <summary>
         /// Gets the parent node index if exists, otherwise -1
         /// </summary>
         /// <param name="childIndex">index of the child node</param>
         /// <returns>parent node index if exists, otherwise -1</returns>
-        int ParentIndex(int childIndex)
+        private int ParentIndex(int childIndex)
         {
             if (childIndex > 0)
             {
@@ -832,9 +832,9 @@ namespace Pchp.Library.Spl
         /// </summary>
         /// <param name="parentIndex">index of the parent node</param>
         /// <returns>left child's index, if exists, otherwise -1</returns>
-        int LeftChildIndex(int parentIndex)
+        private int LeftChildIndex(int parentIndex)
         {
-            int childIndex = (parentIndex * 2) + 1;
+            var childIndex = (parentIndex * 2) + 1;
             if (childIndex < _list.Count)
             {
                 return childIndex;
@@ -850,9 +850,9 @@ namespace Pchp.Library.Spl
         /// </summary>
         /// <param name="parentIndex">index of the parent node</param>
         /// <returns>right child's index, if exists, otherwise -1</returns>
-        int RightChildIndex(int parentIndex)
+        private int RightChildIndex(int parentIndex)
         {
-            int childIndex = (parentIndex * 2) + 2;
+            var childIndex = (parentIndex * 2) + 2;
             if (childIndex < _list.Count)
             {
                 return childIndex;
@@ -869,7 +869,7 @@ namespace Pchp.Library.Spl
         /// <param name="index1"></param>
         /// <param name="index2"></param>
         /// <exception cref="OutOfRangeException">Given index is out of range or invalid.</exception>
-        void Swap(int index1, int index2)
+        private void Swap(int index1, int index2)
         {
             var tmp = _list[index1];
             _list[index1] = _list[index2];
@@ -879,15 +879,15 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// Bubble the last item of the heap up, to get it into correct position
         /// </summary>
-        void BubbleUp() => BubbleUp(LastIndex);
+        private void BubbleUp() => BubbleUp(LastIndex);
 
         /// <summary>
         /// Bubble the item of the heap up, to get it into correct position
         /// </summary>
-        void BubbleUp(int index)
+        private void BubbleUp(int index)
         {
             Debug.Assert(index >= 0 && index < Count);
-            int parentIndex = ParentIndex(index);
+            var parentIndex = ParentIndex(index);
 
             while (parentIndex >= 0 && _comparer.Compare(_list[parentIndex], _list[index]) < 0)
             {
@@ -902,14 +902,14 @@ namespace Pchp.Library.Spl
         /// <summary>
         /// Bubble the first item of the heap down, to get it into the correct position
         /// </summary>
-        void BubbleDown()
+        private void BubbleDown()
         {
-            int currentIndex = 0;
-            int leftChild = LeftChildIndex(currentIndex);
+            var currentIndex = 0;
+            var leftChild = LeftChildIndex(currentIndex);
 
             while (leftChild > 0)
             {
-                int rightChild = RightChildIndex(currentIndex);
+                var rightChild = RightChildIndex(currentIndex);
 
                 if (rightChild > 0 && _comparer.Compare(_list[rightChild], _list[leftChild]) > 0 && _comparer.Compare(_list[rightChild], _list[currentIndex]) > 0)
                 {
@@ -939,7 +939,7 @@ namespace Pchp.Library.Spl
         {
             if (IsCorrupted)
             {
-                for (int i = 0; i < _list.Count; i++)
+                for (var i = 0; i < _list.Count; i++)
                 {
                     BubbleUp(i);
                 }
@@ -969,7 +969,7 @@ namespace Pchp.Library.Spl
                 value;
         }
 
-        readonly PriorityQueue<Pair> _queue;
+        private readonly PriorityQueue<Pair> _queue;
 
         #region IComparer
 
@@ -1103,7 +1103,7 @@ namespace Pchp.Library.Spl
     [PhpType(PhpTypeAttribute.InheritName), PhpExtension(SplExtension.Name)]
     public abstract class SplHeap : Iterator, Countable, IComparer<PhpValue>
     {
-        readonly PriorityQueue<PhpValue> _queue;
+        private readonly PriorityQueue<PhpValue> _queue;
 
         protected SplHeap()
         {

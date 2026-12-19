@@ -195,7 +195,7 @@ namespace Pchp.Library
         /// <summary>
         /// Helper value representing a regular expression with its replacement expression.
         /// </summary>
-        readonly struct PatternAndReplacement
+        private readonly struct PatternAndReplacement
         {
             public Regex Regex { get; }
             public string Replacement { get; }
@@ -240,7 +240,7 @@ namespace Pchp.Library
             }
         }
 
-        static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpValue pattern, PhpValue replacement)
+        private static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpValue pattern, PhpValue replacement)
         {
             if (pattern.IsPhpArray(out var pattern_array))
             {
@@ -248,10 +248,10 @@ namespace Pchp.Library
 
                 if (replacement.IsPhpArray(out var replacement_array))
                 {
-                    int i = 0;
+                    var i = 0;
                     var pattern_enumerator = pattern_array.GetFastEnumerator();
                     var replacement_enumerator = replacement_array.GetFastEnumerator();
-                    bool replacement_valid = true;
+                    var replacement_valid = true;
 
                     while (pattern_enumerator.MoveNext())
                     {
@@ -286,7 +286,7 @@ namespace Pchp.Library
 
                     var replacement_string = replacement.ToStringOrThrow(ctx);
 
-                    int i = 0;
+                    var i = 0;
                     var pattern_enumerator = pattern_array.GetFastEnumerator();
                     while (pattern_enumerator.MoveNext())
                     {
@@ -317,10 +317,10 @@ namespace Pchp.Library
                 // string replacement
                 if (TryParseRegexp(pattern.ToStringOrThrow(ctx), out var regex))
                 {
-                    return new PatternAndReplacement[]
-                    {
-                        new PatternAndReplacement(regex, replacement.ToStringOrThrow(ctx))
-                    };
+                    return
+                    [
+                        new PatternAndReplacement(regex, replacement.ToStringOrThrow(ctx)),
+                    ];
                 }
                 else
                 {
@@ -329,7 +329,7 @@ namespace Pchp.Library
             }
         }
 
-        static PhpValue PregReplaceInternal(Context ctx, PatternAndReplacement[] regexes, PhpValue subject, long limit, out long count, bool filter)
+        private static PhpValue PregReplaceInternal(Context ctx, PatternAndReplacement[] regexes, PhpValue subject, long limit, out long count, bool filter)
         {
             count = 0;
 
@@ -379,9 +379,9 @@ namespace Pchp.Library
             }
         }
 
-        static PhpString PregReplaceInternal(Context ctx, PatternAndReplacement[] regexes, PhpString subject, long limit, ref long count)
+        private static PhpString PregReplaceInternal(Context ctx, PatternAndReplacement[] regexes, PhpString subject, long limit, ref long count)
         {
-            for (int i = 0; i < regexes.Length; i++)
+            for (var i = 0; i < regexes.Length; i++)
             {
                 subject = regexes[i].Replace(ctx, subject, (int)limit, ref count);
             }
@@ -390,7 +390,7 @@ namespace Pchp.Library
             return subject;
         }
 
-        static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpValue pattern, IPhpCallable callback)
+        private static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpValue pattern, IPhpCallable callback)
         {
             if (callback == null)
             {
@@ -413,7 +413,7 @@ namespace Pchp.Library
                 var regexes = new PatternAndReplacement[pattern_array.Count];
 
                 // array pattern
-                int i = 0;
+                var i = 0;
                 var pattern_enumerator = pattern_array.GetFastEnumerator();
                 while (pattern_enumerator.MoveNext())
                 {
@@ -434,10 +434,10 @@ namespace Pchp.Library
                 // string pattern
                 if (TryParseRegexp(pattern.ToStringOrThrow(ctx), out var regex))
                 {
-                    return new PatternAndReplacement[]
-                    {
-                        new PatternAndReplacement(regex, evaluator)
-                    };
+                    return
+                    [
+                        new PatternAndReplacement(regex, evaluator),
+                    ];
                 }
                 else
                 {
@@ -457,7 +457,7 @@ namespace Pchp.Library
             return PregReplaceInternal(ctx, PreparePatternArray(ctx, pattern, callback), subject, limit, out count, filter: false);
         }
 
-        static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpArray patterns_and_callbacks)
+        private static PatternAndReplacement[] PreparePatternArray(Context ctx, PhpArray patterns_and_callbacks)
         {
             if (patterns_and_callbacks == null)
             {
@@ -467,7 +467,7 @@ namespace Pchp.Library
 
             var regexes = new PatternAndReplacement[patterns_and_callbacks.Count];
 
-            int i = 0;
+            var i = 0;
             var enumerator = patterns_and_callbacks.GetFastEnumerator();
             while (enumerator.MoveNext())
             {
@@ -563,7 +563,7 @@ namespace Pchp.Library
         /// <summary>
         /// Perform a regular expression match.
         /// </summary>
-        static int Match(string pattern, string subject, out PhpArray matches, int flags, long offset, bool matchAll)
+        private static int Match(string pattern, string subject, out PhpArray matches, int flags, long offset, bool matchAll)
         {
             if (!TryParseRegexp(pattern, out var regex))
             {
@@ -622,7 +622,7 @@ namespace Pchp.Library
             {
                 // in that case PHP returns an array filled with empty arrays according to parentheses count
                 matches = new PhpArray(m.Groups.Count);
-                for (int i = 0; i < regex.GetGroupNumbers().Length; i++)
+                for (var i = 0; i < regex.GetGroupNumbers().Length; i++)
                 {
                     AddGroupNameToResult(regex, matches, i, (ms, groupName) =>
                     {
@@ -640,7 +640,7 @@ namespace Pchp.Library
             return 0;
         }
 
-        static bool IsDelimiterChar(char ch)
+        private static bool IsDelimiterChar(char ch)
         {
             switch (ch)
             {
@@ -687,17 +687,17 @@ namespace Pchp.Library
                 return str;
             }
 
-            char delimiterChar = string.IsNullOrEmpty(delimiter)
+            var delimiterChar = string.IsNullOrEmpty(delimiter)
                 ? char.MaxValue // unused (?)
                 : delimiter[0];
 
             StringBuilder result = null;
-            int lastEscape = 0;
+            var lastEscape = 0;
 
-            for (int i = 0; i < str.Length; i++)
+            for (var i = 0; i < str.Length; i++)
             {
-                char ch = str[i];
-                bool escape = ch == delimiterChar || IsDelimiterChar(ch);
+                var ch = str[i];
+                var escape = ch == delimiterChar || IsDelimiterChar(ch);
 
                 if (escape)
                 {
@@ -757,14 +757,14 @@ namespace Pchp.Library
 
             var m = regex.Match(subject);
 
-            bool offset_capture = (flags & PREG_SPLIT_OFFSET_CAPTURE) != 0;
+            var offset_capture = (flags & PREG_SPLIT_OFFSET_CAPTURE) != 0;
             var result = new PhpArray();
-            int last_index = 0;
+            var last_index = 0;
 
             while (m.Success && (limit == -1 || --limit > 0) && last_index < subject.Length)
             {
                 // add part before match
-                int length = m.Index - last_index;
+                var length = m.Index - last_index;
                 if (length > 0 || (flags & PREG_SPLIT_NO_EMPTY) == 0)
                     result.Add(NewArrayItem(subject.Substring(last_index, length), last_index, offset_capture));
 
@@ -773,7 +773,7 @@ namespace Pchp.Library
                     if ((flags & PREG_SPLIT_DELIM_CAPTURE) != 0) // add all captures but not whole pattern match (start at 1)
                     {
                         List<object> lastUnsucessfulGroups = null;  // value of groups that was not successful since last successful one
-                        for (int i = 1; i < m.Groups.Count; i++)
+                        for (var i = 1; i < m.Groups.Count; i++)
                         {
                             var g = m.Groups[i];
                             if (g.Length > 0 || (flags & PREG_SPLIT_NO_EMPTY) == 0)
@@ -800,7 +800,7 @@ namespace Pchp.Library
                                     // and add them only if some successful match will follow.
                                     // In PHP, unsuccessfully matched groups are trimmed by the end
                                     // (regexp processing stops when other groups cannot be matched):
-                                    if (lastUnsucessfulGroups == null) lastUnsucessfulGroups = new List<object>();
+                                    if (lastUnsucessfulGroups == null) lastUnsucessfulGroups = [];
                                     lastUnsucessfulGroups.Add(value);
                                 }
                             }
@@ -821,14 +821,14 @@ namespace Pchp.Library
 
             // add remaining string (might be empty)
             if (last_index < subject.Length || (flags & PREG_SPLIT_NO_EMPTY) == 0)
-                result.Add(NewArrayItem(subject.Substring(last_index), last_index, offset_capture));
+                result.Add(NewArrayItem(subject[last_index..], last_index, offset_capture));
 
             return result;
         }
 
         #endregion
 
-        static bool TryParseRegexp(string pattern, out PerlRegex.Regex regex)
+        private static bool TryParseRegexp(string pattern, out PerlRegex.Regex regex)
         {
             try
             {
@@ -850,7 +850,7 @@ namespace Pchp.Library
             return regex != null;
         }
 
-        static void AddGroupNameToResult(PerlRegex.Regex regex, PhpArray matches, int i, Action<PhpArray, string> action)
+        private static void AddGroupNameToResult(PerlRegex.Regex regex, PhpArray matches, int i, Action<PhpArray, string> action)
         {
             var groupName = GetGroupName(regex, i);
             if (!string.IsNullOrEmpty(groupName))
@@ -868,14 +868,14 @@ namespace Pchp.Library
         /// <param name="matches">Array for storing results.</param>
         /// <param name="addOffsets">Whether or not add arrays with offsets instead of strings.</param>
         /// <returns>Number of full pattern matches.</returns>
-        static int FillMatchesArrayAllPatternOrder(PerlRegex.Regex r, PerlRegex.Match m, ref PhpArray matches, bool addOffsets)
+        private static int FillMatchesArrayAllPatternOrder(PerlRegex.Regex r, PerlRegex.Match m, ref PhpArray matches, bool addOffsets)
         {
             // second index, increases at each match in pattern order
-            int j = 0;
+            var j = 0;
             while (m.Success)
             {
                 // add all groups
-                for (int i = 0; i < m.Groups.Count; i++)
+                for (var i = 0; i < m.Groups.Count; i++)
                 {
                     var arr = NewArrayItem(m.Groups[i].Value, m.Groups[i].Index, addOffsets);
 
@@ -913,17 +913,17 @@ namespace Pchp.Library
         /// <param name="matches">Array for storing results.</param>
         /// <param name="addOffsets">Whether or not add arrays with offsets instead of strings.</param>
         /// <returns>Number of full pattern matches.</returns>
-        static int FillMatchesArrayAllSetOrder(PerlRegex.Regex r, PerlRegex.Match m, ref PhpArray matches, bool addOffsets)
+        private static int FillMatchesArrayAllSetOrder(PerlRegex.Regex r, PerlRegex.Match m, ref PhpArray matches, bool addOffsets)
         {
             // first index, increases at each match in set order
-            int i = 0;
+            var i = 0;
 
             while (m.Success)
             {
                 var pa = new PhpArray(m.Groups.Count);
 
                 // add all groups
-                for (int j = 0; j < m.Groups.Count; j++)
+                for (var j = 0; j < m.Groups.Count; j++)
                 {
                     var arr = NewArrayItem(m.Groups[j].Value, m.Groups[j].Index, addOffsets);
 
@@ -943,11 +943,11 @@ namespace Pchp.Library
             return i;
         }
 
-        static int GetLastSuccessfulGroup(PerlRegex.GroupCollection/*!*/ groups)
+        private static int GetLastSuccessfulGroup(PerlRegex.GroupCollection/*!*/ groups)
         {
             Debug.Assert(groups != null);
 
-            for (int i = groups.Count - 1; i >= 0; i--)
+            for (var i = groups.Count - 1; i >= 0; i--)
             {
                 if (groups[i].Success)
                     return i;
@@ -956,7 +956,7 @@ namespace Pchp.Library
             return -1;
         }
 
-        static string GetGroupName(PerlRegex.Regex regex, int index)
+        private static string GetGroupName(PerlRegex.Regex regex, int index)
         {
             var name = regex.GroupNameFromNumber(index);
 
@@ -979,7 +979,7 @@ namespace Pchp.Library
         /// <B>true</B>.</param>
         /// <param name="offsetCapture">Whether or not to make <see cref="PhpArray"/> with item and index.</param>
         /// <returns></returns>
-        static PhpValue NewArrayItem(string item, int index, bool offsetCapture)
+        private static PhpValue NewArrayItem(string item, int index, bool offsetCapture)
         {
             if (offsetCapture)
             {
@@ -995,13 +995,13 @@ namespace Pchp.Library
             }
         }
 
-        static void GroupsToPhpArray(PerlRegex.PcreGroupCollection groups, bool offsetCapture, bool unmatchedAsNull, PhpArray result)
+        private static void GroupsToPhpArray(PerlRegex.PcreGroupCollection groups, bool offsetCapture, bool unmatchedAsNull, PhpArray result)
         {
-            for (int i = 0; i < groups.Count; i++)
+            for (var i = 0; i < groups.Count; i++)
             {
                 var g = groups[i];
                 var value = (g.Success || !unmatchedAsNull) ? g.Value : null;
-                int index = g.Success ? g.Index : -1;
+                var index = g.Success ? g.Index : -1;
                 var item = NewArrayItem(value, index, offsetCapture);
 
                 // All groups should be named.

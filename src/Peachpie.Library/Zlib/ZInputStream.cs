@@ -166,10 +166,10 @@ namespace ComponentAce.Compression.Libs.zlib
 
         public long skip(long n)
         {
-            int len = 512;
+            var len = 512;
             if (n < len)
                 len = (int)n;
-            byte[] tmp = new byte[len];
+            var tmp = new byte[len];
             return ((long)SupportClass.ReadInput(BaseStream, tmp, 0, tmp.Length));
         }
     }

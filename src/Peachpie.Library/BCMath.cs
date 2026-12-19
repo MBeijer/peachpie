@@ -20,11 +20,11 @@ namespace Pchp.Library
     [PhpExtension(BCMath.ExtensionName, Registrator = typeof(Registrator))]
     public static class BCMath
     {
-        const string ExtensionName = "bcmath";
+        private const string ExtensionName = "bcmath";
 
         #region BCMathConfig, BCMathOptions
 
-        sealed class Registrator
+        private sealed class Registrator
         {
             public Registrator()
             {
@@ -36,7 +36,7 @@ namespace Pchp.Library
             }
         }
 
-        sealed class BCMathConfig : IPhpConfiguration
+        private sealed class BCMathConfig : IPhpConfiguration
         {
             public string ExtensionName => BCMath.ExtensionName;
 
@@ -48,7 +48,7 @@ namespace Pchp.Library
             public IPhpConfiguration Copy() => new BCMathConfig { Scale = Scale, };
         }
 
-        struct BCMathOptions
+        private struct BCMathOptions
         {
             public static string Scale => "bcmath.scale";
         }
@@ -60,13 +60,13 @@ namespace Pchp.Library
         /// <summary>
         /// Gets the scale to be used by function.
         /// </summary>
-        static int GetScale(Context ctx, int? scale) => scale.HasValue ? scale.GetValueOrDefault() : GetCurrentScale(ctx);
+        private static int GetScale(Context ctx, int? scale) => scale.HasValue ? scale.GetValueOrDefault() : GetCurrentScale(ctx);
 
-        static int GetCurrentScale(Context ctx) => ctx.Configuration.Get<BCMathConfig>().Scale;
+        private static int GetCurrentScale(Context ctx) => ctx.Configuration.Get<BCMathConfig>().Scale;
 
-        static void SetCurrentScale(Context ctx, int scale) => ctx.Configuration.Get<BCMathConfig>().Scale = Math.Max(scale, 0);
+        private static void SetCurrentScale(Context ctx, int scale) => ctx.Configuration.Get<BCMathConfig>().Scale = Math.Max(scale, 0);
 
-        static string ToString(Rational num, int scale)
+        private static string ToString(Rational num, int scale)
         {
             var numerator = BigInteger.Abs(num.Numerator);
             var denominator = BigInteger.Abs(num.Denominator);
@@ -121,9 +121,9 @@ namespace Pchp.Library
             return ObjectPools.GetStringAndReturn(result);
         }
 
-        static Rational Trunc(this Rational num) => num.Sign >= 0 ? num.WholePart : (-(-num).WholePart);
+        private static Rational Trunc(this Rational num) => num.Sign >= 0 ? num.WholePart : (-(-num).WholePart);
 
-        static Rational Parse(string num)
+        private static Rational Parse(string num)
         {
             // note: there is no builtin Rational method to parse the simple real number
 
@@ -152,7 +152,7 @@ namespace Pchp.Library
 
             static ReadOnlySpan<char> ConsumeNum(string str, ref int i)
             {
-                int from = i;
+                var from = i;
                 char c;
                 while (i < str.Length && (c = str[i]) >= '0' && c <= '9') i++;
 
@@ -171,7 +171,7 @@ namespace Pchp.Library
 
             // \s*[+-]?[0-9]*(\.[0-9]*)?\s*
 
-            int i = 0;
+            var i = 0;
 
             // leading whitespace
             // \s*
@@ -263,7 +263,7 @@ namespace Pchp.Library
             return ToString(result, GetScale(ctx, scale));
         }
 
-        static Rational bcmod(Rational num, Rational mod)
+        private static Rational bcmod(Rational num, Rational mod)
         {
             if (mod.IsZero)
             {

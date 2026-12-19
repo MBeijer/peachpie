@@ -20,7 +20,8 @@ namespace Pchp.Library.Database
         /// Gets the connection string.
         /// </summary>
         public string ConnectionString => _connectionString;
-        readonly string _connectionString;
+
+        private readonly string _connectionString;
 
         /// <summary>
 		/// A result associated with this connection that possibly has not been closed yet.
@@ -264,7 +265,7 @@ namespace Pchp.Library.Database
             {
                 command.Parameters.Clear();
 
-                for (int iparam = 0; iparam < parameters.Count; iparam++)
+                for (var iparam = 0; iparam < parameters.Count; iparam++)
                 {
                     command.Parameters.Add(parameters[iparam]);
                 }

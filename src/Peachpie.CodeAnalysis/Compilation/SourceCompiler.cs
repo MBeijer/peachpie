@@ -29,19 +29,19 @@ namespace Pchp.CodeAnalysis
     /// </summary>
     internal class SourceCompiler
     {
-        readonly PhpCompilation _compilation;
-        readonly PEModuleBuilder _moduleBuilder;
-        readonly bool _emittingPdb;
-        readonly DiagnosticBag _diagnostics;
-        readonly CancellationToken _cancellationToken;
+        private readonly PhpCompilation    _compilation;
+        private readonly PEModuleBuilder   _moduleBuilder;
+        private readonly bool              _emittingPdb;
+        private readonly DiagnosticBag     _diagnostics;
+        private readonly CancellationToken _cancellationToken;
 
-        readonly Worklist<BoundBlock> _worklist;
+        private readonly Worklist<BoundBlock> _worklist;
 
         /// <summary>
         /// Number of control flow graph transformation cycles to do at most.
         /// <c>0</c> to disable the lowering.
         /// </summary>
-        int MaxTransformCount => _compilation.Options.OptimizationLevel.GraphTransformationCount();
+        private int MaxTransformCount => _compilation.Options.OptimizationLevel.GraphTransformationCount();
 
         public bool ConcurrentBuild => _compilation.Options.ConcurrentBuild;
 
@@ -62,7 +62,7 @@ namespace Pchp.CodeAnalysis
             // semantic model
         }
 
-        void WalkMethods(Action<SourceRoutineSymbol> action, bool allowParallel = false)
+        private void WalkMethods(Action<SourceRoutineSymbol> action, bool allowParallel = false)
         {
             var routines = _compilation.SourceSymbolCollection.AllRoutines;
 
@@ -76,7 +76,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        void WalkSourceFiles(Action<SourceFileSymbol> action, bool allowParallel = false)
+        private void WalkSourceFiles(Action<SourceFileSymbol> action, bool allowParallel = false)
         {
             var files = _compilation.SourceSymbolCollection.GetFiles();
 
@@ -90,7 +90,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        void WalkTypes(Action<SourceTypeSymbol> action, bool allowParallel = false)
+        private void WalkTypes(Action<SourceTypeSymbol> action, bool allowParallel = false)
         {
             var types = _compilation.SourceSymbolCollection.GetTypes();
 
@@ -107,7 +107,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Enqueues routine's start block for analysis.
         /// </summary>
-        void EnqueueRoutine(SourceRoutineSymbol routine)
+        private void EnqueueRoutine(SourceRoutineSymbol routine)
         {
             Contract.ThrowIfNull(routine);
 
@@ -132,11 +132,11 @@ namespace Pchp.CodeAnalysis
             EnqueueAttributes(routine.SourceAttributes);
         }
 
-        void EnqueueAttributes(IReadOnlyList<SourceCustomAttribute> attributes)
+        private void EnqueueAttributes(IReadOnlyList<SourceCustomAttribute> attributes)
         {
             if (attributes != null && attributes.Count != 0)
             {
-                for (int i = 0; i < attributes.Count; i++)
+                for (var i = 0; i < attributes.Count; i++)
                 {
                     var attr = attributes[i];
                     foreach (var a in attr.Arguments)
@@ -150,7 +150,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Enqueues the standalone expression for analysis.
         /// </summary>
-        void EnqueueExpression(BoundExpression expression, TypeRefContext/*!*/ctx)
+        private void EnqueueExpression(BoundExpression expression, TypeRefContext/*!*/ctx)
         {
             Contract.ThrowIfNull(expression);
             Contract.ThrowIfNull(ctx);
@@ -168,7 +168,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Enqueues initializers of a class fields and constants, and type custom attributes.
         /// </summary>
-        void EnqueueType(SourceTypeSymbol type)
+        private void EnqueueType(SourceTypeSymbol type)
         {
             type.GetDeclaredMembers().OfType<SourceFieldSymbol>().ForEach(f =>
             {
@@ -201,7 +201,7 @@ namespace Pchp.CodeAnalysis
             _worklist.DoAll(concurrent: ConcurrentBuild);
         }
 
-        void AnalyzeBlock(BoundBlock block) // TODO: driver
+        private void AnalyzeBlock(BoundBlock block) // TODO: driver
         {
             // TODO: pool of CFGAnalysis
             // TODO: async
@@ -210,7 +210,7 @@ namespace Pchp.CodeAnalysis
             block.Accept(AnalysisFactory(block.FlowState));
         }
 
-        GraphVisitor<VoidStruct> AnalysisFactory(FlowState state)
+        private GraphVisitor<VoidStruct> AnalysisFactory(FlowState state)
         {
             return new ExpressionAnalysis<VoidStruct>(_worklist, _compilation.GlobalSemantics);
         }
@@ -218,7 +218,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Walks all expressions and resolves their access, operator method, and result CLR type.
         /// </summary>
-        void BindTypes()
+        private void BindTypes()
         {
             var binder = new ResultTypeBinder(_compilation);
 
@@ -246,9 +246,9 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Lookups self:: and parent:: static method calls.
         /// </summary>
-        class LateStaticCallsLookup : GraphExplorer<bool>
+        private class LateStaticCallsLookup : GraphExplorer<bool>
         {
-            List<MethodSymbol> _lazyStaticCalls;
+            private List<MethodSymbol> _lazyStaticCalls;
 
             public static IList<MethodSymbol> GetSelfStaticCalls(BoundBlock block)
             {
@@ -283,7 +283,7 @@ namespace Pchp.CodeAnalysis
         /// Walks static methods that don't use late static binding and checks if it should forward the late static type;
         /// hence it must know the late static as well.
         /// </summary>
-        void ForwardLateStaticBindings()
+        private void ForwardLateStaticBindings()
         {
             var calls = new ConcurrentBag<KeyValuePair<SourceMethodSymbol, MethodSymbol>>();
 
@@ -378,9 +378,9 @@ namespace Pchp.CodeAnalysis
             type.GetDiagnostics(_diagnostics);
         }
 
-        bool TransformMethods(bool allowParallel)
+        private bool TransformMethods(bool allowParallel)
         {
-            bool anyTransforms = false;
+            var anyTransforms = false;
             var delayedTrn = new DelayedTransformations();
 
             this.WalkMethods(m =>
@@ -433,7 +433,7 @@ namespace Pchp.CodeAnalysis
         /// <summary>
         /// Generates analyzed method.
         /// </summary>
-        void EmitMethodBody(SourceRoutineSymbol routine)
+        private void EmitMethodBody(SourceRoutineSymbol routine)
         {
             Contract.ThrowIfNull(routine);
 
@@ -446,7 +446,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        void CompileEntryPoint()
+        private void CompileEntryPoint()
         {
             if (_compilation.Options.OutputKind.IsApplication() && _moduleBuilder != null)
             {
@@ -463,7 +463,7 @@ namespace Pchp.CodeAnalysis
             }
         }
 
-        bool RewriteMethods()
+        private bool RewriteMethods()
         {
             using (_compilation.StartMetric("transform"))
             {
@@ -504,7 +504,7 @@ namespace Pchp.CodeAnalysis
             }
 
             // Repeat analysis and transformation until either the limit is met or there are no more changes
-            int transformation = 0;
+            var transformation = 0;
             do
             {
                 using (compilation.StartMetric("analysis"))

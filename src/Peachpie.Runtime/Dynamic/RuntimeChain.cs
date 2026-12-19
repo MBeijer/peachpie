@@ -74,7 +74,7 @@ namespace Pchp.Core.Dynamic.RuntimeChain
             return Next.GetAlias(ref Ensure(ref value), ctx, classContext);
         }
 
-        ref PhpValue Ensure(ref PhpValue value)
+        private ref PhpValue Ensure(ref PhpValue value)
         {
             Debug.Assert(Next.Operation != RuntimeChainOperation.End);
 
@@ -209,7 +209,7 @@ namespace Pchp.Core.Dynamic.RuntimeChain
                         // NOTE: magic methods must have public visibility, therefore the visibility check is unnecessary
 
                         // int subkey1 = access.Write() ? 1 : access.Unset() ? 2 : access.Isset() ? 3 : 4;
-                        int subkey = Name.GetHashCode() ^ (1 << 4/*subkey1*/);
+                        var subkey = Name.GetHashCode() ^ (1 << 4/*subkey1*/);
 
                         using (var token = new Context.RecursionCheckToken(ctx, receiver, subkey))
                         {

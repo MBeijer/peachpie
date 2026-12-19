@@ -36,7 +36,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// Gets model for symbols resolution.
         /// </summary>
         internal ISymbolProvider/*!*/Model => _model;
-        readonly ISymbolProvider/*!*/_model;
+
+        private readonly ISymbolProvider/*!*/_model;
 
         /// <summary>
         /// Reference to corresponding source routine.
@@ -60,7 +61,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// In case given expression is a local or parameter reference,
         /// gets its variable handle within <see cref="State"/>.
         /// </summary>
-        VariableHandle TryGetVariableHandle(BoundExpression expr)
+        private VariableHandle TryGetVariableHandle(BoundExpression expr)
         {
             var varname = AsVariableName(expr as BoundReferenceExpression);
             if (varname.IsValid())
@@ -76,7 +77,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// In case of a local variable or parameter, gets its name.
         /// </summary>
-        static VariableName AsVariableName(BoundReferenceExpression r)
+        private static VariableName AsVariableName(BoundReferenceExpression r)
         {
             if (r is BoundVariableRef vr)
             {
@@ -86,7 +87,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return default;
         }
 
-        static bool IsLongConstant(BoundExpression expr, long value)
+        private static bool IsLongConstant(BoundExpression expr, long value)
         {
             if (expr.ConstantValue.HasValue)
             {
@@ -96,7 +97,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return false;
         }
 
-        static bool TryConvertToNumber(object value, out long l, out double d)
+        private static bool TryConvertToNumber(object value, out long l, out double d)
         {
             if (value is int)
             {
@@ -146,7 +147,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return false;
         }
 
-        bool BindConstantValue(BoundExpression target, FieldSymbol symbol)
+        private bool BindConstantValue(BoundExpression target, FieldSymbol symbol)
         {
             if (symbol != null && symbol.IsConst)
             {
@@ -388,7 +389,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 // analyse initializer
                 Accept(v.InitialValue);
 
-                bool isInt = v.InitialValue.ConstantValue.IsInteger(out long intVal);
+                var isInt = v.InitialValue.ConstantValue.IsInteger(out var intVal);
                 State.SetLessThanLongMax(local, isInt && intVal < long.MaxValue);
                 State.SetGreaterThanLongMin(local, isInt && intVal > long.MinValue);
 
@@ -755,11 +756,11 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             Debug.Assert(IsNumberOnly(x.Value));    // 1L
 
             TypeRefMask resulttype;
-            TypeRefMask sourcetype = x.Target.TypeRefMask;  // type of target before operation
+            var sourcetype = x.Target.TypeRefMask;  // type of target before operation
 
             VariableHandle lazyVarHandle = default;
-            bool lessThanLongMax = false;               // whether the variable's value is less than the max long value
-            bool greaterThanLongMin = false;            // or greater than the min long value
+            var lessThanLongMax = false;               // whether the variable's value is less than the max long value
+            var greaterThanLongMin = false;            // or greater than the min long value
 
             if (IsDoubleOnly(x.Target))
             {
@@ -904,7 +905,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Gets resulting type of bit operation (bit or, and, xor).
         /// </summary>
-        TypeRefMask GetBitOperationType(TypeRefMask lValType, TypeRefMask rValType)
+        private TypeRefMask GetBitOperationType(TypeRefMask lValType, TypeRefMask rValType)
         {
             TypeRefMask type;
 
@@ -926,7 +927,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return type;
         }
 
-        Optional<object> ResolveBooleanOperation(Optional<object> xobj, Optional<object> yobj, Operations op)
+        private Optional<object> ResolveBooleanOperation(Optional<object> xobj, Optional<object> yobj, Operations op)
         {
             if (xobj.TryConvertToBool(out var bx) && yobj.TryConvertToBool(out var by))
             {
@@ -946,12 +947,12 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// Resolves value of bit operation.
         /// </summary>
         /// <remarks>TODO: move to **evaluation**.</remarks>
-        Optional<object> ResolveBitOperation(Optional<object> xobj, Optional<object> yobj, Operations op)
+        private Optional<object> ResolveBitOperation(Optional<object> xobj, Optional<object> yobj, Operations op)
         {
             var xconst = xobj.ToConstantValueOrNull();
             var yconst = yobj.ToConstantValueOrNull();
 
-            if (xconst.TryConvertToLong(out long xval) && yconst.TryConvertToLong(out long yval))
+            if (xconst.TryConvertToLong(out var xval) && yconst.TryConvertToLong(out var yval))
             {
                 long result;
 
@@ -983,7 +984,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Gets resulting type of <c>+</c> operation.
         /// </summary>
-        TypeRefMask GetPlusOperationType(BoundExpression left, BoundExpression right)
+        private TypeRefMask GetPlusOperationType(BoundExpression left, BoundExpression right)
         {
             var lValType = left.TypeRefMask;
             var rValType = right.TypeRefMask;
@@ -1030,7 +1031,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return type;
         }
 
-        static Optional<object> ResolvePlusOperation(Optional<object> xobj, Optional<object> yobj)
+        private static Optional<object> ResolvePlusOperation(Optional<object> xobj, Optional<object> yobj)
         {
             if (xobj.HasValue && yobj.HasValue)
             {
@@ -1068,7 +1069,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return default;
         }
 
-        static Optional<object> ResolveOperation(Optional<object> xobj, Optional<object> yobj, Operations op)
+        private static Optional<object> ResolveOperation(Optional<object> xobj, Optional<object> yobj, Operations op)
         {
             if (!xobj.HasValue || !yobj.HasValue)
             {
@@ -1125,7 +1126,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// Gets resulting type of <c>-</c> operation.
         /// </summary>
-        TypeRefMask GetMinusOperationType(BoundExpression left, BoundExpression right)
+        private TypeRefMask GetMinusOperationType(BoundExpression left, BoundExpression right)
         {
             if (IsDoubleOnly(left.TypeRefMask) || IsDoubleOnly(right.TypeRefMask)) // some operand is double and nothing else
                 return TypeCtx.GetDoubleTypeMask(); // double if we are sure about operands
@@ -1140,7 +1141,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             x.TypeRefMask = ResolveBinaryEx(x, branch);
         }
 
-        TypeRefMask ResolveBinaryEx(BoundBinaryEx x, ConditionBranch branch)
+        private TypeRefMask ResolveBinaryEx(BoundBinaryEx x, ConditionBranch branch)
         {
             if (x.Operation == Operations.And || x.Operation == Operations.Or)
             {
@@ -1227,7 +1228,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     if (branch != ConditionBranch.AnyResult)
                     {
                         // We must beware not to compute constant value more than once (losing results) -> mark handling of the given expression by this boolean
-                        bool handled = false;
+                        var handled = false;
 
                         if (x.Right.ConstantValue.HasValue && x.Left is BoundReferenceExpression boundLeft)
                         {
@@ -1260,13 +1261,13 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     if (branch == ConditionBranch.ToTrue && IsLongOnly(x.Right))
                     {
                         if (x.Operation == Operations.LessThan ||
-                            (x.Operation == Operations.LessThanOrEqual && x.Right.ConstantValue.IsInteger(out long rightVal) && rightVal < long.MaxValue))
+                            (x.Operation == Operations.LessThanOrEqual && x.Right.ConstantValue.IsInteger(out var rightVal) && rightVal < long.MaxValue))
                         {
                             // $x < Long.Max
                             State.SetLessThanLongMax(TryGetVariableHandle(x.Left), true);
                         }
                         else if (x.Operation == Operations.GreaterThan ||
-                            (x.Operation == Operations.GreaterThanOrEqual && x.Right.ConstantValue.IsInteger(out long rightVal2) && rightVal2 > long.MinValue))
+                            (x.Operation == Operations.GreaterThanOrEqual && x.Right.ConstantValue.IsInteger(out var rightVal2) && rightVal2 > long.MinValue))
                         {
                             // $x > Long.Min
                             State.SetGreaterThanLongMin(TryGetVariableHandle(x.Left), true);
@@ -1297,7 +1298,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// <summary>
         /// If possible, resolve the comparison operation in compile-time.
         /// </summary>
-        static Optional<object> ResolveComparison(Operations op, object lvalue, object rvalue)
+        private static Optional<object> ResolveComparison(Operations op, object lvalue, object rvalue)
         {
             // TODO
 
@@ -1318,7 +1319,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return default;
         }
 
-        static Optional<object> ResolveShift(Operations op, Optional<object> lvalue, Optional<object> rvalue)
+        private static Optional<object> ResolveShift(Operations op, Optional<object> lvalue, Optional<object> rvalue)
         {
             if (lvalue.TryConvertToLong(out var left) && rvalue.TryConvertToLong(out var right))
             {
@@ -1355,8 +1356,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
             if (value.IsNull() && refExpr is BoundVariableRef varRef)
             {
-                bool isStrict = (cmpExpr.Operation == Operations.Identical || cmpExpr.Operation == Operations.NotIdentical);
-                bool isPositive = (cmpExpr.Operation == Operations.Equal || cmpExpr.Operation == Operations.Identical);
+                var isStrict = (cmpExpr.Operation == Operations.Identical || cmpExpr.Operation == Operations.NotIdentical);
+                var isPositive = (cmpExpr.Operation == Operations.Equal || cmpExpr.Operation == Operations.Identical);
 
                 // We cannot say much about the type of $x in the true branch of ($x == null) and the false branch of ($x != null),
                 // because it holds for false, 0, "", array() etc.
@@ -1384,13 +1385,13 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         {
             Debug.Assert(cmpExpr.Operation >= Operations.Equal && cmpExpr.Operation <= Operations.NotIdentical);
 
-            bool isStrict = (cmpExpr.Operation == Operations.Identical || cmpExpr.Operation == Operations.NotIdentical);
+            var isStrict = (cmpExpr.Operation == Operations.Identical || cmpExpr.Operation == Operations.NotIdentical);
 
             if (isStrict && Routine != null && !cmpExpr.Left.CanHaveSideEffects() && !cmpExpr.Right.CanHaveSideEffects())
             {
                 // Always returns false if checked for strict equality and the operands are of different types (and vice versa for strict non-eq)
-                bool isPositive = (cmpExpr.Operation == Operations.Equal || cmpExpr.Operation == Operations.Identical);
-                bool canBeSameType = Routine.TypeRefContext.CanBeSameType(cmpExpr.Left.TypeRefMask, cmpExpr.Right.TypeRefMask);
+                var isPositive = (cmpExpr.Operation == Operations.Equal || cmpExpr.Operation == Operations.Identical);
+                var canBeSameType = Routine.TypeRefContext.CanBeSameType(cmpExpr.Left.TypeRefMask, cmpExpr.Right.TypeRefMask);
                 cmpExpr.ConstantValue = !canBeSameType ? (!isPositive).AsOptional() : default;
             }
         }
@@ -1404,7 +1405,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             x.TypeRefMask = ResolveUnaryOperatorExpression(x, branch);
         }
 
-        TypeRefMask ResolveUnaryOperatorExpression(BoundUnaryEx x, ConditionBranch branch)
+        private TypeRefMask ResolveUnaryOperatorExpression(BoundUnaryEx x, ConditionBranch branch)
         {
             if (branch != ConditionBranch.AnyResult && x.Operation == Operations.LogicNegation)
             {
@@ -1448,7 +1449,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
                 case Operations.LogicNegation:
                     {
-                        if (x.Operand.ConstantValue.TryConvertToBool(out bool constBool))
+                        if (x.Operand.ConstantValue.TryConvertToBool(out var constBool))
                         {
                             x.ConstantValue = ConstantValueExtensions.AsOptional(!constBool);
                         }
@@ -1487,7 +1488,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             }
         }
 
-        ConstantValue ResolveUnaryMinus(ConstantValue value)
+        private ConstantValue ResolveUnaryMinus(ConstantValue value)
         {
             if (value != null)
             {
@@ -1528,14 +1529,14 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 switch (pt.TypeCode)
                 {
                     case PhpTypeCode.Boolean:
-                        if (x.Operand.ConstantValue.TryConvertToBool(out bool constBool))
+                        if (x.Operand.ConstantValue.TryConvertToBool(out var constBool))
                         {
                             x.ConstantValue = ConstantValueExtensions.AsOptional(constBool);
                         }
                         break;
 
                     case PhpTypeCode.Long:
-                        if (x.Operand.ConstantValue.TryConvertToLong(out long l))
+                        if (x.Operand.ConstantValue.TryConvertToLong(out var l))
                         {
                             x.ConstantValue = new Optional<object>(l);
                         }
@@ -1546,7 +1547,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
 
                     case PhpTypeCode.String:
                     case PhpTypeCode.WritableString:
-                        if (x.Operand.ConstantValue.TryConvertToString(out string str))
+                        if (x.Operand.ConstantValue.TryConvertToString(out var str))
                         {
                             x.ConstantValue = new Optional<object>(str);
                         }
@@ -1776,9 +1777,9 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return default;
         }
 
-        bool BindParams(IList<PhpParam> expectedparams, ImmutableArray<BoundArgument> givenargs)
+        private bool BindParams(IList<PhpParam> expectedparams, ImmutableArray<BoundArgument> givenargs)
         {
-            for (int i = 0; i < givenargs.Length; i++)
+            for (var i = 0; i < givenargs.Length; i++)
             {
                 if (givenargs[i].IsUnpacking)
                 {
@@ -1815,7 +1816,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             return true;
         }
 
-        void BindParam(PhpParam expected, BoundArgument givenarg)
+        private void BindParam(PhpParam expected, BoundArgument givenarg)
         {
             // bind symbol
             givenarg.Parameter = expected.ParameterSymbol;
@@ -1894,7 +1895,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             }
         }
 
-        TypeRefMask BindValidRoutineCall(BoundRoutineCall call, MethodSymbol method, ImmutableArray<BoundArgument> args, bool maybeoverload)
+        private TypeRefMask BindValidRoutineCall(BoundRoutineCall call, MethodSymbol method, ImmutableArray<BoundArgument> args, bool maybeoverload)
         {
             // analyze TargetMethod with x.Arguments
             // require method result type if access != none
@@ -1953,7 +1954,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         /// Expecting <see cref="BoundRoutineCall.TargetMethod"/> is resolved.
         /// If the target method cannot be bound at compile time, <see cref="BoundRoutineCall.TargetMethod"/> is nulled.
         /// </summary>
-        void BindRoutineCall(BoundRoutineCall x, bool maybeOverload = false)
+        private void BindRoutineCall(BoundRoutineCall x, bool maybeOverload = false)
         {
             if (MethodSymbolExtensions.IsValidMethod(x.TargetMethod))
             {
@@ -1979,7 +1980,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     var expected = m.GetExpectedArguments(this.TypeCtx);
                     var given = x.ArgumentsInSourceOrder;
 
-                    for (int i = 0; i < given.Length && i < expected.Count; i++)
+                    for (var i = 0; i < given.Length && i < expected.Count; i++)
                     {
                         if (expected[i].IsAlias && given[i].Value is BoundVariableRef bvar && bvar.Name.IsDirect)
                         {
@@ -2048,8 +2049,8 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             // if possible, mark the result type as "String",
             // otherwise we have to use "PhpString"
             var args = x.ArgumentsInSourceOrder;
-            bool mustBePhpString = false;
-            for (int i = 0; i < args.Length; i++)
+            var mustBePhpString = false;
+            for (var i = 0; i < args.Length; i++)
             {
                 var targ = args[i].Value.TypeRefMask;
                 mustBePhpString |= targ.IsRef || targ.IsAnyType || this.TypeCtx.IsWritableString(targ) /*|| this.TypeCtx.IsObject(targ) //object are always converted to UTF16 String// */;
@@ -2083,7 +2084,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 }
 
                 var overloads = symbol is AmbiguousMethodSymbol ambiguous && ambiguous.IsOverloadable
-                    ? new OverloadsList(ambiguous.Ambiguities.ToList())
+                    ? new OverloadsList([.. ambiguous.Ambiguities])
                     : new OverloadsList(symbol ?? new MissingMethodSymbol(x.Name.NameValue.ToString()));
 
                 Debug.Assert(x.TypeArguments.IsDefaultOrEmpty);
@@ -2132,7 +2133,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                     {
                         // static method invoked on an instance object,
                         // must be postponed to runtime since the type may change
-                        x.TargetMethod = new AmbiguousMethodSymbol(ImmutableArray.Create(x.TargetMethod), false);
+                        x.TargetMethod = new AmbiguousMethodSymbol([x.TargetMethod], false);
                     }
                 }
                 else
@@ -2242,13 +2243,13 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
         }
 
         // helper
-        List<MethodSymbol> Construct(List<MethodSymbol> methods, BoundRoutineCall bound)
+        private List<MethodSymbol> Construct(List<MethodSymbol> methods, BoundRoutineCall bound)
         {
             if (!bound.TypeArguments.IsDefaultOrEmpty)
             {
                 var types = bound.TypeArguments.Select(t => (TypeSymbol)t.Type).AsImmutable();
 
-                for (int i = methods.Count - 1; i >= 0; i--)
+                for (var i = methods.Count - 1; i >= 0; i--)
                 {
                     if (methods[i].Arity == types.Length) // TODO: check the type argument is assignable
                     {
@@ -2277,7 +2278,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
                 // CLR newobj cannot target an abstract class. Leave construction
                 // to Context.Create so the PHP error is raised only on execution.
                 x.TargetMethod = type.IsAbstract ? null :
-                    new OverloadsList(type.InstanceConstructors.ToList()).Resolve(this.TypeCtx, x.ArgumentsInSourceOrder, VisibilityScope, OverloadsList.InvocationKindFlags.New);
+                    new OverloadsList([.. type.InstanceConstructors]).Resolve(this.TypeCtx, x.ArgumentsInSourceOrder, VisibilityScope, OverloadsList.InvocationKindFlags.New);
                 x.ResultType = type;
             }
 
@@ -2566,7 +2567,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis
             var ps = symbol.SourceParameters;
 
             // first {N} source parameters correspond to "use" parameters
-            for (int pi = 0; pi < x.UseVars.Length; pi++)
+            for (var pi = 0; pi < x.UseVars.Length; pi++)
             {
                 x.UseVars[pi].Parameter = ps[pi];
                 VisitArgument(x.UseVars[pi]);

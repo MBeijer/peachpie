@@ -16,7 +16,7 @@ namespace Pchp.CodeAnalysis.Emit
 {
     partial class PEModuleBuilder
     {
-        static string EntryPointScriptName(MethodSymbol method)
+        private static string EntryPointScriptName(MethodSymbol method)
         {
             if (method is SourceRoutineSymbol routine)
             {
@@ -84,7 +84,7 @@ namespace Pchp.CodeAnalysis.Emit
                     else
                     {
                         // CreateEmpty(args)
-                        MethodSymbol create_method = types.Context.Symbol.LookupMember<MethodSymbol>("CreateEmpty");
+                        var create_method = types.Context.Symbol.LookupMember<MethodSymbol>("CreateEmpty");
                         Debug.Assert(create_method != null);
                         Debug.Assert(create_method.ParameterCount == 1);
                         Debug.Assert(create_method.Parameters[0].Type == args_place.Type);

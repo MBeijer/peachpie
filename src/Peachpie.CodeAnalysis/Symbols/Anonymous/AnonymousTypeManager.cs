@@ -90,7 +90,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 {
                     pooledBuilder.Builder.Append("{");
 
-                    int i = 0;
+                    var i = 0;
                     foreach (int byRefIndex in _byRefs.Words())
                     {
                         if (i > 0)

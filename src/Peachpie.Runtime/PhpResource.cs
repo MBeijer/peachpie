@@ -22,7 +22,7 @@ namespace Pchp.Core
 		public const string PhpTypeName = "resource";
 
         /// <summary>The resources' TypeName to be displayed after call to Dispose</summary>
-        static string DisposedTypeName => "Unknown";
+        private static string DisposedTypeName => "Unknown";
 
         /// <summary>
         /// An invalid resource instance.
@@ -38,7 +38,7 @@ namespace Pchp.Core
 		/// between internal and external resource managers.
 		/// </remarks>
 		/// <returns>The unique identifier of an internal resource (even number starting from 2).</returns>
-		static int RegisterInternalInstance()
+        private static int RegisterInternalInstance()
         {
             // Even numbers are reserved for internal use (odd for externals)
             return Interlocked.Increment(ref s_ResourceIdCounter) * 2;
@@ -103,7 +103,7 @@ namespace Pchp.Core
         /// <seealso cref="FreeUnmanaged"/>
         /// </remarks>
         /// <param name="disposing">Whether the resource is disposed deterministically.</param>
-        void Dispose(bool disposing)
+        private void Dispose(bool disposing)
         {
             if (!_disposed)
             {

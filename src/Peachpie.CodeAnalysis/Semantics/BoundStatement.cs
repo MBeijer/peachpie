@@ -36,7 +36,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Explicit text span used to generate sequence point.
         /// </summary>
-        readonly TextSpan _span;
+        private readonly TextSpan _span;
 
         public BoundEmptyStatement(TextSpan span = default(TextSpan))
         {
@@ -163,8 +163,8 @@ namespace Pchp.CodeAnalysis.Semantics
 
         internal Ast.FunctionDecl FunctionDecl => (Ast.FunctionDecl)PhpSyntax;
 
-        internal Symbols.SourceFunctionSymbol Function => _function;
-        readonly Symbols.SourceFunctionSymbol _function;
+        internal         Symbols.SourceFunctionSymbol Function => _function;
+        private readonly Symbols.SourceFunctionSymbol _function;
 
         internal BoundFunctionDeclStatement(Symbols.SourceFunctionSymbol function)
         {
@@ -207,8 +207,8 @@ namespace Pchp.CodeAnalysis.Semantics
 
         internal Ast.TypeDecl TypeDecl => (Ast.TypeDecl)PhpSyntax;
 
-        internal Symbols.SourceTypeSymbol DeclaredType => _type;
-        readonly Symbols.SourceTypeSymbol _type;
+        internal         Symbols.SourceTypeSymbol DeclaredType => _type;
+        private readonly Symbols.SourceTypeSymbol _type;
 
         internal BoundTypeDeclStatement(Symbols.SourceTypeSymbol type)
         {
@@ -248,7 +248,7 @@ namespace Pchp.CodeAnalysis.Semantics
         public override OperationKind Kind => OperationKind.VariableDeclaration;
 
         ImmutableArray<IVariableDeclaratorOperation> IVariableDeclarationOperation.Declarators => (Variable.Variable != null)
-            ? ImmutableArray.Create((IVariableDeclaratorOperation)Variable.Variable)
+            ? [(IVariableDeclaratorOperation)Variable.Variable]
             : ImmutableArray<IVariableDeclaratorOperation>.Empty;  // unbound yet
 
         IVariableInitializerOperation IVariableDeclarationOperation.Initializer => null;
@@ -355,22 +355,22 @@ namespace Pchp.CodeAnalysis.Semantics
 
         public override OperationKind Kind => OperationKind.VariableDeclaration;
 
-        ImmutableArray<IVariableDeclaratorOperation> IVariableDeclarationOperation.Declarators =>
-            ImmutableArray.Create((IVariableDeclaratorOperation)_variable.Variable);
+        ImmutableArray<IVariableDeclaratorOperation> IVariableDeclarationOperation.Declarators => [(IVariableDeclaratorOperation)_variable.Variable];
 
         IVariableInitializerOperation IVariableDeclarationOperation.Initializer => null;
 
         ImmutableArray<IOperation> IVariableDeclarationOperation.IgnoredDimensions => ImmutableArray<IOperation>.Empty;
 
-        internal StaticVarDecl Declaration => _variable;
-        readonly StaticVarDecl _variable;
+        internal         StaticVarDecl Declaration => _variable;
+        private readonly StaticVarDecl _variable;
 
         /// <summary>
         /// Synthesized type containing <c>value</c> field with the actual value.
         /// Cannot be <c>null</c>.
         /// </summary>
         internal NamedTypeSymbol HolderClass => _holderClass;
-        readonly SynthesizedStaticLocHolder _holderClass;
+
+        private readonly SynthesizedStaticLocHolder _holderClass;
 
         internal BoundStaticVariableStatement(StaticVarDecl variable, SynthesizedStaticLocHolder holder)
         {

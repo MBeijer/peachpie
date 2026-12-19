@@ -123,7 +123,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
                 case Operations.Equal:
                     {
-                        bool negation = false;
+                        var negation = false;
                         returned_type = EmitEquality(cg, ref negation);
 
                         Debug.Assert(negation == false);
@@ -132,7 +132,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
                 case Operations.NotEqual:
                     {
-                        bool negation = true;
+                        var negation = true;
                         EmitEquality(cg, ref negation);
                         returned_type = cg.CoreTypes.Boolean;
 
@@ -791,7 +791,7 @@ namespace Pchp.CodeAnalysis.Semantics
         }
 
         /// <summary>Emits <c>??</c> operator and returns the result type.</summary>
-        TypeSymbol EmitCoalesce(CodeGenerator cg) => EmitCoalesce(cg, cg.Emit(this.Left), this.Left.TypeRefMask, this.Right);
+        private TypeSymbol EmitCoalesce(CodeGenerator cg) => EmitCoalesce(cg, cg.Emit(this.Left), this.Left.TypeRefMask, this.Right);
 
         internal static TypeSymbol EmitCoalesce(CodeGenerator cg, TypeSymbol left_type, FlowAnalysis.TypeRefMask left_type_mask, BoundExpression right)
         {
@@ -802,8 +802,8 @@ namespace Pchp.CodeAnalysis.Semantics
                 return left_type;
             }
 
-            object trueLbl = new object();
-            object endLbl = new object();
+            var trueLbl = new object();
+            var endLbl = new object();
 
             // <stack> = <left_var> = Left
             var left_var = cg.GetTemporaryLocal(left_type);
@@ -836,7 +836,7 @@ namespace Pchp.CodeAnalysis.Semantics
         }
 
         /// <summary>Emits the spaceship `&lt;=&gt;` operation.</summary>
-        TypeSymbol EmitSpaceship(CodeGenerator cg)
+        private TypeSymbol EmitSpaceship(CodeGenerator cg)
         {
             // TODO: return strictly -1, 0, +1 (.NET compare operation returns number in range: < 0, 0, > 0
             // TODO: optimize for specific type of operands (mostly string, long)
@@ -856,7 +856,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <param name="cg">A code generator.</param>
         /// <param name="isAnd">Whether to emit AND, otherwise OR.</param>
         /// <returns>A type code of the result.</returns>
-        TypeSymbol EmitBinaryBooleanOperation(CodeGenerator cg, bool isAnd)
+        private TypeSymbol EmitBinaryBooleanOperation(CodeGenerator cg, bool isAnd)
         {
             var boolean = cg.CoreTypes.Boolean;  // typeof(bool)
 
@@ -889,7 +889,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Emits binary operation XOR.
         /// </summary>
-        TypeSymbol EmitBinaryXor(CodeGenerator cg)
+        private TypeSymbol EmitBinaryXor(CodeGenerator cg)
         {
             // LOAD <(bool) leftSon> == <(bool) rightSon>;
             cg.EmitConvert(Left, cg.CoreTypes.Boolean);
@@ -906,7 +906,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Emits check for values equality.
         /// Lefts <c>bool</c> on top of evaluation stack.
         /// </summary>
-        TypeSymbol EmitEquality(CodeGenerator cg, ref bool negation)
+        private TypeSymbol EmitEquality(CodeGenerator cg, ref bool negation)
         {
             // x == y
             return EmitEquality(cg, Left, Right, ref negation);
@@ -918,7 +918,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// </summary>
         internal static TypeSymbol EmitEquality(CodeGenerator cg, TypeSymbol xtype, BoundExpression right)
         {
-            bool negation = false;  // unused
+            var negation = false;  // unused
             return EmitEquality(cg, xtype, right, ref negation);
         }
 
@@ -945,7 +945,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        static TypeSymbol EmitEqualityToNull(CodeGenerator cg, BoundExpression expr, ref bool negation)
+        private static TypeSymbol EmitEqualityToNull(CodeGenerator cg, BoundExpression expr, ref bool negation)
         {
             // Template: <expr> == null
 
@@ -1269,7 +1269,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        TypeSymbol EmitStrictEquality(CodeGenerator cg)
+        private TypeSymbol EmitStrictEquality(CodeGenerator cg)
             => EmitStrictEquality(cg, Left, Right);
 
         internal static TypeSymbol EmitStrictEquality(CodeGenerator cg, BoundExpression left, BoundExpression right)
@@ -1485,7 +1485,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <param name="cg">Code generator helper.</param>
         /// <param name="lt">True for <c>clt</c> (less than) otherwise <c>cgt</c> (greater than).</param>
         /// <returns>Resulting type code pushed onto the top of evaliuation stack.</returns>
-        TypeSymbol EmitLtGt(CodeGenerator cg, bool lt)
+        private TypeSymbol EmitLtGt(CodeGenerator cg, bool lt)
             => EmitLtGt(cg, cg.Emit(Left), Right, lt);
 
         /// <summary>
@@ -1683,7 +1683,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Emits <c>*</c> operation.
         /// </summary>
-        TypeSymbol EmitMultiply(CodeGenerator cg)
+        private TypeSymbol EmitMultiply(CodeGenerator cg)
             => EmitMul(cg, cg.Emit(Left), Right);
 
         internal static TypeSymbol EmitMul(CodeGenerator cg, TypeSymbol xtype, BoundExpression right, TypeSymbol resultTypeOpt = null)
@@ -1865,7 +1865,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Emits <c>/</c> operator.
         /// </summary>
-        TypeSymbol EmitDivision(CodeGenerator cg)
+        private TypeSymbol EmitDivision(CodeGenerator cg)
             => EmitDiv(cg, cg.Emit(Left), Right);
 
         internal static TypeSymbol EmitDiv(CodeGenerator cg, TypeSymbol xtype, BoundExpression right, TypeSymbol resultTypeOpt = null)
@@ -1983,7 +1983,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Emits <c>pow</c> operator.
         /// </summary>
-        TypeSymbol EmitPow(CodeGenerator cg)
+        private TypeSymbol EmitPow(CodeGenerator cg)
         {
             return EmitPow(cg, cg.Emit(Left), Left.TypeRefMask, Right);
         }
@@ -2202,7 +2202,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return returned_type;
         }
 
-        TypeSymbol EmitMinus(CodeGenerator cg)
+        private TypeSymbol EmitMinus(CodeGenerator cg)
         {
             // Template: 0L - Operand
 
@@ -2235,7 +2235,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        TypeSymbol EmitPlus(CodeGenerator cg)
+        private TypeSymbol EmitPlus(CodeGenerator cg)
         {
             // Template: 0L + Operand
 
@@ -2265,7 +2265,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        TypeSymbol EmitBitNot(CodeGenerator cg)
+        private TypeSymbol EmitBitNot(CodeGenerator cg)
         {
             var il = cg.Builder;
             var t = cg.Emit(this.Operand);
@@ -2296,7 +2296,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        TypeSymbol EmitClone(CodeGenerator cg)
+        private TypeSymbol EmitClone(CodeGenerator cg)
         {
             // Template clone(Context, Object)
             cg.EmitLoadContext();
@@ -2677,7 +2677,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Emits conversion to <c>IPhpArray</c>.
         /// Emits empty array on top of stack if object cannot be used as array.
         /// </summary>
-        static TypeSymbol/*!*/EmitListAccess(CodeGenerator cg, TypeSymbol valueType)
+        private static TypeSymbol/*!*/EmitListAccess(CodeGenerator cg, TypeSymbol valueType)
         {
             Debug.Assert(valueType != null);
 
@@ -2700,7 +2700,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return cg.EmitCall(ILOpCode.Call, cg.CoreTypes.Operators.Method("GetListAccess", cg.CoreTypes.PhpValue));
         }
 
-        static void EmitItemAssign(CodeGenerator cg, KeyValuePair<BoundExpression, BoundReferenceExpression> item, long index, IPlace arrplace)
+        private static void EmitItemAssign(CodeGenerator cg, KeyValuePair<BoundExpression, BoundReferenceExpression> item, long index, IPlace arrplace)
         {
             var target = item;
             if (target.Value == null)
@@ -2765,7 +2765,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
             // NOTE: since PHP7, variables are assigned from left to right
 
-            for (int i = 0; i < items.Length; i++)
+            for (var i = 0; i < items.Length; i++)
             {
                 EmitItemAssign(cg, items[i], i, new LocalPlace(tmp));
             }
@@ -2849,7 +2849,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Determines if the target magic method will be called using standard calling convention.
         /// </summary>
-        static bool IsClrMagicCall(MethodSymbol method)
+        private static bool IsClrMagicCall(MethodSymbol method)
         {
             if (method.ContainingType.IsPhpType())
             {
@@ -2907,7 +2907,8 @@ namespace Pchp.CodeAnalysis.Semantics
             else
             {
                 // PHP behavior
-                realArguments = ImmutableArray.Create(
+                realArguments =
+                [
                     // $name: string
                     boundname,
                     // $arguments: PhpArray
@@ -2918,7 +2919,7 @@ namespace Pchp.CodeAnalysis.Semantics
                             )
                         )
                         .WithAccess(BoundAccess.Read))
-                    );
+                ];
             }
 
             //
@@ -3262,7 +3263,7 @@ namespace Pchp.CodeAnalysis.Semantics
             Debug.Assert(Access.IsNone);
 
             var args = ArgumentsInSourceOrder;
-            for (int i = 0; i < args.Length; i++)
+            for (var i = 0; i < args.Length; i++)
             {
                 cg.EmitEcho(args[i].Value);
             }
@@ -3273,7 +3274,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
     partial class BoundConcatEx
     {
-        static SpecialMember? TryResolveConcatMethod(int stringargs) => stringargs switch
+        private static SpecialMember? TryResolveConcatMethod(int stringargs) => stringargs switch
         {
             2 => (SpecialMember?)SpecialMember.System_String__ConcatStringString,
             3 => SpecialMember.System_String__ConcatStringStringString,
@@ -3364,7 +3365,7 @@ namespace Pchp.CodeAnalysis.Semantics
                 .Expect(cg.CoreTypes.PhpString);
         }
 
-        static bool IsEmpty(BoundExpression x) => x.ConstantValue.HasValue && ExpressionsExtension.IsEmptyStringValue(x.ConstantValue.Value);
+        private static bool IsEmpty(BoundExpression x) => x.ConstantValue.HasValue && ExpressionsExtension.IsEmptyStringValue(x.ConstantValue.Value);
     }
 
     partial class BoundIncludeEx
@@ -3489,7 +3490,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return cg.EmitCall(ILOpCode.Call, cg.CoreMethods.Operators.BuildClosure_Context_IPhpCallable_Object_RuntimeTypeHandle_PhpTypeInfo_PhpArray_PhpArray);
         }
 
-        void EmitStaticType(CodeGenerator cg)
+        private void EmitStaticType(CodeGenerator cg)
         {
             if ((cg.Routine.Flags & FlowAnalysis.RoutineFlags.UsesLateStatic) != 0)
             {
@@ -3501,7 +3502,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        void EmitUseArray(CodeGenerator cg)
+        private void EmitUseArray(CodeGenerator cg)
         {
             if (UseVars.Length != 0)
             {
@@ -3538,7 +3539,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        void EmitNewParametersArray(CodeGenerator cg, ReadOnlySpan<FormalParam> ps)
+        private void EmitNewParametersArray(CodeGenerator cg, ReadOnlySpan<FormalParam> ps)
         {
             // new PhpArray(<count>){ ... }
             cg.Builder.EmitIntConstant(ps.Length);
@@ -3563,9 +3564,9 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Caches the array instance into an internal app-static field,
         /// so repetitious creations only uses the existing instance.
         /// </summary>
-        TypeSymbol EmitCachedParametersArray(CodeGenerator cg, ReadOnlySpan<FormalParam> ps)
+        private TypeSymbol EmitCachedParametersArray(CodeGenerator cg, ReadOnlySpan<FormalParam> ps)
         {
-            if (ps == null || ps.Length == 0)
+            if (ps.IsEmpty)
             {
                 // PhpArray.Empty
                 return cg.Emit_PhpArray_Empty();
@@ -3804,9 +3805,9 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Searches for an occurance of <see cref="SearchForTargetVisitor._target"/>.
         /// </summary>
-        class SearchForTargetVisitor : Graph.GraphWalker<VoidStruct>
+        private class SearchForTargetVisitor : Graph.GraphWalker<VoidStruct>
         {
-            readonly BoundReferenceExpression/*!*/_target;
+            private readonly BoundReferenceExpression/*!*/_target;
 
             public bool Found { get; private set; }
 
@@ -3829,7 +3830,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Determines if <paramref name="target"/> is not referenced within <paramref name="rvalue"/>.
         /// </summary>
-        static bool IsSafeToUnroll(BoundReferenceExpression target, BoundExpression rvalue)
+        private static bool IsSafeToUnroll(BoundReferenceExpression target, BoundExpression rvalue)
         {
             if (rvalue.IsConstant() || rvalue is BoundGlobalConst || rvalue is BoundPseudoConst || (rvalue is BoundFieldRef f && f.IsClassConstant))
             {
@@ -3841,11 +3842,11 @@ namespace Pchp.CodeAnalysis.Semantics
             return visitor.Found != true;
         }
 
-        static TypeSymbol EmitAppend(CodeGenerator cg, BoundReferenceExpression target, BoundExpression rvalue, BoundAccess access)
+        private static TypeSymbol EmitAppend(CodeGenerator cg, BoundReferenceExpression target, BoundExpression rvalue, BoundAccess access)
         {
             var target_place = target.BindPlace(cg);
 
-            bool inplace = false;
+            var inplace = false;
             var lhs = default(LhsStack);
 
             if (target_place.HasAddress && target_place.Type != null)
@@ -4146,24 +4147,24 @@ namespace Pchp.CodeAnalysis.Semantics
             return result_type;
         }
 
-        bool IsPrefix => !IsPostfix;
-        bool IsDecrement => !this.IsIncrement;
+        private bool IsPrefix    => !IsPostfix;
+        private bool IsDecrement => !this.IsIncrement;
     }
 
     partial class BoundConditionalEx
     {
         internal override TypeSymbol Emit(CodeGenerator cg)
         {
-            TypeSymbol result_type = cg.DeclaringCompilation.GetTypeFromTypeRef(cg.TypeRefContext, this.TypeRefMask);
-            bool result_isvoid = result_type.SpecialType == SpecialType.System_Void;
+            var result_type = cg.DeclaringCompilation.GetTypeFromTypeRef(cg.TypeRefContext, this.TypeRefMask);
+            var result_isvoid = result_type.SpecialType == SpecialType.System_Void;
 
-            object trueLbl = new object();
-            object endLbl = new object();
+            var trueLbl = new object();
+            var endLbl = new object();
 
             if (this.IfTrue != null)
             {
                 // !COND?T:F -> COND?F:T
-                bool isnegation = this.Condition.IsLogicNegation(out var negexpr);
+                var isnegation = this.Condition.IsLogicNegation(out var negexpr);
                 var condition = isnegation ? negexpr : this.Condition;
 
                 // Cond ? True : False
@@ -4256,7 +4257,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        TypeSymbol EmitNewPhpArray(CodeGenerator cg)
+        private TypeSymbol EmitNewPhpArray(CodeGenerator cg)
         {
             // new PhpArray(count)
             cg.Builder.EmitIntConstant(this.Items.Length);
@@ -4333,7 +4334,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Caches the array instance into an internal app-static field,
         /// so repetitious creations only uses the existing instance.
         /// </summary>
-        TypeSymbol EmitCachedPhpArray(CodeGenerator cg)
+        private TypeSymbol EmitCachedPhpArray(CodeGenerator cg)
         {
             Debug.Assert(cg.IsInCachedArrayExpression == false);
 
@@ -4396,9 +4397,9 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// Stack of type of {array,index} emitted by <see cref="IVariableReference.EmitLoadValue"/> and <see cref="IVariableReference.EmitStorePreamble"/>.
         /// </summary>
-        Stack<EmittedArrayInfo> _emittedArrays;
+        private Stack<EmittedArrayInfo> _emittedArrays;
 
-        struct EmittedArrayInfo
+        private struct EmittedArrayInfo
         {
             public TypeSymbol tArray, tIndex;
         }
@@ -4407,7 +4408,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <see cref="IVariableReference.EmitStorePreamble"/> and <see cref="IVariableReference.EmitStorePreamble"/> remembers what was the array type it emitted.
         /// Used by <see cref="PopEmittedArray"/> and <see cref="IVariableReference.EmitLoadValue"/> or <see cref="IVariableReference.EmitStore"/> to emit specific operator.
         /// </summary>
-        void PushEmittedArray(TypeSymbol tArray, TypeSymbol tIndex)
+        private void PushEmittedArray(TypeSymbol tArray, TypeSymbol tIndex)
         {
             Debug.Assert(tArray != null);
 
@@ -4423,7 +4424,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Used by <see cref="IVariableReference.EmitLoadValue"/> and <see cref="IVariableReference.EmitStore"/> to emit specific operator
         /// on a previously emitted array (<see cref="PushEmittedArray"/>).
         /// </summary>
-        EmittedArrayInfo PopEmittedArray()
+        private EmittedArrayInfo PopEmittedArray()
         {
             Debug.Assert(_emittedArrays != null && _emittedArrays.Count != 0);
             var result = _emittedArrays.Pop();
@@ -4435,7 +4436,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return result;
         }
 
-        bool IndexIsSafe()
+        private bool IndexIsSafe()
         {
             var constant = (Index != null) ? Index.ConstantValue : null;
             if (constant.HasValue)
@@ -4453,7 +4454,7 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Emits <see cref="Index"/> either as <c>PhpValue</c> or <c>IntStringKey</c> if possible safely.
         /// If <see cref="Index"/> is a <c>null</c> reference, nothing is emitted and <c>null</c> is returned by the function.
         /// </summary>
-        TypeSymbol EmitLoadIndex(CodeGenerator cg, ref LhsStack lhs, bool safeToUseIntStringKey)
+        private TypeSymbol EmitLoadIndex(CodeGenerator cg, ref LhsStack lhs, bool safeToUseIntStringKey)
         {
             TypeSymbol tIndex;
 
@@ -4481,7 +4482,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         #endregion
 
-        static TypeSymbol EmitIntStringKeyOrPhpValue(CodeGenerator cg, BoundExpression index)
+        private static TypeSymbol EmitIntStringKeyOrPhpValue(CodeGenerator cg, BoundExpression index)
         {
             Debug.Assert(index != null);
 
@@ -4499,7 +4500,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        static TypeSymbol EmitIntStringKeyOrStringOrLong(CodeGenerator cg, BoundExpression index)
+        private static TypeSymbol EmitIntStringKeyOrStringOrLong(CodeGenerator cg, BoundExpression index)
         {
             Debug.Assert(index != null);
 
@@ -4545,7 +4546,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return cg.EmitIntStringKey(index);
         }
 
-        static TypeSymbol EmitLoadFromPhpArray(CodeGenerator cg, BoundExpression index, BoundAccess access)
+        private static TypeSymbol EmitLoadFromPhpArray(CodeGenerator cg, BoundExpression index, BoundAccess access)
         {
             // PhpArray? on stack
 
@@ -4677,7 +4678,7 @@ namespace Pchp.CodeAnalysis.Semantics
             throw ExceptionUtilities.Unreachable;
         }
 
-        static TypeSymbol EmitLoadFromIPhpArray(CodeGenerator cg, BoundExpression index, BoundAccess access)
+        private static TypeSymbol EmitLoadFromIPhpArray(CodeGenerator cg, BoundExpression index, BoundAccess access)
         {
             // IPhpArray on stack
 
@@ -4804,7 +4805,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        static TypeSymbol EmitLoadFromString(CodeGenerator cg, BoundExpression index, BoundAccess access)
+        private static TypeSymbol EmitLoadFromString(CodeGenerator cg, BoundExpression index, BoundAccess access)
         {
             // String on stack
 
@@ -4836,7 +4837,7 @@ namespace Pchp.CodeAnalysis.Semantics
             }
         }
 
-        static TypeSymbol EmitLoadFromArrayAccess(CodeGenerator cg, BoundExpression index, BoundAccess access)
+        private static TypeSymbol EmitLoadFromArrayAccess(CodeGenerator cg, BoundExpression index, BoundAccess access)
         {
             // ArrayAccess on stack
 
@@ -4859,7 +4860,7 @@ namespace Pchp.CodeAnalysis.Semantics
             return t;
         }
 
-        static TypeSymbol EmitLoadFromPhpValue(CodeGenerator cg, BoundExpression index, BoundAccess access)
+        private static TypeSymbol EmitLoadFromPhpValue(CodeGenerator cg, BoundExpression index, BoundAccess access)
         {
             // PhpValue on stack
 
@@ -4980,7 +4981,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
             // Template: array[index]
 
-            bool safeToUseIntStringKey = false;
+            var safeToUseIntStringKey = false;
 
             //
             // ENSURE Array
@@ -5299,7 +5300,7 @@ namespace Pchp.CodeAnalysis.Semantics
                 return cg.CoreTypes.Void;
             }
 
-            type = cg.EmitAsObject(type, out bool isnull);
+            type = cg.EmitAsObject(type, out var isnull);
             Debug.Assert(type.IsReferenceType);
 
             //
@@ -5477,7 +5478,7 @@ namespace Pchp.CodeAnalysis.Semantics
             var t = cg.Emit(this.Operand);
 
             // resolve IsEmpty() operator
-            var op = cg.Conversions.ResolveOperator(t, false, new[] { "IsEmpty" }, new[] { cg.CoreTypes.Operators.Symbol }, target: cg.CoreTypes.Boolean);
+            var op = cg.Conversions.ResolveOperator(t, false, ["IsEmpty"], [cg.CoreTypes.Operators.Symbol], target: cg.CoreTypes.Boolean);
             if (op != null)
             {
                 // {t} reference type and possibly NULL,
@@ -5610,7 +5611,7 @@ namespace Pchp.CodeAnalysis.Semantics
             //    return cg.EmitCall(ILOpCode.Callvirt, cg.CoreMethods.Operators.offsetExists_ArrayAccess_PhpValue);
             //}
 
-            var op = cg.Conversions.ResolveOperator(arrayType, false, new[] { "offsetExists" }, new[] { cg.CoreTypes.Operators.Symbol }, operand: indexType, target: cg.CoreTypes.Boolean);
+            var op = cg.Conversions.ResolveOperator(arrayType, false, ["offsetExists"], [cg.CoreTypes.Operators.Symbol], operand: indexType, target: cg.CoreTypes.Boolean);
             if (op != null)
             {
                 cg.EmitConversion(new CommonConversion(true, false, false, false, false, false, op), arrayType, cg.CoreTypes.Boolean, op: indexType);
@@ -5676,8 +5677,8 @@ namespace Pchp.CodeAnalysis.Semantics
 
             // TryGetItemValue(Array, Index, out PhpValue temp) ? temp : Fallback
 
-            object trueLbl = new object();
-            object endLbl = new object();
+            var trueLbl = new object();
+            var endLbl = new object();
 
             // call
             var temp = cg.GetTemporaryLocal(cg.CoreTypes.PhpValue);
@@ -5735,7 +5736,7 @@ namespace Pchp.CodeAnalysis.Semantics
         {
             if (Access.IsRead)
             {
-                var t = cg.EmitAsObject(cg.Emit(Operand), out bool isnull);
+                var t = cg.EmitAsObject(cg.Emit(Operand), out var isnull);
                 Debug.Assert(t.IsReferenceType);
 
                 if (isnull || (

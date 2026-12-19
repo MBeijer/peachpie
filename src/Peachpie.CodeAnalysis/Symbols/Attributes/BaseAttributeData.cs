@@ -129,7 +129,7 @@ namespace Pchp.CodeAnalysis.Symbols
         {
             if ((object)this.AttributeClass != null)
             {
-                string className = this.AttributeClass.ToDisplayString(SymbolDisplayFormat.QualifiedNameOnlyFormat);
+                var className = this.AttributeClass.ToDisplayString(SymbolDisplayFormat.QualifiedNameOnlyFormat);
 
                 if (!this.CommonConstructorArguments.Any() & !this.CommonNamedArguments.Any())
                 {
@@ -142,7 +142,7 @@ namespace Pchp.CodeAnalysis.Symbols
                 stringBuilder.Append(className);
                 stringBuilder.Append("(");
 
-                bool first = true;
+                var first = true;
 
                 foreach (var constructorArgument in this.CommonConstructorArguments)
                 {
@@ -665,7 +665,7 @@ namespace Pchp.CodeAnalysis.Symbols
     {
         internal static int IndexOfAttribute(this ImmutableArray<BaseAttributeData> attributes, Symbol targetSymbol, AttributeDescription description)
         {
-            for (int i = 0; i < attributes.Length; i++)
+            for (var i = 0; i < attributes.Length; i++)
             {
                 if (attributes[i].IsTargetAttribute(targetSymbol, description))
                 {

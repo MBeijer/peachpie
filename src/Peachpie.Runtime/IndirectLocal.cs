@@ -16,19 +16,19 @@ namespace Pchp.Core
     public readonly struct IndirectLocal
     {
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        readonly OrderedDictionary _locals;
+        private readonly OrderedDictionary _locals;
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        readonly string _name;
+        private readonly string _name;
 
         [DebuggerBrowsable(DebuggerBrowsableState.RootHidden)]
-        object DebugValue
+        private object DebugValue
         {
             get => _locals.TryGetValue(_name, out var value) ? value.ToClr() : null;
             //set => _locals[_name] = value;
         }
 
-        ref PhpValue EnsureValueRef() => ref _locals.EnsureValue(_name);
+        private ref PhpValue EnsureValueRef() => ref _locals.EnsureValue(_name);
 
         /// <summary>
         /// Gets underlaying value as <see cref="PhpAlias"/>.
@@ -47,10 +47,10 @@ namespace Pchp.Core
         public void AssignValue(PhpValue value) => _locals.AssignValue(_name, value);
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        string DisplayString => GetValue().DisplayString;
+        private string DisplayString => GetValue().DisplayString;
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        string DebugTypeName => GetValue().DebugTypeName;
+        private string DebugTypeName => GetValue().DebugTypeName;
 
         public IndirectLocal(OrderedDictionary/*!*/locals, string/*!*/name)
         {

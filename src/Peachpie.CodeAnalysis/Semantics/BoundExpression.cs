@@ -29,18 +29,18 @@ namespace Pchp.CodeAnalysis.Semantics
         /// <summary>
         /// The expression access kind - read, write, ensured.
         /// </summary>
-        AccessMask _flags;
+        private AccessMask _flags;
 
         /// <summary>
         /// Optional. Type the expression will be converted to.
         /// </summary>
-        TypeSymbol _targetType;
+        private TypeSymbol _targetType;
 
         /// <summary>
         /// Type information for the write access (right value of the assignment).
         /// In case of <see cref="EnsureArray"/>, the type represents the written element type.
         /// </summary>
-        TypeRefMask _writeTypeMask;
+        private TypeRefMask _writeTypeMask;
 
         #region Properties
 
@@ -470,13 +470,13 @@ namespace Pchp.CodeAnalysis.Semantics
     [DebuggerDisplay("{DebugView,nq}")]
     public partial class BoundRoutineName : BoundOperation, IPhpOperation
     {
-        public QualifiedName NameValue => _nameValue;
-        readonly QualifiedName _nameValue;
+        public           QualifiedName NameValue => _nameValue;
+        private readonly QualifiedName _nameValue;
 
-        public BoundExpression NameExpression => _nameExpression;
-        readonly BoundExpression _nameExpression;
+        public           BoundExpression NameExpression => _nameExpression;
+        private readonly BoundExpression _nameExpression;
 
-        string DebugView
+        private string DebugView
         {
             get
             {
@@ -541,11 +541,11 @@ namespace Pchp.CodeAnalysis.Semantics
     {
         public override BoundExpression Instance => null;
 
-        public BoundRoutineName Name => _name;
-        readonly BoundRoutineName _name;
+        public           BoundRoutineName Name => _name;
+        private readonly BoundRoutineName _name;
 
-        public QualifiedName? NameOpt => _nameOpt;
-        readonly QualifiedName? _nameOpt;
+        public           QualifiedName? NameOpt => _nameOpt;
+        private readonly QualifiedName? _nameOpt;
 
         public BoundGlobalFunctionCall(BoundExpression nameExpression, ImmutableArray<BoundArgument> arguments)
             : this(new BoundRoutineName(nameExpression), null, arguments)
@@ -588,8 +588,8 @@ namespace Pchp.CodeAnalysis.Semantics
         public override BoundExpression Instance => _instance;
         private BoundExpression _instance;
 
-        public BoundRoutineName Name => _name;
-        readonly BoundRoutineName _name;
+        public           BoundRoutineName Name => _name;
+        private readonly BoundRoutineName _name;
 
         public override bool IsVirtual => this.TargetMethod.IsErrorMethodOrNull() || this.TargetMethod.IsVirtual;
 
@@ -637,13 +637,13 @@ namespace Pchp.CodeAnalysis.Semantics
 
     public partial class BoundStaticFunctionCall : BoundRoutineCall
     {
-        public IBoundTypeRef TypeRef => _typeRef;
-        readonly BoundTypeRef _typeRef;
+        public           IBoundTypeRef TypeRef => _typeRef;
+        private readonly BoundTypeRef  _typeRef;
 
         public override BoundExpression Instance => null;
 
-        public BoundRoutineName Name => _name;
-        readonly BoundRoutineName _name;
+        public           BoundRoutineName Name => _name;
+        private readonly BoundRoutineName _name;
 
         public BoundStaticFunctionCall(IBoundTypeRef typeRef, BoundRoutineName name, ImmutableArray<BoundArgument> arguments)
             : base(arguments)
@@ -742,7 +742,8 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Instantiated class type name.
         /// </summary>
         public IBoundTypeRef TypeRef => _typeref;
-        readonly IBoundTypeRef _typeref;
+
+        private readonly IBoundTypeRef _typeref;
 
         public override BoundExpression Instance => null;
 
@@ -806,7 +807,7 @@ namespace Pchp.CodeAnalysis.Semantics
         public InclusionTypes InclusionType { get; private set; }
 
         public BoundIncludeEx(BoundExpression target, InclusionTypes type)
-            : base(ImmutableArray.Create(BoundArgument.Create(target)))
+            : base([BoundArgument.Create(target)])
         {
             Debug.Assert(target.Access.IsRead);
 
@@ -839,7 +840,7 @@ namespace Pchp.CodeAnalysis.Semantics
         public override BoundExpression Instance => null;
 
         public BoundExitEx(BoundExpression value = null)
-            : base(value != null ? ImmutableArray.Create(BoundArgument.Create(value)) : ImmutableArray<BoundArgument>.Empty)
+            : base(value != null ? [BoundArgument.Create(value)] : ImmutableArray<BoundArgument>.Empty)
         {
             Debug.Assert(value == null || value.Access.IsRead);
         }
@@ -949,7 +950,8 @@ namespace Pchp.CodeAnalysis.Semantics
         /// Declared use variables.
         /// </summary>
         public ImmutableArray<BoundArgument> UseVars => _usevars;
-        ImmutableArray<BoundArgument> _usevars;
+
+        private ImmutableArray<BoundArgument> _usevars;
 
         public IBlockOperation Body => (BoundLambdaMethod != null) ? BoundLambdaMethod.ControlFlowGraph.Start : null;
 
@@ -1735,7 +1737,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         public override int GetHashCode() => NameValue.GetHashCode() ^ (NameExpression != null ? NameExpression.GetHashCode() : 0);
 
-        string DebugView
+        private string DebugView
         {
             get
             {
@@ -1798,7 +1800,7 @@ namespace Pchp.CodeAnalysis.Semantics
     /// </summary>
     public partial class BoundVariableRef : BoundReferenceExpression, ILocalReferenceOperation
     {
-        readonly BoundVariableName _name;
+        private readonly BoundVariableName _name;
 
         /// <summary>
         /// Name of the variable.
@@ -1916,7 +1918,7 @@ namespace Pchp.CodeAnalysis.Semantics
         public ImmutableArray<KeyValuePair<BoundExpression, BoundReferenceExpression>> Items { get; internal set; }
 
         public BoundListEx(IEnumerable<KeyValuePair<BoundExpression, BoundReferenceExpression>> items)
-            : this(items.ToImmutableArray())
+            : this([.. items])
         {
         }
 
@@ -1965,18 +1967,18 @@ namespace Pchp.CodeAnalysis.Semantics
 
         bool IFieldReferenceOperation.IsDeclaration => throw new NotSupportedException();
 
-        enum FieldType
+        private enum FieldType
         {
             InstanceField,
             StaticField,
             ClassConstant,
         }
 
-        FieldType _type;
+        private FieldType _type;
 
-        BoundExpression _instanceExpr;      // in case of instance field
-        IBoundTypeRef _containingType;      // in case of class constant or static field
-        BoundVariableName _fieldName;       // field name
+        private BoundExpression   _instanceExpr;      // in case of instance field
+        private IBoundTypeRef     _containingType;      // in case of class constant or static field
+        private BoundVariableName _fieldName;       // field name
 
         public bool IsInstanceField => _type == FieldType.InstanceField;
         public bool IsStaticField => _type == FieldType.StaticField;
@@ -2050,7 +2052,7 @@ namespace Pchp.CodeAnalysis.Semantics
     {
         public class BoundArrayInitializer : BoundExpression, IArrayInitializerOperation
         {
-            readonly BoundArrayEx _array;
+            private readonly BoundArrayEx _array;
 
             public override OperationKind Kind => OperationKind.ArrayInitializer;
 
@@ -2112,7 +2114,7 @@ namespace Pchp.CodeAnalysis.Semantics
 
         public override bool RequiresContext => this.Items.Any(x => (x.Key != null && x.Key.RequiresContext) || x.Value.RequiresContext);
 
-        ImmutableArray<IOperation> IArrayCreationOperation.DimensionSizes => ImmutableArray.Create<IOperation>(new BoundLiteral(this.Items.Length));
+        ImmutableArray<IOperation> IArrayCreationOperation.DimensionSizes => [new BoundLiteral(this.Items.Length)];
 
         IArrayInitializerOperation IArrayCreationOperation.Initializer => new BoundArrayInitializer(this);
 
@@ -2161,21 +2163,23 @@ namespace Pchp.CodeAnalysis.Semantics
             get { return _array; }
             set { _array = value; }
         }
-        BoundExpression _array;
+
+        private BoundExpression _array;
 
         public BoundExpression Index
         {
             get { return _index; }
             set { _index = value; }
         }
-        BoundExpression _index;
+
+        private BoundExpression _index;
 
         public override OperationKind Kind => OperationKind.ArrayElementReference;
 
         IOperation IArrayElementReferenceOperation.ArrayReference => _array;
 
         ImmutableArray<IOperation> IArrayElementReferenceOperation.Indices
-            => (_index != null) ? ImmutableArray.Create((IOperation)_index) : ImmutableArray<IOperation>.Empty;
+            => (_index != null) ? [(IOperation)_index] : ImmutableArray<IOperation>.Empty;
 
         public BoundArrayItemEx(PhpCompilation compilation, BoundExpression array, BoundExpression index)
         {

@@ -22,10 +22,10 @@ namespace Pchp.CodeAnalysis.Symbols
     /// </summary>
     internal sealed partial class SourceFunctionSymbol : SourceRoutineSymbol
     {
-        readonly SourceFileSymbol _file;
-        readonly FunctionDecl _syntax;
+        private readonly SourceFileSymbol _file;
+        private readonly FunctionDecl     _syntax;
 
-        FieldSymbol _lazyRoutineInfoField;    // internal static RoutineInfo !name;
+        private FieldSymbol _lazyRoutineInfoField;    // internal static RoutineInfo !name;
 
         /// <summary>
         /// Whether the function is declared conditionally.

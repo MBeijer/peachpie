@@ -250,14 +250,15 @@ namespace Pchp.Library
         /// Helper visitor class that counts items and items in arrays recursively.
         /// See <see cref="count(PhpValue, int)"/> and <see cref="COUNT_RECURSIVE"/> for more details.
         /// </summary>
-        sealed class RecursiveCounter : PhpVariableVisitor
+        private sealed class RecursiveCounter : PhpVariableVisitor
         {
             /// <summary>Visited values count.</summary>
             public int Count => _count;
-            int _count;
+
+            private int _count;
 
             // recursion prevention
-            readonly HashSet<object> _visited = new HashSet<object>();
+            private readonly HashSet<object> _visited = new HashSet<object>();
 
             public static int CountValues(PhpArray array)
             {
@@ -659,7 +660,7 @@ namespace Pchp.Library
 
             var result = new PhpArray(names.Length);
 
-            for (int i = 0; i < names.Length; i++)
+            for (var i = 0; i < names.Length; i++)
             {
                 string name;
                 PhpArray array;
@@ -686,12 +687,12 @@ namespace Pchp.Library
         /// <summary>
         /// Recursively traverses given value (array) and copies variables by name from locals to result array.
         /// </summary>
-        sealed class CompactVisitor : PhpVariableVisitor
+        private sealed class CompactVisitor : PhpVariableVisitor
         {
-            readonly PhpArray _locals;
-            readonly PhpArray _result;
+            private readonly PhpArray _locals;
+            private readonly PhpArray _result;
 
-            readonly HashSet<object> _visited = new HashSet<object>();
+            private readonly HashSet<object> _visited = new HashSet<object>();
 
             public CompactVisitor(PhpArray locals, [Out] PhpArray result)
             {
@@ -699,7 +700,7 @@ namespace Pchp.Library
                 _result = result;
             }
 
-            void Accept(IntStringKey name)
+            private void Accept(IntStringKey name)
             {
                 // if variable exists adds a copy of its current value to the result:
                 if (_locals.TryGetValue(name, out var value))
@@ -757,13 +758,13 @@ namespace Pchp.Library
             }
 
             // unfortunately, type contains flags are combined with enumeration: 
-            bool refs = (type & ExtractType.Refs) != 0;
+            var refs = (type & ExtractType.Refs) != 0;
             type &= ExtractType.NonFlags;
 
             //
             //
             //
-            int extracted_count = 0;
+            var extracted_count = 0;
             var enumerator = vars.GetFastEnumerator();
             while (enumerator.MoveNext())
             {
@@ -861,7 +862,7 @@ namespace Pchp.Library
 
         #region print_r, var_export, var_dump, debug_zval_dump
 
-        abstract class FormatterVisitor : PhpVariableVisitor, IPhpVariableFormatter
+        private abstract class FormatterVisitor : PhpVariableVisitor, IPhpVariableFormatter
         {
             readonly protected string _nl;
 
@@ -889,7 +890,7 @@ namespace Pchp.Library
             /// <summary>
             /// Lazily initialized set of visited objects.
             /// </summary>
-            HashSet<object> _visited;
+            private HashSet<object> _visited;
 
             protected void NewLine() => _output.Append(_nl);
 
@@ -917,12 +918,12 @@ namespace Pchp.Library
 
         #region PrintFormatter (print_r)
 
-        class PrintFormatter : FormatterVisitor
+        private class PrintFormatter : FormatterVisitor
         {
-            const int IndentSize = 4;
-            new const string RECURSION = " " + FormatterVisitor.RECURSION;
+            private const     int    IndentSize = 4;
+            private new const string RECURSION  = " " + FormatterVisitor.RECURSION;
 
-            void OutputIndent()
+            private void OutputIndent()
             {
                 if (_indent > 0)
                 {
@@ -1058,11 +1059,11 @@ namespace Pchp.Library
 
         #region ExportFormatter (var_export)
 
-        class ExportFormatter : FormatterVisitor
+        private class ExportFormatter : FormatterVisitor
         {
-            const int IndentSize = 2;
+            private const int IndentSize = 2;
 
-            void OutputIndent()
+            private void OutputIndent()
             {
                 if (_indent > 0)
                 {
@@ -1092,9 +1093,9 @@ namespace Pchp.Library
                     _output.Append("'");
 
                     // `\` and `'` will be escaped
-                    int last = 0;
+                    var last = 0;
                     char ch;
-                    for (int i = 0; i < obj.Length; i++)
+                    for (var i = 0; i < obj.Length; i++)
                     {
                         switch (ch = obj[i])
                         {
@@ -1107,7 +1108,7 @@ namespace Pchp.Library
                         }
                     }
 
-                    _output.Append(obj.Substring(last));
+                    _output.Append(obj[last..]);
 
                     _output.Append("'");
                 }
@@ -1176,7 +1177,7 @@ namespace Pchp.Library
                 NewLine();
             }
 
-            void AcceptObjectMembers(PhpArray array)
+            private void AcceptObjectMembers(PhpArray array)
             {
                 // array(
                 _output.Append(PhpArray.PhpTypeName);
@@ -1252,16 +1253,16 @@ namespace Pchp.Library
 
         #region DumpFormatter (var_dump)
 
-        class DumpFormatter : FormatterVisitor
+        private class DumpFormatter : FormatterVisitor
         {
-            const int IndentSize = 2;
+            private const int IndentSize = 2;
 
             /// <summary>
             /// Enables verbose dump.
             /// </summary>
-            bool Verbose { get; }
+            private bool Verbose { get; }
 
-            void OutputIndent()
+            private void OutputIndent()
             {
                 if (_indent > 0)
                 {
@@ -1473,7 +1474,7 @@ namespace Pchp.Library
         public static void var_dump(Context ctx, params PhpValue[] variables)
         {
             var formatter = new DumpFormatter(); // TODO: HtmlDumpFormatter
-            for (int i = 0; i < variables.Length; i++)
+            for (var i = 0; i < variables.Length; i++)
             {
                 ctx.Echo(formatter.Serialize(variables[i].GetValue()));
             }
@@ -1488,7 +1489,7 @@ namespace Pchp.Library
         {
             var formatter = new DumpFormatter(verbose: true);
 
-            for (int i = 0; i < variables.Length; i++)
+            for (var i = 0; i < variables.Length; i++)
             {
                 ctx.Echo(formatter.Serialize(variables[i].GetValue()));
             }

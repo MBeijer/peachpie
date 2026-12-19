@@ -11,10 +11,10 @@ namespace Peachpie.Library.PDO.Utilities
     [PhpHidden]
     public static class DataSourceString
     {
-        static bool TryNextNameValue(ReadOnlySpan<char> datasource, ref int position, out ReadOnlySpan<char> name, out ReadOnlySpan<char> value)
+        private static bool TryNextNameValue(ReadOnlySpan<char> datasource, ref int position, out ReadOnlySpan<char> name, out ReadOnlySpan<char> value)
         {
             // look for '='
-            int eq = position;
+            var eq = position;
             while (eq < datasource.Length)
             {
                 if (datasource[eq] == '=')
@@ -22,7 +22,7 @@ namespace Peachpie.Library.PDO.Utilities
                     name = datasource.Slice(position, eq - position);
 
                     // look for ';' or end
-                    int end = ++eq;
+                    var end = ++eq;
                     while (end < datasource.Length && datasource[end] != ';')
                     {
                         end++;
@@ -47,7 +47,7 @@ namespace Peachpie.Library.PDO.Utilities
         /// </summary>
         public static void ParseNameValue<T>(ReadOnlySpan<char> datasource, T @object, Action<T, string, string>/*!!*/callback)
         {
-            int position = 0;
+            var position = 0;
 
             while (TryNextNameValue(datasource, ref position, out var name, out var value))
             {

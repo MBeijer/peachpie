@@ -59,7 +59,7 @@ namespace Pchp.CodeAnalysis.Symbols
                    originalDefinition: constructedFrom.OriginalDefinition,
                    constructedFrom: constructedFrom, unbound: unbound)
         {
-            bool hasTypeArgumentsCustomModifiers = false;
+            var hasTypeArgumentsCustomModifiers = false;
             _typeArguments = typeArguments.SelectAsArray(a =>
                                                             {
                                                                 if (!a.CustomModifiers.IsDefaultOrEmpty)
@@ -135,11 +135,11 @@ namespace Pchp.CodeAnalysis.Symbols
 
         internal static bool TypeParametersMatchTypeArguments(ImmutableArray<TypeParameterSymbol> typeParameters, ImmutableArray<TypeWithModifiers> typeArguments)
         {
-            int n = typeParameters.Length;
+            var n = typeParameters.Length;
             Debug.Assert(typeArguments.Length == n);
             Debug.Assert(typeArguments.Length > 0);
 
-            for (int i = 0; i < n; i++)
+            for (var i = 0; i < n; i++)
             {
                 if (!typeArguments[i].Is(typeParameters[i]))
                 {

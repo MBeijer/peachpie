@@ -16,7 +16,7 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
     /// </summary>
     sealed class DefaultTextWriter : TextWriter
     {
-        HttpResponse HttpResponse { get; }
+        private HttpResponse HttpResponse { get; }
 
         public override Encoding Encoding { get; }
 
@@ -31,9 +31,9 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
             Encoding = encoding ?? throw new ArgumentNullException(nameof(encoding));
         }
 
-        const int UTF8MaxByteLength = 6;
+        private const int UTF8MaxByteLength = 6;
 
-        static int GetEncodingMaxByteSize(Encoding encoding)
+        private static int GetEncodingMaxByteSize(Encoding encoding)
         {
             if (encoding == Encoding.UTF8)
             {
@@ -89,10 +89,10 @@ namespace Peachpie.AspNetCore.Web.ResponseOutput
         {
             // encode the char on stack
             Span<byte> encodedCharBuffer = stackalloc byte[GetEncodingMaxByteSize(Encoding)];
-            Span<char> chars = stackalloc char[1] { value };
-            var nbytes = Encoding.GetBytes(chars, encodedCharBuffer);
+            Span<char> chars             = [value];
+            var        nbytes            = Encoding.GetBytes(chars, encodedCharBuffer);
 
-            Write(encodedCharBuffer.Slice(0, nbytes)); // NOTE: _tmp is copied by the underlying pipe
+            Write(encodedCharBuffer[..nbytes]); // NOTE: _tmp is copied by the underlying pipe
         }
 
         public override void Flush() => FlushAsync().GetAwaiter().GetResult();

@@ -13,9 +13,9 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
 {
     internal partial class DiagnosticWalker<T>
     {
-        BoundBlock _currentBlock;
+        private BoundBlock _currentBlock;
 
-        Queue<BoundBlock> _unreachables = new Queue<BoundBlock>();
+        private Queue<BoundBlock> _unreachables = new Queue<BoundBlock>();
 
         protected override void DefaultVisitUnexploredBlock(BoundBlock x)
         {
@@ -27,7 +27,7 @@ namespace Pchp.CodeAnalysis.FlowAnalysis.Passes
         {
             Accept(x.Condition);
 
-            if (x.Condition.ConstantValue.TryConvertToBool(out bool value))
+            if (x.Condition.ConstantValue.TryConvertToBool(out var value))
             {
                 var reachable = value ? x.TrueTarget : x.FalseTarget;
                 var unreachable = value ? x.FalseTarget : x.TrueTarget;

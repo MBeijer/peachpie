@@ -9,10 +9,10 @@ namespace Pchp.Core.Dynamic
 {
     class GetFieldBinder : DynamicMetaObjectBinder
     {
-        readonly string _name;
-        readonly Type _classContext;
-        readonly Type _returnType;
-        readonly AccessMask _access;
+        private readonly string     _name;
+        private readonly Type       _classContext;
+        private readonly Type       _returnType;
+        private readonly AccessMask _access;
 
         protected virtual bool IsClassConst => false;
 
@@ -26,7 +26,7 @@ namespace Pchp.Core.Dynamic
 
         public override DynamicMetaObject Bind(DynamicMetaObject target, DynamicMetaObject[] args)
         {
-            bool hasTargetInstance = (target.LimitType != typeof(TargetTypeParam));
+            var hasTargetInstance = (target.LimitType != typeof(TargetTypeParam));
 
             var bound = new CallSiteContext(!hasTargetInstance)
             {

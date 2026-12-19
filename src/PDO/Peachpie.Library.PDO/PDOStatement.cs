@@ -583,9 +583,9 @@ namespace Peachpie.Library.PDO
         /// Reads next row and gets field value at given column.
         /// </summary>
         [PhpHidden]
-        bool TryFetchColumn(long colno, out PhpValue value)
+        private bool TryFetchColumn(long colno, out PhpValue value)
         {
-            if (Result.CheckFieldIndex(checked((int)colno)) && Result.TryReadRow(out object[] oa, out string[] names))
+            if (Result.CheckFieldIndex(checked((int)colno)) && Result.TryReadRow(out var oa, out var names))
             {
                 value = PhpValue.FromClr(oa[colno]);
                 return true;
@@ -856,7 +856,7 @@ namespace Peachpie.Library.PDO
             {
                 var arr = new PhpArray(oa.Length);
 
-                for (int i = from; i < oa.Length; i++)
+                for (var i = from; i < oa.Length; i++)
                 {
                     var value = PhpValue.FromClr(oa[i]);
                     ref var bucket = ref arr.GetItemRef(new IntStringKey(names[i]));
@@ -894,14 +894,14 @@ namespace Peachpie.Library.PDO
             }
 
             // TODO: move to ResultResource:
-            if (Result.TryReadRow(out object[] oa, out string[] names))
+            if (Result.TryReadRow(out var oa, out var names))
             {
                 // instantiate class dynamically:
                 var ctx = this.Context;
                 var obj = phpt.Creator(ctx, ctor_args ?? Array.Empty<PhpValue>());
 
                 // set object properties using reflection:
-                for (int i = 0; i < names.Length; i++)
+                for (var i = 0; i < names.Length; i++)
                 {
                     // TODO: Operators.PropertySetValue( obj, names[i], FromClr(oa[i]) );
 
@@ -960,7 +960,7 @@ namespace Peachpie.Library.PDO
                 var bound = bound_columns;
                 if (bound != null)
                 {
-                    for (int i = 0; i < oa.Length; i++)
+                    for (var i = 0; i < oa.Length; i++)
                     {
                         if (bound.TryGetValue(i, out var p))
                         {
