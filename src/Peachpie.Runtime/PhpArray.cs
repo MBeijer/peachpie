@@ -821,9 +821,16 @@ namespace Pchp.Core
         {
             if (table.IsShared)
             {
-                var exists = table.TryGetValue(key, out var previous);
-                if (exists && SameScalar(previous, value)) return;
-                table = table.ReleaseRef(append: !exists);
+                if (!table.TryGetValue(key, out var previous))
+                {
+                    // Copying preserves the keys. The new key is still absent.
+                    table = table.ReleaseRef(append: true);
+                    table.Add_Impl(key, value);
+                    return;
+                }
+
+                if (SameScalar(previous, value)) return;
+                table = table.ReleaseRef();
             }
 
             table.AssignValue(key, value);

@@ -182,6 +182,46 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void AppendAfterUnsettingLastKeyKeepsTheGapAcrossCopies()
+        {
+            foreach (int length in new[] { 1, 2, 4, 17 })
+            {
+                var source = PhpArray.NewEmpty();
+                for (int i = 0; i < length; i++) source.AddValue(i);
+                Assert.IsTrue(source.Remove(new IntStringKey(length - 1)));
+                var copy = source.DeepCopy();
+                copy.AddValue("copy");
+                source.AddValue("source");
+
+                Assert.IsFalse(copy.ContainsKey(length - 1));
+                Assert.IsFalse(source.ContainsKey(length - 1));
+                Assert.AreEqual("copy", copy[length].String);
+                Assert.AreEqual("source", source[length].String);
+                Assert.AreEqual(length, copy.Count);
+                Assert.AreEqual(length, source.Count);
+            }
+        }
+
+        [TestMethod]
+        public void FirstKeyedWriteToSharedEmptyTracksNextIndex()
+        {
+            var empty = PhpArray.NewEmpty();
+            var copy = empty.DeepCopy();
+            copy.SetItemValue(new IntStringKey(8), "first");
+            copy.AddValue("next");
+            empty.SetItemValue(new IntStringKey("name"), "value");
+            empty.AddValue("zero");
+
+            Assert.AreEqual("first", copy[8].String);
+            Assert.AreEqual("next", copy[9].String);
+            Assert.AreEqual("value", empty["name"].String);
+            Assert.AreEqual("zero", empty[0].String);
+            Assert.AreEqual(2, copy.Count);
+            Assert.AreEqual(2, empty.Count);
+            Assert.AreEqual(0, PhpArray.Empty.Count);
+        }
+
+        [TestMethod]
         public void GrowingSharedTableRehashesCollisionsAndPreservesHoles()
         {
             var original = new PhpArray(4) { [8] = "one", [16] = "drop", [24] = "three", ["nested"] = new PhpArray { "old" } };

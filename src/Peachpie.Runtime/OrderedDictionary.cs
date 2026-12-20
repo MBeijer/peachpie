@@ -207,7 +207,7 @@ namespace Pchp.Core
 
                 Array.Copy(array, 0, newarray, 0, oldsize); // faster than Memory<T>.CopyTo() and Array.Resize<T>
 
-                Interlocked.Exchange(ref array, newarray);
+                array = newarray;
             }
         }
 
@@ -354,7 +354,7 @@ namespace Pchp.Core
         internal OrderedDictionary ReleaseRef(bool append = false)
         {
             if (this == SharedEmpty)
-                return new OrderedDictionary();
+                return append ? new OrderedDictionary(_defaultCapacity) : new OrderedDictionary();
 
             var clone = new OrderedDictionary(this, append && _dataUsed == _data.Length);
 
@@ -368,7 +368,7 @@ namespace Pchp.Core
         }
 
         internal OrderedDictionary ReleaseRefForWrite(IntStringKey key) =>
-            ReleaseRef(append: _dataUsed != 0 && _dataUsed == _data.Length && !ContainsKey(key));
+            ReleaseRef(append: _dataUsed == _data.Length && (_dataUsed == 0 || !ContainsKey(key)));
 
         private void CopyBucketsFrom(OrderedDictionary cloned_from)
         {
@@ -778,6 +778,20 @@ namespace Pchp.Core
         public void Add(TValue value)
         {
             var key = _maxIntKey;
+            // Removing the final entry can leave a packed table with a gap in
+            // its next integer key. Only append directly when the key is dense.
+            int i = _dataUsed;
+            if (IsPacked && key == i - 1)
+            {
+                if (i == _data.Length) _resize();
+                ref var bucket = ref _data[i];
+                bucket.Key = i;
+                bucket.Value = value;
+                _maxIntKey = i;
+                _dataUsed = i + 1;
+                return;
+            }
+
             if (key < IntStringKey.MaxKeyValue)
             {
                 Add_NoCheck(new IntStringKey(_maxIntKey = key + 1), value);
