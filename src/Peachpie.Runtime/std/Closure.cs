@@ -2,6 +2,7 @@
 using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Pchp.Core;
 using Pchp.Core.Reflection;
 using Pchp.Core.Resources;
@@ -150,44 +151,57 @@ public sealed class Closure : IPhpCallable, IPhpPrintable
         return bindTo(newthis).__invoke(parameters);
     }
 
+    private const int LocalCapacity = 4;
+
+    [InlineArray(LocalCapacity)]
+    private struct SmallArguments
+    {
+        private PhpValue _first;
+    }
+
     /// <summary>
     /// Magic method <c>__invoke</c> invokes the anonymous function with given arguments.
     /// </summary>
     public PhpValue __invoke(params ReadOnlySpan<PhpValue> parameters)
     {
-        if (_callable is PhpAnonymousRoutineInfo)
-        {
-            var pool = ArrayPool<PhpValue>.Shared;
-
-            var newArgsLength = 1 + @static.Count + parameters.Length;
-            var newArgsBuffer = pool.Rent(newArgsLength);
-            var newArgs = newArgsBuffer.AsSpan(..newArgsLength);
-
-            // { Closure, ... @static, ... parameters }
-            newArgs[0] = PhpValue.FromClass(this);
-
-            if (@static.Count != 0)
-            {
-                @static.CopyValuesTo(newArgs[1..]);
-            }
-
-            parameters.CopyTo(newArgs[(1 + @static.Count)..]);
-
-            //
-            try
-            {
-                return _callable.Invoke(_ctx, newArgs);
-            }
-            finally
-            {
-                pool.Return(newArgsBuffer, true);
-            }
-        }
-        else
+        if (_callable is not PhpAnonymousRoutineInfo)
         {
             Debug.Assert(@static.Count == 0);
             return _callable.Invoke(_ctx, parameters);
         }
+
+        // Keep short calls local, including captured variables. Each invocation
+        // needs its own buffer because the callback may re-enter this closure.
+        int length = 1 + @static.Count + parameters.Length;
+        if (length <= LocalCapacity)
+            return InvokeSmall(length, parameters);
+
+        var buffer = ArrayPool<PhpValue>.Shared.Rent(length);
+        try
+        {
+            return InvokeAnonymous(buffer.AsSpan(0, length), parameters);
+        }
+        finally
+        {
+            ArrayPool<PhpValue>.Shared.Return(buffer, clearArray: true);
+        }
+    }
+
+    private PhpValue InvokeSmall(int length, ReadOnlySpan<PhpValue> parameters)
+    {
+        SmallArguments local = default;
+        return InvokeAnonymous(local[..length], parameters);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private PhpValue InvokeAnonymous(Span<PhpValue> args, ReadOnlySpan<PhpValue> parameters)
+    {
+        args[0] = PhpValue.FromClass(this);
+        if (@static.Count != 0)
+            @static.CopyValuesTo(args[1..]);
+
+        parameters.CopyTo(args[(1 + @static.Count)..]);
+        return _callable.Invoke(_ctx, args);
     }
 
     #region IPhpCallable

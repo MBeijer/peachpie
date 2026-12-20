@@ -65,12 +65,12 @@ namespace Pchp.Core
             /// <summary>
             /// Gets a value indicating the constant has been initialized.
             /// </summary>
-            public bool HasValue => Data.HasValue;
+            public readonly bool HasValue => Data.HasValue;
 
             /// <summary>
             /// Resolves the constant value.
             /// </summary>
-            public PhpValue GetValue(Context ctx)
+            public readonly PhpValue GetValue(Context ctx)
             {
                 var value = Data.GetValueOrDefault();
 
@@ -329,18 +329,21 @@ namespace Pchp.Core
                 if (idx > 0)
                 {
                     // user constant
-                    if (ArrayUtils.TryGetItem(_valuesCtx, idx - 1, out var slot) && slot.HasValue)
+                    var values = _valuesCtx;
+                    if (idx <= values.Length && values[idx - 1].HasValue)
                     {
-                        value = slot.GetValueOrDefault();
+                        value = values[idx - 1].GetValueOrDefault();
                         return true;
                     }
                 }
-                else // if (idx < 0)
+                else if (idx < 0)
                 {
                     // app constant
-                    if (ArrayUtils.TryGetItem(s_valuesApp, -idx - 1, out var data) && data.HasValue)
+                    var values = s_valuesApp;
+                    int index = -(idx + 1);
+                    if (index < values.Length && values[index].HasValue)
                     {
-                        value = data.GetValue(_ctx);
+                        value = values[index].GetValue(_ctx);
                         return true;
                     }
                 }
