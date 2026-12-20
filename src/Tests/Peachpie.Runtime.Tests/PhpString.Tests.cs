@@ -10,6 +10,50 @@ namespace Peachpie.Runtime.Tests
     public class PhpStringTest
     {
         [TestMethod]
+        public void ConcatenationUsesCapacityOnlyWhenNeeded()
+        {
+            static long Measure(int capacity, int count)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 128; i++)
+                {
+                    var blob = PhpString.Blob.Create(capacity);
+                    for (int j = 0; j < count; j++) blob.Add("x");
+                    GC.KeepAlive(blob);
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            Measure(8, 8);
+            Assert.AreEqual(Measure(0, 1), Measure(8, 1));
+            Assert.IsTrue(Measure(8, 8) < Measure(0, 8));
+        }
+
+        [TestMethod]
+        public void ConcatenationPreservesMixedChunksAcrossGrowthAndCopies()
+        {
+            var blob = PhpString.Blob.Create(3);
+            blob.Add("");
+            Assert.IsTrue(blob.IsEmpty);
+            blob.Add("a");
+            blob.Add("b");
+            blob.Add("c");
+            Assert.AreEqual("abc", blob.ToString());
+            var copy = blob.AddRef().ReleaseOne();
+            copy.Add("d");
+            Assert.AreEqual("abcd", copy.ToString());
+            Assert.AreEqual("abc", blob.ToString());
+
+            var bytes = Encoding.UTF8.GetBytes("é");
+            blob.Add(bytes);
+            Assert.AreEqual("abcé", blob.ToString());
+            Assert.AreEqual("abcÃ©", blob.ToString(Encoding.Latin1));
+            bytes[1] = 0xA8;
+            Assert.AreEqual("abcè", blob.ToString());
+            Assert.AreEqual(5, blob.GetByteCount(Encoding.UTF8));
+        }
+
+        [TestMethod]
         public void BufferedStringReusesUtf8UntilModified()
         {
             using var ctx = Context.CreateEmpty();

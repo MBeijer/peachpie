@@ -353,7 +353,8 @@ namespace Pchp.Core
             private object _chunks;
 
             /// <summary>
-            /// Count of objects in <see cref="_chunks"/>.
+            /// Number of used slots when <see cref="_chunks"/> is an array of chunks.
+            /// Until then, holds the compiler's capacity hint for the first allocation.
             /// </summary>
             private int _chunksCount;
 
@@ -455,13 +456,12 @@ namespace Pchp.Core
                 _string = string.Empty;
             }
 
-            /// <param name="capacity">Number of preallocated chunks. Makes sense for values greater than <c>1</c>.</param>
+            /// <param name="capacity">Expected number of chunks.</param>
             public Blob(int capacity) : this()
             {
-                if (capacity > 1)
-                {
-                    _chunks = new object[capacity];
-                }
+                // Empty operands are skipped and adjacent byte buffers can merge.
+                // Keep a single chunk inline until we actually need an array.
+                _chunksCount = capacity;
             }
 
             public Blob(string x, string y)
@@ -557,7 +557,7 @@ namespace Pchp.Core
             }
 
             /// <summary>
-            /// Creates instance of <see cref="Blob"/> with pre-allocated buckets.
+            /// Creates a <see cref="Blob"/> with an expected chunk count.
             /// </summary>
             public static Blob Create(int capacity) => new Blob(capacity);
 
@@ -798,7 +798,10 @@ namespace Pchp.Core
                         }
                         else
                         {
-                            _chunks = new[] { _chunks, newchunk, null, null }; // [4]
+                            var chunks = new object[_chunksCount > 1 ? _chunksCount : 4];
+                            chunks[0] = _chunks;
+                            chunks[1] = newchunk;
+                            _chunks = chunks;
                             _chunksCount = 2;
                         }
                     }
@@ -1194,17 +1197,21 @@ namespace Pchp.Core
 
                     return left + right;
                 }
-                else
+                else if (chunks.Length is 3 or 4 && chunks[0] is string first &&
+                    chunks[1] is string second && chunks[2] is string third)
                 {
-                    var builder = ObjectPools.GetStringBuilder();
-
-                    foreach (var chunk in chunks)
-                    {
-                        ChunkToString(encoding, builder, chunk);
-                    }
-
-                    return ObjectPools.GetStringAndReturn(builder);
+                    if (chunks.Length == 3) return string.Concat(first, second, third);
+                    if (chunks[3] is string fourth) return string.Concat(first, second, third, fourth);
                 }
+
+                var builder = ObjectPools.GetStringBuilder();
+
+                foreach (var chunk in chunks)
+                {
+                    ChunkToString(encoding, builder, chunk);
+                }
+
+                return ObjectPools.GetStringAndReturn(builder);
             }
 
             private static bool HasStableText(object chunk) => chunk is string || (chunk is Blob blob && blob._string is string);
