@@ -682,58 +682,60 @@ namespace Pchp.Library
         /// <param name="string">The string to be split.</param>
         /// <param name="limit">
         /// The maximum number of elements in the resultant array. Zero value is treated in the same way as 1.
-        /// If negative, then the number of separators found in the string + 1 is added to the limit.
+        /// A negative limit omits that many elements from the end.
         /// </param>
         /// <returns>The array of strings.</returns>
         /// <remarks>
-        /// If <paramref name="string"/> is empty an array consisting of exactly one empty string is returned.
-        /// If <paramref name="limit"/> is zero
+        /// Leading, adjacent and trailing separators preserve empty elements.
         /// </remarks>
-        /// <exception cref="PhpException">Thrown if the <paramref name="separator"/> is null or empty or if <paramref name="limit"/>is not positive nor -1.</exception>
+        /// <exception cref="ArgumentException">Thrown if <paramref name="separator"/> is null or empty.</exception>
         [return: CastToFalse]
         public static PhpArray explode(string separator, string @string, int limit = int.MaxValue)
         {
-            // validate parameters:
             if (string.IsNullOrEmpty(separator))
-            {
-                //PhpException.InvalidArgument("separator", LibResources.GetString("arg_null_or_empty"));
-                //return null;
                 throw new ArgumentException();
-            }
 
             @string ??= string.Empty;
 
-            var last_part_is_the_rest = limit >= 0;
+            if (limit is 0 or 1)
+                return PhpArray.New(PhpValue.Create(@string));
 
-            if (limit == 0)
-                limit = 1;
-            else if (limit < 0)
-                limit += SubstringCountInternal(@string, separator, 0, @string.Length) + 2;
+            int pos = @string.IndexOf(separator, StringComparison.Ordinal);
+            if (pos < 0)
+                return limit < 0 ? PhpArray.NewEmpty() : PhpArray.New(PhpValue.Create(@string));
 
-            // splits <str> by <separator>:
-            var sep_len = separator.Length;
-            var i = 0;                        // start searching at this position
-            int pos;                          // found separator's first character position
-            var result = new PhpArray(); // creates integer-keyed array with default capacity
-
-            var/*!*/compareInfo = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
-
-            while (--limit > 0)
+            // Count only when the entire input must be scanned. A positive limit
+            // can leave an arbitrarily long remainder after the last split.
+            int capacity, splits;
+            if (limit == int.MaxValue || limit < 0)
             {
-                pos = compareInfo.IndexOf(@string, separator, i, @string.Length - i, System.Globalization.CompareOptions.Ordinal);
-
-                if (pos < 0) break; // not found
-
-                result.AddValue(PhpValue.Create(@string.Substring(i, pos - i))); // faster than Add()
-                i = pos + sep_len;
+                var tail = @string.AsSpan(pos + separator.Length);
+                capacity = 2 + tail.Count(separator.AsSpan());
+                if (limit < 0)
+                {
+                    capacity += limit;
+                    if (capacity <= 0) return PhpArray.NewEmpty();
+                }
+                splits = limit < 0 ? capacity : capacity - 1;
+            }
+            else
+            {
+                capacity = Math.Min(limit, 4);
+                splits = limit - 1;
             }
 
-            // Adds last chunk. If separator ends the string, it will add empty string (as PHP do).
-            if (i <= @string.Length && last_part_is_the_rest)
+            var result = new PhpArray(capacity);
+            int start = 0;
+            do
             {
-                result.AddValue(PhpValue.Create(@string[i..]));
+                result.AddValue(@string.Substring(start, pos - start));
+                start = pos + separator.Length;
+                if (--splits == 0) break;
+                pos = @string.IndexOf(separator, start, StringComparison.Ordinal);
             }
+            while (pos >= 0);
 
+            if (limit > 0) result.AddValue(@string[start..]);
             return result;
         }
 
