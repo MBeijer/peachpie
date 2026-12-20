@@ -12,6 +12,40 @@ namespace Peachpie.Runtime.Tests
     public class MySqliTests
     {
         [TestMethod]
+        public void ConnectSelectsRequestedDatabaseAndReportsFailures()
+        {
+            var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
+            if (string.IsNullOrEmpty(connectionString))
+                Assert.Inconclusive("Set PEACHPIE_TEST_MYSQL to a test connection string.");
+
+            var settings = new MySqlConnectionStringBuilder(connectionString);
+            var flags = ConnectFlags.Pooling;
+            if (settings.SslMode != MySqlSslMode.None) flags |= ConnectFlags.SSL;
+
+            using var ctx = Context.CreateConsole(string.Empty);
+            mysqli_report(ctx, ReportMode.Off);
+            var link = mysqli_init();
+            bool Connect(string database) => link.real_connect(ctx, settings.Server, settings.UserID,
+                settings.Password, database, (int)settings.Port, flags: (int)flags);
+
+            Assert.IsFalse(Connect("missing_" + Guid.NewGuid().ToString("N")));
+            Assert.AreNotEqual(0, link.connect_errno);
+            Assert.IsFalse(string.IsNullOrEmpty(link.connect_error));
+
+            Assert.IsTrue(Connect("information_schema"), link.connect_error);
+            Assert.AreEqual(0, link.connect_errno);
+            Assert.IsNull(link.connect_error);
+            var row = ((mysqli_result)link.query("SELECT DATABASE()").AsObject()).fetch_row();
+            Assert.AreEqual("information_schema", row[0].String);
+            link.close();
+
+            Assert.IsTrue(Connect(null), link.connect_error);
+            Assert.IsTrue(((mysqli_result)link.query("SELECT DATABASE()").AsObject()).fetch_row()[0].IsNull);
+            Assert.IsTrue(link.select_db("information_schema"));
+            link.close();
+        }
+
+        [TestMethod]
         public void BufferedResultReleasesBorrowedConnectionBeforeFetch()
         {
             var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
@@ -71,9 +105,27 @@ namespace Peachpie.Runtime.Tests
             Assert.AreEqual("value", second["nullable_col"].ToString());
             Assert.IsNull(result.fetch_assoc());
             Assert.IsTrue(result.data_seek(0));
-            Assert.AreEqual(4, result.fetch_row().Count);
+            var numeric = result.fetch_row();
+            Assert.AreEqual(4, numeric.Count);
+            Assert.AreEqual(1L, numeric[0].ToLong());
+            Assert.AreEqual(2L, numeric[1].ToLong());
+            Assert.IsTrue(numeric[3].IsNull);
+            numeric.Add("appended");
+            Assert.AreEqual("appended", numeric[4].String);
             Assert.AreEqual(5L, result.fetch_assoc()["col"].ToLong());
             result.close();
+
+            var overlap = (mysqli_result)link.query("SELECT 7 AS `1`, 8 AS `0`, 9 AS label").AsObject();
+            var both = overlap.fetch_array();
+            Assert.AreEqual(4, both.Count);
+            Assert.AreEqual(8L, both[0].ToLong());
+            Assert.AreEqual(8L, both[1].ToLong());
+            Assert.AreEqual(9L, both[2].ToLong());
+            Assert.AreEqual(9L, both["label"].ToLong());
+            both["label"] = "changed";
+            Assert.IsTrue(overlap.data_seek(0));
+            Assert.AreEqual(9L, overlap.fetch_assoc()["label"].ToLong());
+            overlap.close();
             link.close();
         }
 

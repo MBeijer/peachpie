@@ -355,6 +355,11 @@ namespace Peachpie.Library.MySql.MySqli
                 password: passwd,
                 flags: (MySql.ConnectFlags)flags);
 
+            // Select the database during the handshake. A failed selection is
+            // a connection error, and pooled sessions reset to this database.
+            if (!string.IsNullOrEmpty(dbname))
+                connection_string.Database = dbname;
+
             if (_lazyoptions != null)
             {
                 // process additional options
@@ -379,12 +384,7 @@ namespace Peachpie.Library.MySql.MySqli
             if (success)
             {
                 Connection.Server = host;
-                manager.LastConnectionError = null;
-
-                if (!string.IsNullOrEmpty(dbname))
-                {
-                    Connection.SelectDb(dbname);
-                }
+                manager.LastConnectionError = connect_error = null;
             }
             else
             {

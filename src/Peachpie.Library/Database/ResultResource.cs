@@ -362,23 +362,34 @@ namespace Pchp.Library.Database
         /// <returns>A PHP array containing the data.</returns>
         public PhpArray FetchArray(bool intKeys, bool stringKeys)
         {
-            if (TryReadRow(out var oa, out var names))
+            if (!TryReadRow(out var row, out var names))
+                return null;
+
+            // Build the unshared table directly. Numeric-only rows are dense,
+            // so appending needs neither a key lookup nor a duplicate check.
+            var table = new OrderedDictionary((uint)names.Length * (intKeys && stringKeys ? 2u : 1u));
+            if (stringKeys)
             {
-                var keys = stringKeys && RowCount > 1 ? CurrentSet.GetColumnKeys() : null;
-                var array = new PhpArray(intKeys && stringKeys ? names.Length * 2 : names.Length);
+                var keys = RowCount > 1 ? CurrentSet.GetColumnKeys() : null;
                 for (int i = 0; i < names.Length; i++)
                 {
-                    var value = PhpValue.FromClr(oa[i]);
-                    if (stringKeys) array[keys != null ? keys[i] : IntStringKey.FromString(names[i])] = value;
-                    if (intKeys) array[i] = value;
+                    var value = ColumnValue(row[i]);
+                    table[keys != null ? keys[i] : IntStringKey.FromString(names[i])] = value;
+                    // A numeric column name may overlap this index.
+                    if (intKeys) table[i] = value;
                 }
-
-                return array;
             }
-            else
+            else if (intKeys)
             {
-                return null;
+                for (int i = 0; i < names.Length; i++)
+                    table.Add(ColumnValue(row[i]));
             }
+
+            return new PhpArray(table);
+
+            // Providers commonly stringify numeric and date values while buffering.
+            static PhpValue ColumnValue(object value) =>
+                value is string text ? PhpValue.Create(text) : PhpValue.FromClr(value);
         }
 
         /// <summary>
