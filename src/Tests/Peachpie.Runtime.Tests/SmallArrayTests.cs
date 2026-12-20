@@ -492,6 +492,50 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void ShortListsAllocateLessThanFourSlotsOnFirstAppend()
+        {
+            static long Measure(Func<PhpArray> create)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++)
+                {
+                    var list = create();
+                    list.AddValue(i);
+                    list.AddValue(i + 1);
+                    GC.KeepAlive(list);
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            Measure(PhpArray.NewEmpty);
+            long reserved = Measure(() => new PhpArray(4));
+            Assert.IsTrue(Measure(PhpArray.NewEmpty) < reserved);
+            Assert.IsTrue(Measure(() => new PhpArray()) < reserved);
+        }
+
+        [TestMethod]
+        public void ShortListsPreserveKeysAndCopiesWhenGrowing()
+        {
+            foreach (var list in new[] { PhpArray.NewEmpty(), new PhpArray() })
+            {
+                list.AddValue("first");
+                list.AddValue("second");
+                var copy = list.DeepCopy();
+                copy.AddValue("third");
+                list["key"] = "named";
+                list.AddValue("last");
+
+                Assert.AreEqual("first", list[0].String);
+                Assert.AreEqual("second", list[1].String);
+                Assert.AreEqual("last", list[2].String);
+                Assert.AreEqual("named", list["key"].String);
+                Assert.AreEqual(3, copy.Count);
+                Assert.AreEqual("third", copy[2].String);
+                Assert.IsTrue(copy["key"].IsNull);
+            }
+        }
+
+        [TestMethod]
         public void EmptyArraysDeferBucketAllocationUntilFirstWrite()
         {
             static long Measure(int capacity)
