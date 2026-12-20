@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using static Pchp.Core.PhpExtensionAttribute;
+using HandlerFlags = Pchp.Core.BufferedOutput.HandlerFlags;
 
 namespace Pchp.Library
 {
@@ -16,8 +17,19 @@ namespace Pchp.Library
     public static class Output
     {
         public const int PHP_OUTPUT_HANDLER_START = (int)BufferedOutput.ChunkPosition.First;
-        public const int PHP_OUTPUT_HANDLER_CONT = (int)BufferedOutput.ChunkPosition.Middle;
-        public const int PHP_OUTPUT_HANDLER_END = (int)BufferedOutput.ChunkPosition.Last;
+        public const int PHP_OUTPUT_HANDLER_WRITE = (int)BufferedOutput.ChunkPosition.Middle;
+        public const int PHP_OUTPUT_HANDLER_CONT = PHP_OUTPUT_HANDLER_WRITE;
+        public const int PHP_OUTPUT_HANDLER_CLEAN = (int)BufferedOutput.ChunkPosition.Clean;
+        public const int PHP_OUTPUT_HANDLER_FLUSH = (int)BufferedOutput.ChunkPosition.Flush;
+        public const int PHP_OUTPUT_HANDLER_FINAL = (int)BufferedOutput.ChunkPosition.Last;
+        public const int PHP_OUTPUT_HANDLER_END = PHP_OUTPUT_HANDLER_FINAL;
+        public const int PHP_OUTPUT_HANDLER_CLEANABLE = (int)HandlerFlags.Cleanable;
+        public const int PHP_OUTPUT_HANDLER_FLUSHABLE = (int)HandlerFlags.Flushable;
+        public const int PHP_OUTPUT_HANDLER_REMOVABLE = (int)HandlerFlags.Removable;
+        public const int PHP_OUTPUT_HANDLER_STDFLAGS = (int)HandlerFlags.Standard;
+        public const int PHP_OUTPUT_HANDLER_STARTED = (int)HandlerFlags.Started;
+        public const int PHP_OUTPUT_HANDLER_DISABLED = (int)HandlerFlags.Disabled;
+        public const int PHP_OUTPUT_HANDLER_PROCESSED = (int)HandlerFlags.Processed;
 
         #region printf, vprintf
 
@@ -62,35 +74,22 @@ namespace Pchp.Library
 
         #region ob_start
 
-        /// <summary>
-        /// Increases the level of buffering, enables output buffering if disabled and assignes the filtering callback
-        /// to the new level of buffering.
-        /// </summary>
-        /// <param name="ctx">Current runtime context.</param>
-        /// <param name="filter">The filtering callback. Ignores invalid callbacks.</param>
-        /// <param name="chunkSize">Not supported.</param>
-        /// <param name="erase">Not supported.</param>
-        /// <returns>Whether the filter is valid callback.</returns>
-        public static bool ob_start(Context ctx, IPhpCallable filter = null, int chunkSize = 0, bool erase = true)
+        // Preserve the entry point referenced by previously compiled scripts.
+        [PhpHidden]
+        public static bool ob_start(Context ctx, IPhpCallable filter, int chunkSize, bool erase) =>
+            ob_start(ctx, filter, chunkSize, erase ? PHP_OUTPUT_HANDLER_STDFLAGS : 0);
+
+        public static bool ob_start(Context ctx, IPhpCallable filter = null, int chunkSize = 0, int flags = PHP_OUTPUT_HANDLER_STDFLAGS)
         {
             if (chunkSize != 0)
-                //PhpException.ArgumentValueNotSupported("chunkSize", "!= 0");
                 throw new NotSupportedException("chunkSize != 0");
-            if (!erase)
-                //PhpException.ArgumentValueNotSupported("erase", erase);
-                throw new NotSupportedException("erase == false");
 
-            ctx.BufferedOutput.IncreaseLevel();
-
-            var result = true;
-
-            // skips filter setting if filter is not specified or valid:
-            if (filter != null) //  && (result = filter.Bind())) // TODO: PhpCallback.Bind -> Delegate, done by caller
+            ctx.BufferedOutput.IncreaseLevel((HandlerFlags)flags);
+            if (filter != null)
                 ctx.BufferedOutput.SetFilter(filter);
 
             ctx.IsOutputBuffered = true;
-
-            return result;
+            return true;
         }
 
         #endregion
@@ -103,7 +102,8 @@ namespace Pchp.Library
         /// </summary>
         public static void ob_clean(Context ctx)
         {
-            ctx.BufferedOutput.Clean();
+            if ((ctx.BufferedOutput.CurrentFlags & HandlerFlags.Cleanable) != 0)
+                ctx.BufferedOutput.Clean();
         }
 
         /// <summary>
@@ -123,8 +123,9 @@ namespace Pchp.Library
         /// </summary>
         /// <param name="ctx">Current runtime context.</param>
         /// <param name="flush">Whether to flush data.</param>
+        /// <param name="content">Existing snapshot for the output handler, if available.</param>
         /// <returns>Whether the content was discarded and the level was decreased.</returns>
-        private static bool EndInternal(Context/*!*/ ctx, bool flush)
+        private static bool EndInternal(Context/*!*/ ctx, bool flush, PhpString content = default)
         {
             var buf = ctx.BufferedOutput;
 
@@ -135,7 +136,10 @@ namespace Pchp.Library
                 return false;
             }
 
-            if (buf.DecreaseLevel(flush) < 0)
+            if ((buf.CurrentFlags & HandlerFlags.Removable) == 0)
+                return false;
+
+            if (buf.DecreaseLevel(flush, content) < 0)
             {
                 ctx.IsOutputBuffered = false;
             }
@@ -152,15 +156,16 @@ namespace Pchp.Library
         /// </summary>
         /// <returns>The content of type <see cref="string"/> or <see cref="byte"/> or <c>false</c>.</returns>
         [return: CastToFalse]
-        public static PhpString ob_get_clean(Context ctx)
+        public static PhpString ob_get_clean(Context ctx) => GetAndEnd(ctx, false);
+
+        private static PhpString GetAndEnd(Context ctx, bool flush)
         {
             var bo = ctx.BufferedOutput;
+            if ((bo.CurrentFlags & HandlerFlags.Removable) == 0)
+                return default;
 
             var result = bo.GetContent();
-            bo.Clean();
-            EndInternal(ctx, true);
-
-            return result;  // string or FALSE
+            return EndInternal(ctx, flush, result) ? result : default;
         }
 
         /// <summary>
@@ -178,14 +183,7 @@ namespace Pchp.Library
         /// </summary>
         /// <returns>The content of the buffer.</returns>
         [return: CastToFalse]
-        public static PhpString ob_get_flush(Context ctx)
-        {
-            var bo = ctx.BufferedOutput;
-
-            var result = bo.GetContent();
-            EndInternal(ctx, true);
-            return result;
-        }
+        public static PhpString ob_get_flush(Context ctx) => GetAndEnd(ctx, true);
 
         /// <summary>
         /// Retrieves the level of buffering.
@@ -262,6 +260,7 @@ namespace Pchp.Library
             {
                 result.Add("type", 0);
             }
+            result.Add("flags", (int)bo.GetLevelFlags(index) | (filter != null ? 1 : 0));
             result.Add("buffer_size", size);
 
             return result;
@@ -294,7 +293,8 @@ namespace Pchp.Library
         /// </summary>
         public static void ob_flush(Context ctx)
         {
-            ctx.BufferedOutput.FlushLevel();
+            if ((ctx.BufferedOutput.CurrentFlags & HandlerFlags.Flushable) != 0)
+                ctx.BufferedOutput.FlushLevel();
         }
 
         #endregion

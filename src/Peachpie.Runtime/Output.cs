@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
-using Pchp.Core.Utilities;
 
 namespace Pchp.Core
 {
@@ -20,8 +19,22 @@ namespace Pchp.Core
         public enum ChunkPosition
         {
             First = 1,
-            Middle = 2,
-            Last = 4
+            Middle = 0,
+            Clean = 2,
+            Flush = 4,
+            Last = 8
+        }
+
+        [Flags]
+        public enum HandlerFlags
+        {
+            Cleanable = 16,
+            Flushable = 32,
+            Removable = 64,
+            Standard = Cleanable | Flushable | Removable,
+            Started = 0x1000,
+            Disabled = 0x2000,
+            Processed = 0x4000
         }
 
         #region Nested Classes: BufferElement, LevelElement
@@ -52,16 +65,16 @@ namespace Pchp.Core
             }
 
             /// <summary>
-            /// Copies index, name and filter from the element.
+            /// Clear buffered data while retaining the handler and its state.
             /// </summary>
-            /// <param name="element"></param>
-            public LevelElement(LevelElement/*!*/element)
-                : this(element.Index)
+            public void ResetBuffer()
             {
-                filter = element.filter;
-                levelName = element.levelName;
-                userData = element.userData;
+                buffers.Clear();
+                size = 0;
+                containsByteData = containsCharData = false;
             }
+
+            public HandlerFlags flags;
 
             /// <summary>
             /// The index of the level in levels array list.
@@ -69,7 +82,6 @@ namespace Pchp.Core
             public readonly int Index;
 
             public int                 size;                   // the size (chars + bytes) of all data stored in the buffers list
-            public int[]               freeSpace = [0, 0];    // the number of free bytes/chars in the last byte/char buffer of buffers
             public List<BufferElement> buffers;          // the list of buffers where data are stored   // TODO: PhpString
             public bool                containsByteData;      // whether any buffer in the buffers list is of type byte[]
             public bool                containsCharData;      // whether any buffer in the buffers list is of type char[]
@@ -89,11 +101,6 @@ namespace Pchp.Core
 
         // the current level of buffering (usually the last one); null iff the buffering is disabled
         private LevelElement _level;
-
-        /// <summary>
-        /// Minimal sizes of buffers. 
-        /// </summary>
-        internal readonly int[] _minBufferSize = [2 * 1024, 20 * 1024];
 
         /// <summary>
         /// The writer through which character data will be written.
@@ -189,64 +196,29 @@ namespace Pchp.Core
             var level = _level;
             Debug.Assert(level != null);
 
-            int chunk;
-            var kind = binary ? 1 : 0;
-
-            // close binary buffer:
-            level.freeSpace[1 - kind] = 0;
-
-            if (binary)
-                level.containsByteData = true;
-            else
-                level.containsCharData = true;
-
-            // no free space for characters found (no buffer exists, the top buffer isn't a character buffer
-            // or the top buffer is full character buffer):
-            if (level.freeSpace[kind] == 0)
+            // Only the last buffer can be extended without changing the order of mixed writes.
+            if (level.buffers.Count != 0)
             {
-                // computes the size of buffer to be allocated as min{sizeNeeded,dafaultBufferSize}:
-                var size = sizeNeeded;
-                if (size < _minBufferSize[kind])
+                var last = level.buffers[^1];
+                if (last.size < last.data.Length && (last.data is byte[]) == binary)
                 {
-                    size = _minBufferSize[kind];
-                    level.freeSpace[kind] = size - sizeNeeded;
+                    buffer = last.data;
+                    position = last.size;
+                    var chunk = Math.Min(sizeNeeded, buffer.Length - position);
+                    last.size += chunk;
+                    level.size += chunk;
+                    return chunk;
                 }
-                else
-                {
-                    level.freeSpace[kind] = 0; // all space in allocated buffer will be occupied
-                }
-
-                // allocates a new buffer element for data:
-                var element = new BufferElement
-                {
-                    data = buffer = binary ? (Array)new byte[size] : new char[size],
-                    size = sizeNeeded,   //sizeNeeded <= (buffer size)
-                };
-
-                level.buffers.Add(element);
-
-                position = 0;
-                chunk = sizeNeeded;
-            }
-            else
-            {
-                // some free space found:
-                Debug.Assert(level.buffers.Count > 0);
-
-                // available space:
-                chunk = (level.freeSpace[kind] < sizeNeeded) ? level.freeSpace[kind] : sizeNeeded;
-
-                var element = level.buffers[level.buffers.Count - 1];
-
-                buffer = element.data;
-                position = element.data.Length - level.freeSpace[kind];
-                element.size += chunk;
-                level.freeSpace[kind] -= chunk;
             }
 
-            level.size += chunk;
-
-            return chunk;
+            var capacity = Math.Max(sizeNeeded, binary ? 20 * 1024 : 2 * 1024);
+            buffer = binary ? new byte[capacity] : new char[capacity];
+            position = 0;
+            level.buffers.Add(new BufferElement { data = buffer, size = sizeNeeded });
+            level.containsByteData |= binary;
+            level.containsCharData |= !binary;
+            level.size += sizeNeeded;
+            return sizeNeeded;
         }
 
 
@@ -254,9 +226,11 @@ namespace Pchp.Core
         /// Adds a new level of buffering on the top of the levels stack.
         /// </summary>
         /// <remarks>Returns the new level index.</remarks>
-        public int IncreaseLevel()
+        public int IncreaseLevel() => IncreaseLevel(HandlerFlags.Standard);
+
+        public int IncreaseLevel(HandlerFlags flags)
         {
-            _levels.Add(_level = new LevelElement(_levels.Count));
+            _levels.Add(_level = new LevelElement(_levels.Count) { flags = flags & HandlerFlags.Standard });
             return _level.Index;
         }
 
@@ -275,11 +249,14 @@ namespace Pchp.Core
         /// </summary>
         /// <param name="flush">Whether to flush data on the current level. Data will be discarded if not set.</param>
         /// <remarks>Returns the current level index after decreasing.</remarks>
-        public int DecreaseLevel(bool flush)
+        public int DecreaseLevel(bool flush) => DecreaseLevel(flush, default);
+
+        // ob_get_clean and ob_get_flush already took a snapshot for their return value.
+        public int DecreaseLevel(bool flush, PhpString content)
         {
             ThrowIfDisabled();
 
-            if (flush) InternalFlush();
+            InternalFlush(flush ? ChunkPosition.Last : ChunkPosition.Clean | ChunkPosition.Last, content);
 
             var top = _levels.Count - 1;
             _levels.RemoveAt(top);
@@ -430,7 +407,8 @@ namespace Pchp.Core
             if (_level == null)
                 return;
 
-            _levels[_level.Index] = _level = new LevelElement(_level);
+            InternalFlush(ChunkPosition.Clean);
+            _level.ResetBuffer();
         }
 
 
@@ -443,7 +421,7 @@ namespace Pchp.Core
             for (var i = _levels.Count - 1; i >= 0; i--)
             {
                 _level = _levels[i];
-                InternalFlush();
+                InternalFlush(ChunkPosition.Last);
             }
 
             _levels.Clear();
@@ -458,8 +436,8 @@ namespace Pchp.Core
         {
             if (_level != null)
             {
-                InternalFlush();
-                Clean();
+                InternalFlush(ChunkPosition.Flush);
+                _level.ResetBuffer();
             }
         }
 
@@ -472,93 +450,98 @@ namespace Pchp.Core
         /// Flushes data on current level of buffering to the sinks or to the previous level.
         /// The current level clean up MUST follow this method's call.
         /// </summary>
-        internal void InternalFlush()
+        private void InternalFlush(ChunkPosition phase, PhpString content = default)
         {
-            Debug.Assert(_level != null);
-
-            if (_level.filter == null)
+            var level = _level;
+            bool clean = (phase & ChunkPosition.Clean) != 0;
+            if (level.filter != null && (level.flags & HandlerFlags.Disabled) == 0)
             {
-                if (_level.Index == 0)
+                if ((level.flags & HandlerFlags.Started) == 0)
                 {
-                    // TODO: PhpString buffers
-                    // NOTE: avoid calling non-async on ASP.NET Core 3.0; consider changing to async
-
-                    // writes top-level data to sinks:
-                    for (var i = 0; i < _level.buffers.Count; i++)
-                    {
-                        var element = _level.buffers[i];
-                        if (element.data is char[] chars)
-                        {
-                            _charSink.Write(chars, 0, element.size);
-                        }
-                        else
-                        {
-                            _byteSink
-                                .WriteAsync((byte[])element.data, 0, element.size)
-                                .GetAwaiter()
-                                .GetResult();
-                        }
-                    }
+                    phase |= ChunkPosition.First;
+                    level.flags |= HandlerFlags.Started;
                 }
-                else
-                {
-                    // joins levels (data are not copied => the current level MUST be cleaned up after the return from this method):
-                    if (_level.size > 0)
-                    {
-                        var lower_level = _levels[_level.Index - 1];
 
-                        lower_level.buffers.AddRange(_level.buffers);
-                        lower_level.size += _level.size;
-                        lower_level.freeSpace = _level.freeSpace;      // free space in the last buffer of the level
-                        lower_level.containsByteData |= _level.containsByteData;
-                        lower_level.containsCharData |= _level.containsCharData;
+                PhpValue data;
+                try
+                {
+                    data = level.filter.Invoke(_ctx, content.IsDefault ? GetContent() : content, (int)phase);
+                }
+                catch
+                {
+                    level.flags |= HandlerFlags.Disabled;
+                    throw;
+                }
+
+                if (!data.IsFalse)
+                {
+                    level.flags |= HandlerFlags.Processed;
+                    if (!clean) WriteFiltered(level, data);
+                    return;
+                }
+
+                // A failed handler passes through the original buffers on this and future flushes.
+                level.flags |= HandlerFlags.Disabled;
+            }
+
+            if (clean) return;
+
+            if (_level.Index == 0)
+            {
+                // TODO: PhpString buffers
+                // NOTE: avoid calling non-async on ASP.NET Core 3.0; consider changing to async
+
+                // writes top-level data to sinks:
+                for (var i = 0; i < _level.buffers.Count; i++)
+                {
+                    var element = _level.buffers[i];
+                    if (element.data is char[] chars)
+                    {
+                        _charSink.Write(chars, 0, element.size);
+                    }
+                    else
+                    {
+                        _byteSink
+                            .WriteAsync((byte[])element.data, 0, element.size)
+                            .GetAwaiter()
+                            .GetResult();
                     }
                 }
             }
             else
             {
-                // gets data from user's callback:
-                var data = _level.filter.Invoke(_ctx, GetContent(), PhpValue.Create((int)(ChunkPosition.First | ChunkPosition.Middle | ChunkPosition.Last)));
-                if (!data.IsEmpty)
+                // joins levels (data are not copied => the current level MUST be cleaned up after the return from this method):
+                if (_level.size > 0)
                 {
-                    var bytes = data.AsBytesOrNull(_ctx);
+                    var lower_level = _levels[_level.Index - 1];
 
-                    // writes data to the current level of buffering or to sinks depending on the level count:
-                    if (_level.Index == 0)
-                    {
-                        // checks whether the filtered data are binary at first; if not so, converts them to a string:
-
-                        if (bytes != null)
-                        {
-                            _byteSink.Write(bytes);
-                        }
-                        else
-                        {
-                            // TODO: PhpString containing both string and byte[]
-                            _charSink.Write(data.ToString(_ctx));
-                        }
-                    }
-                    else
-                    {
-                        // temporarily decreases the level of buffering toredirect writes to the lower level:
-                        var old_level = _level;
-                        _level = _levels[_level.Index - 1];
-
-                        // checks whether the filtered data are binary at first; if not so, converts them to a string:
-                        if (bytes != null)
-                        {
-                            Stream.Write(bytes);
-                        }
-                        else
-                        {
-                            // TODO: PhpString containing both string and byte[]
-                            this.Write(data.ToString(_ctx));
-                        }
-
-                        // restore the level of buffering:
-                        _level = old_level;
-                    }
+                    lower_level.buffers.AddRange(_level.buffers);
+                    lower_level.size += _level.size;
+                    lower_level.containsByteData |= _level.containsByteData;
+                    lower_level.containsCharData |= _level.containsCharData;
                 }
+            }
+        }
+
+        private void WriteFiltered(LevelElement level, PhpValue data)
+        {
+            var bytes = data.AsBytesOrNull(_ctx);
+            if (level.Index == 0)
+            {
+                if (bytes != null) _byteSink.Write(bytes);
+                else _charSink.Write(data.ToString(_ctx));
+                return;
+            }
+
+            try
+            {
+                _level = _levels[level.Index - 1];
+                if (bytes != null) Stream.Write(bytes);
+                else Write(data.ToString(_ctx));
+            }
+            finally
+            {
+                _level = level;
             }
         }
 
@@ -583,16 +566,20 @@ namespace Pchp.Core
 
             if (!_level.containsByteData)
             {
-                // contains characters only:
-                var result = ObjectPools.GetStringBuilder(); // new StringBuilder(_level.size);
-
-                for (var i = 0; i < _level.buffers.Count; i++)
+                // Copy directly into the final string, even when output spans multiple buffers.
+                if (_level.buffers.Count == 1)
                 {
-                    var element = _level.buffers[i];
-                    result.Append((char[])element.data, 0, element.size);
+                    return new string((char[])_level.buffers[0].data, 0, _level.size);
                 }
 
-                return ObjectPools.GetStringAndReturn(result);
+                return string.Create(_level.size, _level.buffers, static (target, buffers) =>
+                {
+                    foreach (var element in buffers)
+                    {
+                        ((char[])element.data).AsSpan(0, element.size).CopyTo(target);
+                        target = target[element.size..];
+                    }
+                });
             }
             else if (!_level.containsCharData)
             {
@@ -719,6 +706,7 @@ namespace Pchp.Core
         {
             int position;
             Array buffer;
+            if (count == 0) return;
             var length = count;
             int chunk;
 
@@ -759,7 +747,7 @@ namespace Pchp.Core
         {
             ThrowIfDisabled();
 
-            if (value == null) value = String.Empty;
+            if (string.IsNullOrEmpty(value)) return;
 
             int position;
             Array buffer;
@@ -782,6 +770,10 @@ namespace Pchp.Core
         #endregion
 
         #region GetLevelInfo
+
+        public HandlerFlags CurrentFlags => _level?.flags ?? 0;
+
+        public HandlerFlags GetLevelFlags(int levelIndex) => _levels[levelIndex - 1].flags;
 
         /// <summary>
         /// Gets some information about a specified level.
