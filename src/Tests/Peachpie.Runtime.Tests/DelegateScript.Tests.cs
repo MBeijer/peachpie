@@ -23,6 +23,10 @@ namespace Peachpie.Runtime.Tests
 
             Assert.IsTrue(PhpPath.file_exists(ctx, path));
             Assert.IsTrue(PhpPath.file_exists(ctx, directory));
+            Assert.IsTrue(PhpPath.is_file(ctx, path));
+            Assert.IsTrue(PhpPath.is_readable(ctx, path));
+            Assert.IsTrue(PhpPath.is_readable(ctx, directory));
+            Assert.IsFalse(PhpPath.is_file(ctx, directory));
             Assert.IsTrue(PhpPath.is_dir(ctx, directory));
             Assert.IsTrue(Context.HasScriptsInDirectory(ctx.RootPath, folder));
             Assert.IsTrue(Context.TryGetScriptsInDirectory(ctx.RootPath, directory, out var scripts));

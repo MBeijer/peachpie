@@ -558,27 +558,12 @@ namespace Pchp.Library
         /// <returns></returns>
         public static bool is_dir(Context ctx, string path)
         {
-            if (!string.IsNullOrEmpty(path) && path.IndexOfAny(s_invalidPathChars) < 0 && ResolvePath(ctx, ref path, false, out var wrapper)) // do not throw warning if path is null or empty
+            if (!string.IsNullOrEmpty(path) && path.IndexOfAny(s_invalidPathChars) < 0 && ResolvePath(ctx, ref path, false, out _))
             {
-                //string url;
-                //if (StatInternalTryCache(path, out url))
-                //    return ((FileModeFlags)statCache.st_mode & FileModeFlags.Directory) != 0;
-
-                // we can't just call Directory.Exists since we have to throw warnings
-                // also we are not calling full stat(), it is slow
-
-                return
-                    HandleFileSystemInfo(false, path, (p) => new DirectoryInfo(p).Exists) ||    // filesystem
-                    Context.HasScriptsInDirectory(ctx.RootPath, path);      // compiled scripts
-                // TODO: embedded files
+                return System.IO.Directory.Exists(path) || Context.HasScriptsInDirectory(ctx.RootPath, path);
             }
 
             return false;
-
-            //bool ok = !string.IsNullOrEmpty(path) && StatInternal(path, false); // do not throw warning if path is null or empty
-            //if (!ok) return false;
-
-            //return ((FileModeFlags)statCache.st_mode & FileModeFlags.Directory) > 0;
         }
 
         /// <summary>
@@ -606,9 +591,13 @@ namespace Pchp.Library
                 if (ResolvePath(ctx, ref path, false, out var wrapper))
                 {
                     // avoids calling full stat(), since it is slow
-                    if (wrapper.Scheme == FileStreamWrapper.scheme && File.Exists(path))
+                    if (wrapper.Scheme == FileStreamWrapper.scheme)
                     {
-                        return true;
+                        if (File.Exists(path)) return true;
+                        // Only a compiled script can still be a regular file. Let
+                        // Stat resolve physical directory conflicts and custom wrappers.
+                        if (wrapper.GetType() == typeof(FileStreamWrapper) && !Context.TryResolveScript(ctx.RootPath, path).IsValid)
+                            return false;
                     }
 
                     // checks the full stat

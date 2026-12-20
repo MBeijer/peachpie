@@ -8,8 +8,7 @@ using System.IO;
 using Pchp.Core.Reflection;
 using System.Text;
 using System.Net;
-using System.Runtime.InteropServices;
-using Mono.Unix;
+using Mono.Unix.Native;
 
 namespace Pchp.Library.Streams
 {
@@ -726,20 +725,6 @@ namespace Pchp.Library.Streams
                 );
         }
 
-        internal static bool TryBuildStatStructUnix(string path, out StatStruct stat)
-        {
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && UnixFileSystemInfo.TryGetFileSystemEntry(path, out var entry) && entry.Exists)
-            {
-                stat = new StatStruct(entry.ToStat());
-                return true;
-            }
-            else
-            {
-                stat = default;
-                return false;
-            }
-        }
-
         /// <summary>
         /// Adjusts UTC time of a file by adding Daylight Saving Time difference.
         /// Makes file times working in the same way as in PHP and Windows Explorer.
@@ -936,9 +921,17 @@ namespace Pchp.Library.Streams
             // TODO: no cache here
             // Note: path is already absolute w/o the scheme, the permissions have already been checked.
 
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && TryBuildStatStructUnix(path, out var stat))
+            if (!OperatingSystem.IsWindows())
             {
-                return stat;
+                // Query the entry itself, including dangling links, without allocating
+                // a UnixFileSystemInfo and refreshing it to read the same metadata.
+                if (Syscall.lstat(path, out var stat) == 0)
+                    return new StatStruct(stat);
+
+                // A definite miss needs only the virtual script lookup. Keep the
+                // managed fallback for other failures and for Windows.
+                if (Stdlib.GetLastError() is Errno.ENOENT or Errno.ENOTDIR)
+                    return StatCompiled(root, path);
             }
 
             var info = PhpPath.HandleFileSystemInfo<FileSystemInfo>(null, path, p =>
@@ -969,7 +962,11 @@ namespace Pchp.Library.Streams
                 return BuildStatStruct(info, path, streamLength);
             }
 
-            // compiled script
+            return StatCompiled(root, path);
+        }
+
+        private static StatStruct StatCompiled(string root, string path)
+        {
             var script = Context.TryResolveScript(root, path);
             if (script.IsValid)
             {

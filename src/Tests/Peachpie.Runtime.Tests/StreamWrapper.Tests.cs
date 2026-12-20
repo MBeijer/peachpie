@@ -17,6 +17,57 @@ namespace Peachpie.Runtime.Tests
     public class StreamWrapperTests
     {
         [TestMethod]
+        public void FileChecksSeeCreationChangesAndRemovalInOneRequest()
+        {
+            using var ctx = Context.CreateConsole(string.Empty);
+            var root = System.IO.Directory.CreateTempSubdirectory();
+            try
+            {
+                var path = Path.Combine(root.FullName, "résumé.dat");
+                Assert.IsFalse(PhpPath.is_file(ctx, path));
+                Assert.IsFalse(PhpPath.is_readable(ctx, path));
+                File.WriteAllBytes(path, new byte[7]);
+                Assert.IsTrue(PhpPath.is_file(ctx, path));
+                Assert.IsTrue(PhpPath.is_readable(ctx, path));
+                Assert.IsFalse(PhpPath.is_dir(ctx, path));
+                Assert.AreEqual(7L, PhpPath.filesize(ctx, path));
+                Assert.IsFalse(PhpPath.is_readable(ctx, Path.Combine(path, "child")));
+                File.WriteAllBytes(path, new byte[11]);
+                Assert.AreEqual(11L, PhpPath.filesize(ctx, path));
+                File.Delete(path);
+                Assert.IsFalse(PhpPath.is_readable(ctx, path));
+                System.IO.Directory.CreateDirectory(path);
+                Assert.IsFalse(PhpPath.is_file(ctx, path));
+                Assert.IsTrue(PhpPath.is_dir(ctx, path));
+            }
+            finally { root.Delete(true); }
+        }
+
+        [TestMethod]
+        public void UnixStatPreservesLinkMetadataWhenTheTargetDisappears()
+        {
+            if (OperatingSystem.IsWindows()) return;
+
+            using var ctx = Context.CreateConsole(string.Empty);
+            var root = System.IO.Directory.CreateTempSubdirectory();
+            try
+            {
+                var target = Path.Combine(root.FullName, "target");
+                var link = Path.Combine(root.FullName, "link");
+                File.WriteAllBytes(target, new byte[3]);
+                File.CreateSymbolicLink(link, "target");
+                Assert.IsTrue(PhpPath.is_file(ctx, link));
+                var before = PhpPath.lstat(ctx, link);
+                Assert.AreEqual(6L, before["size"].ToLong());
+                File.Delete(target);
+                var after = PhpPath.lstat(ctx, link);
+                Assert.AreEqual(before["mode"].ToLong(), after["mode"].ToLong());
+                Assert.AreEqual(6L, after["size"].ToLong());
+            }
+            finally { root.Delete(true); }
+        }
+
+        [TestMethod]
         public void ConcurrentRegistrationHasOneWinnerPerScheme()
         {
             var prefix = "test" + Guid.NewGuid().ToString("N");
