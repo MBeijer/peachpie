@@ -935,7 +935,7 @@ namespace Pchp.CodeAnalysis.CodeGen
         }
 
         /// <summary>
-        /// Emits array of <paramref name="elementType"/> containing all current routine PHP arguments value.
+        /// Captures all current routine PHP arguments for caller argument imports.
         /// </summary>
         internal TypeSymbol Emit_ArgsArray(TypeSymbol elementType)
         {
@@ -986,6 +986,30 @@ namespace Pchp.CodeAnalysis.CodeGen
             {
                 // == params
                 arrtype = variadic_place.EmitLoad(_il);
+            }
+            else if (ps.Length is > 0 and <= 4 && elementType == CoreTypes.PhpValue &&
+                variadic_element == elementType && CoreTypes.PhpArgumentSnapshot.Symbol is { } snapshot)
+            {
+                // Capture values at entry even if the import is conditional. Older runtimes
+                // without the inline snapshot type continue to use the array path below.
+                var buffer = GetTemporaryLocal(snapshot);
+                _il.EmitIntConstant(ps.Length);
+                variadic_place.EmitLoad(_il);
+                EmitCall(ILOpCode.Newobj, snapshot.InstanceConstructors.Single(m => m.ParameterCount == 2));
+                _il.EmitLocalStore(buffer);
+
+                var set = CoreTypes.PhpArgumentSnapshot.Method("Set", CoreTypes.Int32, CoreTypes.PhpValue);
+                for (int i = 0; i < ps.Length; i++)
+                {
+                    _il.EmitLocalAddress(buffer);
+                    _il.EmitIntConstant(i);
+                    EmitConvert(ps[i].EmitLoad(_il), 0, elementType);
+                    EmitCall(ILOpCode.Call, set);
+                }
+
+                _il.EmitLocalLoad(buffer);
+                ReturnTemporaryLocal(buffer);
+                return snapshot;
             }
             else
             {
@@ -1187,9 +1211,21 @@ namespace Pchp.CodeAnalysis.CodeGen
         {
             var phparr = GetTemporaryLocal(CoreTypes.PhpArray);
 
-            // Template: tmparr = new PhpArray(arrplace.Length)
+            // Only reserve space for the actual variadic tail. Empty tails can share
+            // the copy-on-write backing store used for empty array literals.
+            var empty = new object();
+            var done = new object();
             arrplace.EmitLoad(_il);
-            EmitArrayLength();  // array size hint
+            EmitArrayLength();
+            _il.EmitIntConstant(startindex);
+            _il.EmitBranch(ILOpCode.Ble, empty);
+            arrplace.EmitLoad(_il);
+            EmitArrayLength();
+            if (startindex != 0)
+            {
+                _il.EmitIntConstant(startindex);
+                _il.EmitOpCode(ILOpCode.Sub);
+            }
             EmitCall(ILOpCode.Newobj, CoreMethods.Ctors.PhpArray_int);
             _il.EmitLocalStore(phparr);
 
@@ -1205,7 +1241,10 @@ namespace Pchp.CodeAnalysis.CodeGen
             });
 
             _il.EmitLocalLoad(phparr);
-
+            _il.EmitBranch(ILOpCode.Br, done);
+            _il.MarkLabel(empty);
+            Emit_PhpArray_NewEmpty();
+            _il.MarkLabel(done);
             ReturnTemporaryLocal(phparr);
 
             //
@@ -1528,8 +1567,12 @@ namespace Pchp.CodeAnalysis.CodeGen
                         return EmitLoadToken(ContainingFile, null);    // RuntimeTypeHandle
 
                     case ImportValueAttributeData.ValueSpec.CallerArgs:
-                        //Debug.Assert(p.Type.IsSZArray() && ((ArrayTypeSymbol)p.Type).ElementType.Is_PhpValue()); // PhpValue[]
-                        //return Emit_ArgsArray(CoreTypes.PhpValue);     // PhpValue[]
+                        if (FunctionArgsArray != null && (Symbol)FunctionArgsArray.Type == CoreTypes.PhpArgumentSnapshot.Symbol &&
+                            p.Type is ArrayTypeSymbol array && array.ElementType == CoreTypes.PhpValue)
+                        {
+                            _il.EmitLocalAddress(FunctionArgsArray);
+                            return EmitCall(ILOpCode.Call, CoreTypes.PhpArgumentSnapshot.Method("GetArray"));
+                        }
                         if ((Symbol)FunctionArgsArray?.Type == p.Type)
                         {
                             _il.EmitLocalLoad(FunctionArgsArray);

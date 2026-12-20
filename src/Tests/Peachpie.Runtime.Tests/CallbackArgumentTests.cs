@@ -9,6 +9,49 @@ namespace Peachpie.Runtime.Tests
     public class CallbackArgumentTests
     {
         [TestMethod]
+        public void CallerArgumentsAreCapturedBeforeFirstRead()
+        {
+            for (int fixedCount = 1; fixedCount <= 4; fixedCount++)
+            for (int extra = 0; extra <= 5; extra++)
+            {
+                var alias = PhpAlias.Create(1L);
+                var tail = new PhpValue[extra];
+                for (int i = 0; i < extra; i++) tail[i] = fixedCount + i;
+
+                var snapshot = new PhpArgumentSnapshot(fixedCount, tail);
+                snapshot.Set(0, PhpValue.Create(alias));
+                for (int i = 1; i < fixedCount; i++) snapshot.Set(i, i);
+                Array.Clear(tail);
+                alias.Value = 42L;
+
+                var values = snapshot.GetArray();
+                Assert.AreEqual(fixedCount + extra, values.Length);
+                Assert.AreSame(alias, values[0].Alias);
+                Assert.AreEqual(42L, values[0].Alias.Value.Long);
+                for (int i = 1; i < values.Length; i++) Assert.AreEqual((long)i, values[i].Long);
+                Assert.AreSame(values, snapshot.GetArray());
+            }
+        }
+
+        [TestMethod]
+        public void UnreadShortCallerArgumentsDoNotAllocate()
+        {
+            PhpValue[] tail = [3L, 4L];
+            var snapshot = new PhpArgumentSnapshot(2, tail);
+            snapshot.Set(0, 1L);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++)
+            {
+                snapshot = new PhpArgumentSnapshot(2, tail);
+                snapshot.Set(0, i);
+                snapshot.Set(1, 2L);
+            }
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0L, allocated);
+            Assert.AreEqual(99L, snapshot.GetArray()[0].Long);
+        }
+
+        [TestMethod]
         public void ArgumentsAreSnapshotsInInsertionOrderAndKeepReferences()
         {
             using var ctx = Context.CreateEmpty();

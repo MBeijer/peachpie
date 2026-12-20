@@ -148,7 +148,7 @@ namespace Pchp.CodeAnalysis.Symbols
             Dynamic_NameParam_T, Dynamic_TargetTypeParam, Dynamic_LateStaticTypeParam, Dynamic_CallerTypeParam, Dynamic_UnpackingParam_T,
             RuntimeChain_ChainEnd, RuntimeChain_Value_T, RuntimeChain_Property_T, RuntimeChain_ArrayItem_T, RuntimeChain_ArrayNewItem_T,
             PhpTypeInfoExtension, PhpTypeInfo, CommonPhpArrayKeys, Helpers, PhpValueConverter,
-            PhpNumber, PhpValue, PhpAlias, PhpString, PhpArray, PhpResource, IPhpArray, IPhpEnumerable, IPhpCallable, IPhpConvertible, PhpString_Blob,
+            PhpNumber, PhpValue, PhpArgumentSnapshot, PhpAlias, PhpString, PhpArray, PhpResource, IPhpArray, IPhpEnumerable, IPhpCallable, IPhpConvertible, PhpString_Blob,
             IntStringKey, PhpHashtable, ImportValueAttribute, DummyFieldsOnlyCtor,
             Void, Object, Byte, Int32, Long, Double, Boolean, String, Exception, IDictionary, ReadOnlySpan_T,
             RuntimeTypeHandle, RuntimeMethodHandle, MemoryExtensions,
@@ -176,6 +176,7 @@ namespace Pchp.CodeAnalysis.Symbols
             PhpNumber = Create("PhpNumber");
             PhpAlias = Create("PhpAlias");
             PhpValue = Create("PhpValue");
+            PhpArgumentSnapshot = Create("PhpArgumentSnapshot");
             PhpString = Create("PhpString");
             PhpArray = Create("PhpArray");
             PhpResource = Create("PhpResource");
