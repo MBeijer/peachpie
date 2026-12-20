@@ -819,9 +819,28 @@ namespace Pchp.Core
 
         public void SetItemValue(IntStringKey key, PhpValue value)
         {
-            EnsureWritable(key);
+            if (table.IsShared)
+            {
+                var exists = table.TryGetValue(key, out var previous);
+                if (exists && SameScalar(previous, value)) return;
+                table = table.ReleaseRef(append: !exists);
+            }
+
             table.AssignValue(key, value);
         }
+
+        // A no-op assignment need not detach the table. Don't dereference aliases
+        // or compare nested values, and preserve the sign of floating-point zero.
+        private static bool SameScalar(PhpValue previous, PhpValue value) =>
+            previous.TypeCode == value.TypeCode && previous.TypeCode switch
+            {
+                PhpTypeCode.Null => true,
+                PhpTypeCode.Boolean => previous.Boolean == value.Boolean,
+                PhpTypeCode.Long => previous.Long == value.Long,
+                PhpTypeCode.Double => BitConverter.DoubleToInt64Bits(previous.Double) == BitConverter.DoubleToInt64Bits(value.Double),
+                PhpTypeCode.String => ReferenceEquals(previous.String, value.String),
+                _ => false,
+            };
 
         public void SetItemValue(PhpValue index, PhpValue value)
         {
