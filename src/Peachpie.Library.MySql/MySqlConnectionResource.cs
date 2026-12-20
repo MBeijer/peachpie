@@ -35,6 +35,10 @@ namespace Peachpie.Library.MySql
         /// </summary>
         private readonly bool _leaveopen = false;
 
+        // MySQL added utf8mb4 in 5.5.3. On older servers the provider negotiates utf8 instead.
+        private static readonly Version Utf8Mb4Minimum = new Version(5, 5, 3);
+        private bool _initialCharset;
+
         /// <summary>
         /// Lazily set server name used to initiate connection.
         /// </summary>
@@ -94,6 +98,49 @@ namespace Peachpie.Library.MySql
 
         protected override IDbConnection ActiveConnection => _connection;
 
+        public override bool Connect()
+        {
+            if (_connection.State == ConnectionState.Open) return true;
+            if (!base.Connect()) return false;
+
+            // Only rely on the provider's handshake/reset for connections we configure.
+            // A custom connection string can disable pool reset, and an ambient
+            // transaction can return an already enlisted session without a reset.
+            _initialCharset = !_leaveopen && Context.Configuration.Get<MySqlConfiguration>()?.ConnectionString == null &&
+                System.Transactions.Transaction.Current == null;
+            return true;
+        }
+
+        protected override void OnSuccess()
+        {
+            _initialCharset = false;
+            base.OnSuccess();
+        }
+
+        internal bool SetCharset(string charset)
+        {
+            if (!MySql.MysqlValidateCharset(charset))
+            {
+                PhpException.InvalidArgument(nameof(charset));
+                return false;
+            }
+
+            // MySqlConnector has already set the server's default collation for
+            // this charset. Never infer the charset after arbitrary session SQL.
+            if (_initialCharset && LastException == null && _connection.State == ConnectionState.Open &&
+                charset.Equals("utf8mb4", StringComparison.OrdinalIgnoreCase))
+            {
+                _initialCharset = false;
+                var server = ServerVersion.AsSpan();
+                int suffix = server.IndexOfAnyExcept("0123456789.");
+                if (Version.TryParse(suffix < 0 ? server : server[..suffix], out var version) && version >= Utf8Mb4Minimum)
+                    return true;
+            }
+
+            ExecuteCommand("SET NAMES " + charset, CommandType.Text, false, null, true)?.Dispose();
+            return LastException == null;
+        }
+
         protected override ResultResource GetResult(IDataReader reader, bool convertTypes)
         {
             return new MySqlResultResource(this, reader, convertTypes);
@@ -101,6 +148,7 @@ namespace Peachpie.Library.MySql
 
         protected override IDbCommand CreateCommand(string commandText, CommandType commandType)
         {
+            _initialCharset = false;
             var command = _connection.CreateCommand();
             command.CommandText = commandText;
             command.CommandType = commandType;
@@ -135,7 +183,11 @@ namespace Peachpie.Library.MySql
         /// <summary>
         /// Pings the server.
         /// </summary>
-        internal bool Ping() => MySqlConnection.Ping();
+        internal bool Ping()
+        {
+            _initialCharset = false;
+            return MySqlConnection.Ping();
+        }
 
         /// <summary>
 		/// Queries server for a value of a global variable.

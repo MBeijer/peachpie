@@ -1204,20 +1204,7 @@ namespace Peachpie.Library.MySql
         public static bool mysql_set_charset(Context ctx, string charset, PhpResource linkIdentifier = null)
         {
             var connection = ValidConnection(ctx, linkIdentifier);
-            if (connection == null) return false;
-
-            if (!MysqlValidateCharset(charset))
-            {
-                PhpException.InvalidArgument(nameof(charset));
-                return false;
-            }
-
-            // set the charset:
-            var result = connection.ExecuteCommand("SET NAMES " + charset, CommandType.Text, false, null, true);
-            if (result != null) result.Dispose();
-
-            // success if there were no errors:
-            return connection.LastException == null;
+            return connection != null && connection.SetCharset(charset);
         }
 
         #endregion

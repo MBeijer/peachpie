@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MySqlConnector;
 using Pchp.Core;
@@ -11,6 +12,88 @@ namespace Peachpie.Runtime.Tests
     [TestClass]
     public class MySqliTests
     {
+        [TestMethod]
+        public void InitialCharsetUsesTheHandshakeOnlyUntilTheFirstCommand()
+        {
+            var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
+            if (string.IsNullOrEmpty(connectionString))
+                Assert.Inconclusive("Set PEACHPIE_TEST_MYSQL to a test connection string.");
+
+            var settings = new MySqlConnectionStringBuilder(connectionString);
+            var flags = ConnectFlags.Pooling;
+            if (settings.SslMode != MySqlSslMode.None) flags |= ConnectFlags.SSL;
+
+            using var scope = new Activity("charset test").Start();
+            int commands = 0;
+            using var listener = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == "MySqlConnector",
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                ActivityStarted = activity =>
+                {
+                    if (activity.Parent == scope && activity.OperationName == "Execute") commands++;
+                }
+            };
+            ActivitySource.AddActivityListener(listener);
+
+            for (int i = 0; i < 2; i++)
+            {
+                using var ctx = Context.CreateConsole(string.Empty);
+                var link = mysqli_connect(ctx, settings.Server, settings.UserID,
+                    settings.Password, null, (int)settings.Port, flags: (int)flags);
+                Assert.IsNotNull(link);
+                commands = 0;
+                Assert.IsTrue(mysqli_set_charset(link, "UTF8MB4"));
+                Assert.AreEqual(0, commands);
+                Assert.IsTrue(link.set_charset("utf8mb4"));
+                Assert.AreEqual(1, commands);
+                var expected = Charset(link);
+                Assert.AreEqual("utf8mb4", expected[0].String);
+                Assert.IsTrue(link.set_charset("latin1"));
+                Assert.AreEqual("latin1", Charset(link)[0].String);
+                Assert.IsTrue(link.set_charset("utf8mb4"));
+                Assert.AreEqual(expected[1].String, Charset(link)[1].String);
+                Assert.IsTrue(link.set_charset("latin1"));
+                link.close();
+            }
+
+            static PhpArray Charset(mysqli link) =>
+                ((mysqli_result)link.query("SELECT @@character_set_connection, @@collation_connection").AsObject()).fetch_row();
+        }
+
+        [TestMethod]
+        public void ChangedOrBorrowedSessionsAlwaysApplyRequestedCharset()
+        {
+            var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
+            if (string.IsNullOrEmpty(connectionString))
+                Assert.Inconclusive("Set PEACHPIE_TEST_MYSQL to a test connection string.");
+
+            using var ctx = Context.CreateConsole(string.Empty);
+            var settings = new MySqlConnectionStringBuilder(connectionString);
+            var flags = settings.SslMode != MySqlSslMode.None ? ConnectFlags.SSL : ConnectFlags.None;
+            var owned = mysqli_connect(ctx, settings.Server, settings.UserID,
+                settings.Password, settings.Database, (int)settings.Port, flags: (int)flags);
+            Assert.IsTrue(owned.real_query("SET NAMES latin1"));
+            Assert.IsTrue(owned.set_charset("utf8mb4"));
+            Assert.AreEqual("utf8mb4", ((mysqli_result)owned.query("SELECT @@character_set_client").AsObject()).fetch_row()[0].String);
+            owned.close();
+
+            using var host = new MySqlConnection(connectionString);
+            host.Open();
+            using var change = new MySqlCommand("SET NAMES latin1", host);
+            using var check = new MySqlCommand("SELECT @@character_set_results", host);
+            change.ExecuteNonQuery();
+            var borrowed = mysqli_connect(ctx, host);
+            Assert.IsTrue(borrowed.set_charset("utf8mb4"));
+            Assert.AreEqual("utf8mb4", check.ExecuteScalar());
+            borrowed.close();
+
+            change.ExecuteNonQuery();
+            var legacy = Peachpie.Library.MySql.MySql.mysql_connect(ctx, host);
+            Assert.IsTrue(Peachpie.Library.MySql.MySql.mysql_set_charset(ctx, "utf8mb4", legacy));
+            Assert.AreEqual("utf8mb4", check.ExecuteScalar());
+        }
+
         [TestMethod]
         public void ConnectSelectsRequestedDatabaseAndReportsFailures()
         {

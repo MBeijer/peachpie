@@ -420,25 +420,7 @@ namespace Peachpie.Library.MySql.MySqli
         /// <summary>
         /// Sets the default client character set,
         /// </summary>
-        public bool set_charset(string charset)
-        {
-            // validate the charset (only a-z, 0-9, _ allowed, see mysqlnd_find_charset_name):
-            if (!MySql.MysqlValidateCharset(charset))
-            {
-                PhpException.InvalidArgument(nameof(charset));
-                return false;
-            }
-
-            // set the charset:
-            var result = Connection.ExecuteCommand("SET NAMES " + charset, CommandType.Text, false, null, true);
-            if (result != null)
-            {
-                result.Dispose();
-            }
-
-            // success if there were no errors:
-            return Connection.LastException == null;
-        }
+        public bool set_charset(string charset) => Connection.SetCharset(charset);
 
         //bool set_local_infile_handler(mysqli $link , callable $read_func )
 
