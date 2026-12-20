@@ -11,6 +11,61 @@ namespace Peachpie.Runtime.Tests
     public class DelegateScriptTests
     {
         [TestMethod]
+        public void VirtualFilesAndDirectoriesResolveWithoutRunningScripts()
+        {
+            using var ctx = Context.CreateConsole(string.Empty);
+            var folder = Path.Combine("virtual", "registered");
+            var directory = Path.Combine(ctx.RootPath, folder);
+            var path = Path.Combine(directory, "first.inc");
+            var calls = 0;
+            Context.DeclareScript(Path.Combine(folder, "first.inc"), (c, l, o, h) => ++calls);
+            Context.DeclareScript(Path.Combine(folder, "second.inc"), (c, l, o, h) => ++calls);
+
+            Assert.IsTrue(PhpPath.file_exists(ctx, path));
+            Assert.IsTrue(PhpPath.file_exists(ctx, directory));
+            Assert.IsTrue(PhpPath.is_dir(ctx, directory));
+            Assert.IsTrue(Context.HasScriptsInDirectory(ctx.RootPath, folder));
+            Assert.IsTrue(Context.TryGetScriptsInDirectory(ctx.RootPath, directory, out var scripts));
+            CollectionAssert.AreEquivalent(new[] { "first.inc", "second.inc" }, scripts.Select(s => Path.GetFileName(s.Path)).ToArray());
+            Assert.IsFalse(PhpPath.file_exists(ctx, path + ".missing"));
+            Assert.IsFalse(Context.HasScriptsInDirectory(ctx.RootPath, path));
+            Assert.IsTrue(Context.TryGetDeclaredScript(@"virtual\registered\first.inc").IsValid);
+            Assert.AreEqual(0, calls);
+        }
+
+        [TestMethod]
+        public void RootedScriptLookupRequiresDirectoryBoundary()
+        {
+            var root = Path.Combine(System.IO.Directory.GetCurrentDirectory(), "app");
+            const string name = "root-boundary.inc";
+            Context.DeclareScript(name, (c, l, o, h) => 1);
+            var absolute = Path.Combine(root, name);
+            Assert.IsTrue(Context.TryResolveScript(root, absolute).IsValid);
+            Assert.IsTrue(Context.TryResolveScript(root + Path.DirectorySeparatorChar, absolute).IsValid);
+            Assert.IsFalse(Context.TryResolveScript(root, root + "-" + name).IsValid);
+            Assert.IsFalse(Context.TryResolveScript(root, Path.Combine(root, "..", "app-" + name)).IsValid);
+        }
+
+        [TestMethod]
+        public void FileExistenceTracksPhysicalChangesImmediately()
+        {
+            using var ctx = Context.CreateConsole(string.Empty);
+            var path = Path.GetTempFileName();
+            try
+            {
+                Assert.IsTrue(PhpPath.file_exists(ctx, path));
+                Assert.IsTrue(PhpPath.file_exists(ctx, Path.GetDirectoryName(path)));
+                Assert.IsFalse(PhpPath.file_exists(ctx, path + Path.DirectorySeparatorChar));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+
+            Assert.IsFalse(PhpPath.file_exists(ctx, path));
+        }
+
+        [TestMethod]
         public void ReadDelegateMetadataWithoutExecutingIt()
         {
             const string path = "virtual/metadata.php";

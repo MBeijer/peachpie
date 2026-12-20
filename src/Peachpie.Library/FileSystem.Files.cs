@@ -245,18 +245,11 @@ namespace Pchp.Library
             {
                 if (wrapper.Scheme == FileStreamWrapper.scheme)
                 {
-                    // faster than calling full stat
-                    if (CurrentPlatform.GetFileAttributes(path, out var _, out _))
-                    {
-                        return true;
-                    }
-
-                    // check a compiled script
-                    if (Context.TryResolveScript(ctx.RootPath, path).IsValid ||
-                        Context.TryGetScriptsInDirectory(ctx.RootPath, path, out _))
-                    {
-                        return true;
-                    }
+                    // Compiled scripts exist even without a file on disk. Probe
+                    // the filesystem only once for other files and directories.
+                    return Context.TryResolveScript(ctx.RootPath, path).IsValid ||
+                        Path.Exists(path) ||
+                        Context.HasScriptsInDirectory(ctx.RootPath, path);
                 }
                 else
                 {
@@ -266,11 +259,6 @@ namespace Pchp.Library
             }
 
             return false;
-
-            //return !string.IsNullOrEmpty(path) &&  // check empty parameter quietly
-            //    ResolvePath(ctx, ref path, true, out var wrapper) &&
-            //    HandleFileSystemInfo(false, path, p => File.Exists(p) || System.IO.Directory.Exists(p)) || // check file system
-            //    Context.TryResolveScript(ctx.RootPath, path).IsValid;   // check a compiled script
         }
 
         /// <summary>
@@ -581,7 +569,7 @@ namespace Pchp.Library
 
                 return
                     HandleFileSystemInfo(false, path, (p) => new DirectoryInfo(p).Exists) ||    // filesystem
-                    Context.TryGetScriptsInDirectory(ctx.RootPath, path, out _);      // compiled scripts
+                    Context.HasScriptsInDirectory(ctx.RootPath, path);      // compiled scripts
                 // TODO: embedded files
             }
 

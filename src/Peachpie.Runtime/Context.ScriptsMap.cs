@@ -151,11 +151,15 @@ namespace Pchp.Core
             /// Maps script paths to their id.
             /// </summary>
             private static readonly Dictionary<string, int> s_scriptsMap = new Dictionary<string, int>(128, CurrentPlatform.PathComparer);
+            private static readonly Dictionary<string, int>.AlternateLookup<ReadOnlySpan<char>> s_scriptPaths =
+                s_scriptsMap.GetAlternateLookup<ReadOnlySpan<char>>();
 
             /// <summary>
             /// Set of script directories and contained script ids.
             /// </summary>
             private static readonly Dictionary<string, List<int>> s_dirsMap = new Dictionary<string, List<int>>(32, CurrentPlatform.PathComparer);
+            private static readonly Dictionary<string, List<int>>.AlternateLookup<ReadOnlySpan<char>> s_directoryPaths =
+                s_dirsMap.GetAlternateLookup<ReadOnlySpan<char>>();
 
             /// <summary>
             /// <see cref="s_scriptsMap"/> and <see cref="s_dirsMap"/> lock.
@@ -336,11 +340,17 @@ namespace Pchp.Core
                     path = path[1..];
                 }
 
-                //
+                // Rooted includes already have normalized separators. Keep the
+                // relative slice on the stack instead of allocating a substring.
+                if (path.Contains(CurrentPlatform.AltDirectorySeparator))
+                {
+                    path = NormalizeSlashes(path.ToString());
+                }
+
                 s_lock.EnterReadLock();
                 try
                 {
-                    return s_scriptsMap.TryGetValue(NormalizeSlashes(path.ToString()), out var index)
+                    return s_scriptPaths.TryGetValue(path, out var index)
                         ? s_scripts[index]
                         : default;
                 }
@@ -388,10 +398,11 @@ namespace Pchp.Core
                 {
                     // normalize, check it is within root_path
                     path = NormalizeSlashes(Path.GetFullPath(path));
-                    if (path.StartsWith(root_path) && path.Length > root_path.Length)
+                    if (path.Length > root_path.Length && path.StartsWith(root_path, CurrentPlatform.PathStringComparison) &&
+                        (path[root_path.Length] == CurrentPlatform.DirectorySeparator || Path.EndsInDirectorySeparator(root_path)))
                     {
-                        script = GetDeclaredScript(path.AsSpan(root_path.Length + 1));
-                        // TODO: script may be not loaded yet but exists physically, check it exists and compile
+                        // GetDeclaredScript strips a leading separator if present.
+                        script = GetDeclaredScript(path.AsSpan(root_path.Length));
                     }
 
                     return script;
@@ -458,19 +469,33 @@ namespace Pchp.Core
             }
 
             /// <summary>
-            /// Gets scripts in given directory. The path is relative to application root (<see cref="Context.RootPath"/>).
+            /// Looks up a directory by absolute or application-relative path.
             /// </summary>
-            internal static bool TryGetDirectory(string path, out ScriptInfo[] scripts)
+            internal static bool TryGetDirectory(string root, string path, bool enumerate, out ScriptInfo[] scripts)
             {
-                if (s_dirsMap.TryGetValue(path, out var ids))
+                scripts = Array.Empty<ScriptInfo>();
+                var relative = path.AsSpan();
+                if (!string.IsNullOrEmpty(root) && path.StartsWith(root, CurrentPlatform.PathStringComparison))
                 {
-                    scripts = ids.ToArray(id => s_scripts[id]);
-                    return true;
+                    relative = relative[root.Length..];
+                    if (!relative.IsEmpty && !Path.EndsInDirectorySeparator(root))
+                    {
+                        if (relative[0] != CurrentPlatform.DirectorySeparator) return false;
+                        relative = relative[1..];
+                    }
                 }
 
-                //
-                scripts = Array.Empty<ScriptInfo>();
-                return false;
+                s_lock.EnterReadLock();
+                try
+                {
+                    if (!s_directoryPaths.TryGetValue(relative, out var ids)) return false;
+                    if (enumerate) scripts = ids.ToArray(id => s_scripts[id]);
+                    return true;
+                }
+                finally
+                {
+                    s_lock.ExitReadLock();
+                }
             }
         }
     }

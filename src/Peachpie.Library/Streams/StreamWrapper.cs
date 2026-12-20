@@ -981,7 +981,7 @@ namespace Pchp.Library.Streams
                 );
             }
 
-            if (Context.TryGetScriptsInDirectory(root, path, out _))
+            if (Context.HasScriptsInDirectory(root, path))
             {
                 return new StatStruct(
                     st_mode: FileModeFlags.Directory | FileModeFlags.Read

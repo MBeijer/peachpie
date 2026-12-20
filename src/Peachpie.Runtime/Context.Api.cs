@@ -263,31 +263,12 @@ namespace Pchp.Core
         /// <summary>
         /// Gets scripts in given directory.
         /// </summary>
-        public static bool TryGetScriptsInDirectory(string root, string path, out ScriptInfo[] scripts)
-        {
-            // assert: root is not suffixed with directory separator
+        public static bool TryGetScriptsInDirectory(string root, string path, out ScriptInfo[] scripts) =>
+            ScriptsMap.TryGetDirectory(root, path, enumerate: true, out scripts);
 
-            // trim leading {root} path:
-            if (!string.IsNullOrEmpty(root) && path.StartsWith(root, CurrentPlatform.PathStringComparison))
-            {
-                if (path.Length == root.Length)
-                {
-                    path = string.Empty;
-                }
-                else if (path[root.Length] == CurrentPlatform.DirectorySeparator)
-                {
-                    path = (path.Length > root.Length + 1) ? path[(root.Length + 1)..] : string.Empty;
-                }
-                else
-                {
-                    scripts = Array.Empty<ScriptInfo>();
-                    return false;
-                }
-            }
-
-            // try to get compiled scripts within path:
-            return ScriptsMap.TryGetDirectory(path, out scripts);
-        }
+        /// <summary>Checks for compiled scripts without allocating a directory listing.</summary>
+        public static bool HasScriptsInDirectory(string root, string path) =>
+            ScriptsMap.TryGetDirectory(root, path, enumerate: false, out _);
 
         #endregion
 
