@@ -1564,7 +1564,38 @@ namespace Pchp.CodeAnalysis.Semantics
                 return new BoundConcatEx(args.AsImmutable());
             }
 
-            return new BoundLiteral(str.Value);
+            // The lexer folds ASCII byte escapes into text. When the same literal
+            // contains multibyte characters, UTF-16 indices would move later bytes.
+            var text = str.Value;
+            if (!Ascii.IsValid(text) && str.Span.IsValid &&
+                str.ContainingSourceUnit is IPhpSourceUnit unit &&
+                HasByteEscape(unit.GetSourceCode(str.Span)))
+            {
+                return new BoundLiteral(Encoding.UTF8.GetBytes(text));
+            }
+
+            return new BoundLiteral(text);
+        }
+
+        private static bool HasByteEscape(ReadOnlySpan<char> source)
+        {
+            if (source is ['b' or 'B', ..]) source = source[1..];
+            if (source is not ['"', ..]) return false;
+
+            int slash;
+            while ((slash = source.IndexOf('\\')) >= 0)
+            {
+                source = source[(slash + 1)..];
+                if (source is [>= '0' and <= '7', ..] ||
+                    source is ['x' or 'X', var digit, ..] && char.IsAsciiHexDigit(digit))
+                {
+                    return true;
+                }
+
+                if (source.IsEmpty) break;
+                source = source[1..]; // Skip escaped backslashes too.
+            }
+            return false;
         }
 
         /// <summary>

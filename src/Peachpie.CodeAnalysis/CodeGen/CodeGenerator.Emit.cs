@@ -2943,7 +2943,10 @@ namespace Pchp.CodeAnalysis.CodeGen
                 }
                 else
                 {
-                    Emit_PhpStringBlob_Append(Emit(value));
+                    // The blob accepts raw bytes directly, without an intermediate PhpString.
+                    Emit_PhpStringBlob_Append(value is BoundLiteral literal && literal.ConstantValue.Value is byte[] bytes
+                        ? EmitByteArray(bytes.AsImmutable())
+                        : Emit(value));
                 }
             }
         }
@@ -3072,14 +3075,20 @@ namespace Pchp.CodeAnalysis.CodeGen
             //EmitPop(EmitCall(ILOpCode.Call, CoreMethods.Operators.Echo_SpanByte_Context));
 
             // byte[] // TODO: NETSTANDARD2.1 // ReadOnlySpan<byte>, avoids creating the array
-            Emit_NewArray(DeclaringCompilation.GetSpecialType(SpecialType.System_Byte), data.Length);
-            Builder.EmitArrayBlockInitializer(data, null, Diagnostics);
+            EmitByteArray(data);
 
             // Context
             EmitLoadContext();
 
             // CALL Echo( byte[], Context )
             EmitPop(EmitCall(ILOpCode.Call, CoreMethods.Operators.Echo_ByteArray_Context));
+        }
+
+        private TypeSymbol EmitByteArray(ImmutableArray<byte> data)
+        {
+            var type = Emit_NewArray(DeclaringCompilation.GetSpecialType(SpecialType.System_Byte), data.Length);
+            Builder.EmitArrayBlockInitializer(data, null, Diagnostics);
+            return type;
         }
 
         /// <summary>Emits <c>echo</c> statement of the type on stack.</summary>
@@ -3917,9 +3926,11 @@ namespace Pchp.CodeAnalysis.CodeGen
                 // CONSIDER: use the cached field directly
                 // var field = Module.GetFieldForData(bytes.AsImmutable(), null, Diagnostic);
 
-                var type = Emit_NewArray(DeclaringCompilation.GetSpecialType(SpecialType.System_Byte), bytes.Length);
-                Builder.EmitArrayBlockInitializer(bytes.AsImmutable(), null, this.Diagnostics);
-                return type;
+                var type = EmitByteArray(bytes.AsImmutable());
+                // A raw CLR array would be boxed as an object in a PHP array.
+                return targetOpt != null && targetOpt.IsByteArray()
+                    ? type
+                    : EmitCall(ILOpCode.Newobj, CoreMethods.Ctors.PhpString_ByteArray);
             }
             else if (value is bool b)
             {

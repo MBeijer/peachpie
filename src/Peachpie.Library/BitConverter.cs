@@ -2,6 +2,7 @@
 using Pchp.Core.Utilities;
 using Pchp.Library.Resources;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -515,11 +516,8 @@ namespace Pchp.Library
         public static PhpArray unpack(Context ctx, string format, PhpString data)
         {
             if (format == null) return null;
-            var buffer = data.ToBytes(ctx);
-
             var encoding = ctx.StringEncoding;
-            var reversed = new byte[4]; // used for reversing the order of bytes in buffer
-
+            var buffer = data.AsBytes(encoding, stackalloc byte[128]);
             var i = 0;
             var pos = 0;
             var result = new PhpArray();
@@ -593,7 +591,7 @@ namespace Pchp.Library
                                 while (last >= pos && buffer[last] == pad)
                                     last--;
 
-                                item = (PhpValue)encoding.GetString(buffer, pos, last - pos + 1);
+                                item = (PhpValue)encoding.GetString(buffer.Slice(pos, last - pos + 1));
                                 break;
                             }
 
@@ -631,35 +629,29 @@ namespace Pchp.Library
                             break;
 
                         case 's': // signed short (always 16 bit, machine byte order) 
-                            item = (PhpValue)(int)BitConverter.ToInt16(buffer, pos);
+                            item = (PhpValue)(int)BitConverter.ToInt16(buffer[pos..]);
                             break;
 
                         case 'S': // unsigned short (always 16 bit, machine byte order) 
-                            item = (PhpValue)(int)BitConverter.ToUInt16(buffer, pos);
+                            item = (PhpValue)(int)BitConverter.ToUInt16(buffer[pos..]);
                             break;
 
                         case 'n': // unsigned short (always 16 bit, big endian byte order) 
-                            if (BitConverter.IsLittleEndian)
-                                item = (PhpValue)(int)BitConverter.ToUInt16(LoadReverseBuffer(reversed, buffer, pos, 2), 0);
-                            else
-                                item = (PhpValue)(int)BitConverter.ToUInt16(buffer, pos);
+                            item = (int)BinaryPrimitives.ReadUInt16BigEndian(buffer[pos..]);
                             break;
 
                         case 'v': // unsigned short (always 16 bit, little endian byte order) 
-                            if (!BitConverter.IsLittleEndian)
-                                item = (PhpValue)(int)BitConverter.ToUInt16(LoadReverseBuffer(reversed, buffer, pos, 2), 0);
-                            else
-                                item = (PhpValue)(int)BitConverter.ToUInt16(buffer, pos);
+                            item = (int)BinaryPrimitives.ReadUInt16LittleEndian(buffer[pos..]);
                             break;
 
                         case 'i': // signed integer (machine dependent size and byte order - always 32 bit) 
                         case 'l': // signed long (always 32 bit, machine byte order) 
-                            item = (PhpValue)BitConverter.ToInt32(buffer, pos);
+                            item = (PhpValue)BitConverter.ToInt32(buffer[pos..]);
                             break;
 
                         case 'I': // unsigned integer (machine dependent size and byte order - always 32 bit) 
                         case 'L': // unsigned long (always 32 bit, machine byte order) 
-                            item = (PhpValue)BitConverter.ToUInt32(buffer, pos);
+                            item = (PhpValue)BitConverter.ToUInt32(buffer[pos..]);
                             break;
 
                         case 'N': // unsigned long (always 32 bit, big endian byte order) 
@@ -671,11 +663,11 @@ namespace Pchp.Library
                             break;
 
                         case 'f': // float (machine dependent size and representation - size is always 4B) 
-                            item = (PhpValue)(double)BitConverter.ToSingle(buffer, pos);
+                            item = (PhpValue)(double)BitConverter.ToSingle(buffer[pos..]);
                             break;
 
                         case 'd': // double (machine dependent size and representation - size is always 8B) 
-                            item = (PhpValue)BitConverter.ToDouble(buffer, pos);
+                            item = (PhpValue)BitConverter.ToDouble(buffer[pos..]);
                             break;
 
                         default:
@@ -808,17 +800,6 @@ namespace Pchp.Library
             {
                 result[index + 1] = value;
             }
-        }
-
-        /// <summary>
-        /// Loads reversed bytes from buffer to an array.
-        /// </summary>
-        static private byte[] LoadReverseBuffer(byte[] reverse, byte[] buffer, int pos, int count)
-        {
-            for (var i = 0; i < count; i++)
-                reverse[i] = buffer[pos + count - i - 1];
-
-            return reverse;
         }
 
 //        #region Unit Testing

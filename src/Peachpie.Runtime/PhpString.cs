@@ -1255,6 +1255,9 @@ namespace Pchp.Core
 
             #region ToBytes
 
+            internal ReadOnlySpan<byte> AsBytes(Encoding encoding) =>
+                _chunks is byte[] bytes ? bytes : ToBytes(encoding);
+
             /// <summary>
             /// Gets string encoded into array of bytes according to corrent string encoding.
             /// </summary>
@@ -2073,6 +2076,20 @@ namespace Pchp.Core
         public string ToString(Encoding encoding) => _data is Blob b ? b.ToString(encoding) : _data is string str ? str : string.Empty;
 
         public byte[] ToBytes(Context ctx) => ToBytes(ctx.StringEncoding);
+
+        /// <summary>
+        /// Borrows a single binary chunk or encodes text into the supplied buffer.
+        /// Mixed chunks and larger text use the ordinary byte conversion.
+        /// </summary>
+        public readonly ReadOnlySpan<byte> AsBytes(Encoding encoding, Span<byte> buffer)
+        {
+            if (_data is Blob blob) return blob.AsBytes(encoding);
+            if (_data is not string text || text.Length == 0) return default;
+
+            return text.Length <= buffer.Length && encoding.TryGetBytes(text, buffer, out int count)
+                ? buffer[..count]
+                : encoding.GetBytes(text);
+        }
 
         public byte[] ToBytes(Encoding encoding) =>
             ReferenceEquals(_data, null)

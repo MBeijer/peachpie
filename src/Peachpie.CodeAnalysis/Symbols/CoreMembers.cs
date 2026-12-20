@@ -1035,10 +1035,18 @@ namespace Pchp.CodeAnalysis.Symbols
                 Empty;
         }
 
-        public struct ConstructorsHolder
+        public sealed class ConstructorsHolder
         {
+            private readonly CoreTypes _types;
+            private MethodSymbol _phpStringBytes;
+
+            public MethodSymbol PhpString_ByteArray => _phpStringBytes ??=
+                _types.PhpString.Symbol.InstanceConstructors.Single(
+                    m => m.ParameterCount == 1 && m.Parameters[0].Type.IsByteArray());
+
             public ConstructorsHolder(CoreTypes ct)
             {
+                _types = ct;
                 PhpString_string_string = ct.PhpString.Ctor(ct.String, ct.String);
                 PhpString_PhpValue_Context = ct.PhpString.Ctor(ct.PhpValue, ct.Context);
                 PhpString_PhpString = ct.PhpString.Ctor(ct.PhpString);
