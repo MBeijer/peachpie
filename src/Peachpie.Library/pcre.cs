@@ -541,11 +541,10 @@ namespace Pchp.Library
         [return: CastToFalse]
         public static int preg_match(string pattern, string subject)
         {
-            if (!TryParseRegexp(pattern, out var regex)) return 0;
-
             subject ??= string.Empty;
             bool remember = RegexMissKey.TryCreate(pattern, subject, out var key);
             if (remember && key.IsKnownMiss) return 0;
+            if (!TryParseRegexp(pattern, out var regex)) return 0;
             if (regex.IsMatch(subject)) return 1;
             if (remember) key.Remember();
             return 0;
@@ -565,12 +564,6 @@ namespace Pchp.Library
         /// </summary>
         private static int Match(string pattern, string subject, out PhpArray matches, int flags, long offset, bool matchAll)
         {
-            if (!TryParseRegexp(pattern, out var regex))
-            {
-                matches = PhpArray.NewEmpty();
-                return -1;
-            }
-
             subject = subject ?? string.Empty;
 
             // Nonzero offsets change the search. Global matches have a different
@@ -581,6 +574,12 @@ namespace Pchp.Library
             {
                 matches = PhpArray.NewEmpty();
                 return 0;
+            }
+
+            if (!TryParseRegexp(pattern, out var regex))
+            {
+                matches = PhpArray.NewEmpty();
+                return -1;
             }
 
             var m = regex.Match(subject, (offset < subject.Length) ? (int)offset : subject.Length);

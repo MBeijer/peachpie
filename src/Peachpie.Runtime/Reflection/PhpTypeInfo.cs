@@ -404,6 +404,14 @@ namespace Pchp.Core.Reflection
         /// </summary>
         public static PhpTypeInfo GetPhpTypeInfo(this Type type)
         {
+            if (type != null && s_cache.TryGetValue(type, out var info))
+                return info;
+
+            return ResolveTypeInfo(type);
+        }
+
+        private static PhpTypeInfo ResolveTypeInfo(Type type)
+        {
             if (type == null)
             {
                 throw new ArgumentNullException(nameof(type));

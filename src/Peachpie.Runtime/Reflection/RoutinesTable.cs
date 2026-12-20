@@ -27,6 +27,10 @@ namespace Pchp.Core.Reflection
         /// </summary>
         private static readonly ConcurrentDictionary<string, int> s_nameToIndex = new ConcurrentDictionary<string, int>(StringComparer.InvariantCultureIgnoreCase);
 
+        // Most dynamic calls use the declared spelling. Cache only slot numbers,
+        // never the request-specific routine or arbitrary lookup strings.
+        private static readonly ConcurrentDictionary<string, int> s_declaredNames = new(StringComparer.Ordinal);
+
         private static readonly List<ClrRoutineInfo> s_appRoutines            = new List<ClrRoutineInfo>(2048);
         private static readonly RoutinesCount        s_contextRoutinesCounter = new RoutinesCount();
 
@@ -55,6 +59,7 @@ namespace Pchp.Core.Reflection
                 index = -s_appRoutines.Count - 1;
                 s_appRoutines.Add(routine = new ClrRoutineInfo(index, name, method));
                 s_nameToIndex[name] = index;
+                s_declaredNames.TryAdd(name, index);
             }
 
             //
@@ -120,6 +125,7 @@ namespace Pchp.Core.Reflection
                 }
 
                 //
+                s_declaredNames.TryAdd(routine.Name, index);
                 routine.Index = index;
             }
 
@@ -156,40 +162,28 @@ namespace Pchp.Core.Reflection
         /// <returns><see cref="RoutineInfo"/> instance or <c>null</c> if routine with given name is not declared.</returns>
         public RoutineInfo GetDeclaredRoutine(string name)
         {
-            if (!string.IsNullOrEmpty(name))
+            if (string.IsNullOrEmpty(name)) return null;
+
+            var unqualified = name.AsSpan();
+            if (name[0] == PhpClassName.NamespaceSeparator)
             {
-                if (name[0] == PhpClassName.NamespaceSeparator)
-                {
-                    name = name[1..];
-                }
-
-                if (s_nameToIndex.TryGetValue(name, out var index))
-                {
-                    Debug.Assert(index != 0);
-
-                    if (index > 0)
-                    {
-                        var routines = _contextRoutines;
-                        if (index <= routines.Length)
-                        {
-                            return routines[index - 1];
-                        }
-                    }
-                    else
-                    {
-                        return s_appRoutines[-index - 1];
-                    }
-                }
+                unqualified = unqualified[1..];
             }
 
-            return null;
+            if (!s_declaredNames.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(unqualified, out var index) &&
+                !s_nameToIndex.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(unqualified, out index))
+            {
+                return null;
+            }
+
+            return index < 0 ? s_appRoutines[-index - 1] : GetDeclaredRoutine(index - 1);
         }
 
         internal RoutineInfo GetDeclaredRoutine(int ctxslot)
         {
             Debug.Assert(ctxslot >= 0);
             var routines = _contextRoutines;
-            return ctxslot <= routines.Length ? routines[ctxslot] : null;
+            return (uint)ctxslot < (uint)routines.Length ? routines[ctxslot] : null;
         }
 
         /// <summary>

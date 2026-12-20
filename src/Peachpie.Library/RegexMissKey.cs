@@ -13,6 +13,26 @@ namespace Pchp.Library
     {
         private static readonly object[] s_misses = new object[4096];
 
+        // A series of patterns often scans the same immutable input. Reuse its
+        // digest only for that exact string, without keeping the input alive.
+        [ThreadStatic] private static WeakReference<string> t_subject;
+        [ThreadStatic] private static Vector256<byte> t_subjectDigest;
+
+        private static Vector256<byte> SubjectDigest(string text)
+        {
+            var previous = t_subject;
+            if (previous != null && previous.TryGetTarget(out var target) && ReferenceEquals(text, target))
+                return t_subjectDigest;
+
+            var digest = Digest(text);
+            if (previous == null)
+                t_subject = new WeakReference<string>(text);
+            else
+                previous.SetTarget(text);
+
+            return t_subjectDigest = digest;
+        }
+
         private static Vector256<byte> Digest(string text)
         {
             Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
@@ -24,9 +44,9 @@ namespace Pchp.Library
         {
             // Skip short strings and avoid hashing arbitrarily large inputs
             // when a match could succeed near the start.
-            if (subject.Length is >= 1024 and <= 32768 && pattern.Length <= 512)
+            if (subject.Length is >= 1024 and <= 32768 && pattern is { Length: <= 512 })
             {
-                key = new RegexMissKey(Digest(pattern), Digest(subject), CultureInfo.CurrentCulture.Name);
+                key = new RegexMissKey(Digest(pattern), SubjectDigest(subject), CultureInfo.CurrentCulture.Name);
                 return true;
             }
 

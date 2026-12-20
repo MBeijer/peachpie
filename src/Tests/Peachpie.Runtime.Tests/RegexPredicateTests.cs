@@ -42,6 +42,23 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void RepeatedScansKeepInvalidPatternsAndChangedInputsDistinct()
+        {
+            var prefix = new string('a', 8192);
+            var first = prefix + "x";
+            var second = prefix + "y";
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(0, PCRE.preg_match("/y$/", first));
+                Assert.AreEqual(0, PCRE.preg_match("/z$/", first, out _));
+                Assert.AreEqual(-1, PCRE.preg_match("/(/", first, out _));
+                Assert.AreEqual(1, PCRE.preg_match("/(y)$/", second, out var matches));
+                Assert.AreEqual("y", matches[1].String);
+                Assert.AreEqual(1, PCRE.preg_match("/y$/", second));
+            }
+        }
+
+        [TestMethod]
         public void ParallelMissesDoNotHideSuccessfulMatches()
         {
             string prefix = new string('a', 2048);
