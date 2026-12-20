@@ -9,6 +9,46 @@ namespace Peachpie.Runtime.Tests
     public class SmallArrayTests
     {
         [TestMethod]
+        public void RepackedTablesDropOldChainsBeforeIndexingAgain()
+        {
+            var array = new PhpArray(16) { [15] = 3, [31] = 2, [47] = 1 };
+            var compare = Comparer<KeyValuePair<IntStringKey, PhpValue>>.Create((x, y) => x.Value.Long.CompareTo(y.Value.Long));
+            OrderedDictionary.Sort(array.Count, new[] { array }, new[] { compare });
+            Assert.AreEqual(1L, array[0].Long);
+            Assert.AreEqual(3L, array[2].Long);
+
+            var copy = array.DeepCopy();
+            array[16] = 4;
+            Assert.IsFalse(array.ContainsKey(new IntStringKey(15)));
+            Assert.AreEqual(1L, array[0].Long);
+            Assert.AreEqual(4L, array[16].Long);
+            Assert.IsTrue(copy.Remove(new IntStringKey(1)));
+            Assert.IsFalse(copy.ContainsKey(new IntStringKey(31)));
+            Assert.IsFalse(copy.ContainsKey(new IntStringKey(16)));
+            Assert.AreEqual(3L, copy[2].Long);
+        }
+
+        [TestMethod]
+        public void CollidingKeysSurviveGrowthRemovalAndReuseOfSlotZero()
+        {
+            var table = new OrderedDictionary(3);
+            for (int i = 0; i < 17; i++) table[i * 64] = i;
+            Assert.IsTrue(table.Remove(0));
+            Assert.IsTrue(table.Remove(8 * 64));
+            Assert.IsTrue(table.Remove(16 * 64));
+            table.AddFirst(32 * 64, "first");
+            table[33 * 64] = "last";
+            Assert.AreEqual("first", table[32 * 64].String);
+            Assert.AreEqual("last", table[33 * 64].String);
+            for (int i = 1; i < 16; i++)
+            {
+                if (i == 8) Assert.IsFalse(table.ContainsKey(i * 64));
+                else Assert.AreEqual((long)i, table[i * 64].Long);
+            }
+            Assert.AreEqual(16, table.Count);
+        }
+
+        [TestMethod]
         public void SizedArraysCanReserveFewerBucketsThanTheHashCapacity()
         {
             static long Measure(int capacity, int count)

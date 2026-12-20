@@ -219,7 +219,7 @@ namespace Pchp.Core
             private string DebugDisplay => IsDeleted ? "undefined" : $"[{Key}] = {Value}";
 
             /// <summary>
-            /// Collision detection chain.
+            /// Chain links are one-based so zero-initialized buckets have no links.
             /// </summary>
             public int Next;
 
@@ -248,7 +248,7 @@ namespace Pchp.Core
         }
 
         /// <summary>Bucket representing a missing entry.</summary>
-        private static Bucket s_missingBucket = new Bucket { Key = IntStringKey.InvalidKey, Value = default/*NULL*/, Next = -1 };
+        private static Bucket s_missingBucket = new Bucket { Key = IntStringKey.InvalidKey, Value = default/*NULL*/ };
 
         /// <summary>Initial capacity when the caller provides no size. Must be power of 2.</summary>
         private const uint _defaultCapacity = 4;
@@ -323,7 +323,7 @@ namespace Pchp.Core
             _mask = from._mask;
             if (!IsPacked && grow)
             {
-                _rehash();
+                _rehash(_dataUsed);
             }
             else
             {
@@ -431,15 +431,16 @@ namespace Pchp.Core
             else
             {
                 ArrayHelper.Resize(ref _data, _dataUsed, size);
-            }
-
-            if (!IsPacked)
-            {
-                _rehash();
+                // Only the copied slots can contain old chain heads.
+                if (!IsPacked) _rehash(_dataUsed);
             }
         }
 
-        private void _rehash()
+        // Use the largest power of two that fits in the bucket array.
+        // Compact capacities (3, 6, 12, ...) have at most 1.5 entries per head on average.
+        private static int HashMask(int length) => (1 << System.Numerics.BitOperations.Log2((uint)length)) - 1;
+
+        private void _rehash(int headsToClear = int.MaxValue)
         {
             var data = _data.AsSpan();
             if (data.IsEmpty)
@@ -448,12 +449,11 @@ namespace Pchp.Core
                 return;
             }
 
-            // Use the largest power of two that fits in the bucket array.
-            // Compact capacities (3, 6, 12, ...) have at most 1.5 entries per head on average.
-            _mask = (1 << System.Numerics.BitOperations.Log2((uint)data.Length)) - 1;
-            for (int i = 0; i <= _mask; i++)
+            _mask = HashMask(data.Length);
+            int end = Math.Min(_mask + 1, headsToClear);
+            for (int i = 0; i < end; i++)
             {
-                data[i].Head = _invalidIndex;
+                data[i].Head = 0;
             }
 
             for (var i = this._dataUsed - 1; i >= 0; i--)
@@ -462,14 +462,14 @@ namespace Pchp.Core
 
                 if (bucket.IsDeleted)
                 {
-                    bucket.Next = _invalidIndex;
+                    bucket.Next = 0;
                     continue;
                 }
 
                 ref var index = ref data[_index(bucket.Key)].Head;
 
                 bucket.Next = index;
-                index = i;
+                index = i + 1;
             }
 
             //
@@ -661,9 +661,9 @@ namespace Pchp.Core
 
                 var index = _hashHead(key);
 
-                while (index >= 0)
+                while (index != 0)
                 {
-                    ref var bucket = ref _data[index];
+                    ref var bucket = ref _data[index - 1];
                     if (key.Equals(bucket.Key))
                     {
                         return ref bucket;
@@ -852,22 +852,21 @@ namespace Pchp.Core
 
             if (IsPacked)
             {
-                if (key.Integer != i || key.IsString)
+                if (key == i) return ref bucket;
+
+                // Packed tables have zeroed heads. Only rebuild the index
+                // if there are preceding integer keys to link.
+                if (i != 0)
                 {
-                    // upgrade to index array:
-                    _rehash();
+                    _rehash(headsToClear: 0);
+                    return ref bucket;
                 }
-            }
-            else
-            {
-                ref var index = ref _hashHead(key);
-
-                bucket.Next = index;
-                index = i;
+                _mask = HashMask(_data.Length);
             }
 
-            //
-
+            ref var index = ref _hashHead(key);
+            bucket.Next = index;
+            index = i + 1;
             return ref bucket;
         }
 
@@ -908,7 +907,7 @@ namespace Pchp.Core
                         // deleting somewhere inside the allocated array:
                         _dataDeleted++;
 
-                        _rehash();
+                        _rehash(headsToClear: 0);
                     }
 
                     return true;
@@ -923,15 +922,15 @@ namespace Pchp.Core
                 // indexed array
 
                 ref var i = ref _hashHead(key);
-                while (i >= 0)
+                while (i != 0)
                 {
-                    ref var bucket = ref this._data[i];
+                    ref var bucket = ref this._data[i - 1];
                     if (key.Equals(bucket.Key))
                     {
                         bucket.Key = IntStringKey.InvalidKey;
                         bucket.Value = default;
 
-                        if (i == _dataUsed - 1)
+                        if (i == _dataUsed)
                         {
                             _dataUsed--; // deleting last entry, will be reused
                         }
@@ -1096,7 +1095,7 @@ namespace Pchp.Core
 
             ref var index = ref _hashHead(key);
             bucket.Next = index;
-            index = 0;
+            index = 1;
 
             //
 
@@ -1223,7 +1222,7 @@ namespace Pchp.Core
             _dataUsed = i;
             //nInternalPointer = 0;
 
-            _rehash();
+            _rehash(headsToClear: 0);
         }
 
         /// <summary>
@@ -1259,7 +1258,7 @@ namespace Pchp.Core
             _dataDeleted = 0;
             //nInternalPointer = 0;
 
-            _rehash();
+            _rehash(headsToClear: 0);
         }
 
         /// <summary>Helper comparer that wraps <see cref="IComparer{KeyValuePair}"/>.</summary>
@@ -1407,6 +1406,10 @@ namespace Pchp.Core
 
                 if (ikey == count)
                 {
+                    // The reorder can turn an indexed table back into a packed
+                    // one. Drop all old heads, including those past Count.
+                    for (int i = 0; i < table._data.Length; i++)
+                        table._data[i].Head = 0;
                     table._mask = -1; // packed now for sure
                 }
                 else
@@ -1453,7 +1456,7 @@ namespace Pchp.Core
             {
                 enumerator.MoveNext(); // assert: true
                 var current = enumerator.Current;
-                resultData[i] = new Bucket { Key = current.Key, Value = current.Value, Next = _invalidIndex, };
+                resultData[i] = new Bucket { Key = current.Key, Value = current.Value };
                 resultIndexes[i] = i;
             }
             Debug.Assert(!enumerator.MoveNext());
@@ -1702,7 +1705,7 @@ namespace Pchp.Core
             {
                 foreach (var value in replacementValues)
                 {
-                    newself._data[n++] = new Bucket { Key = ikey++, Value = value.DeepCopy(), Next = _invalidIndex, };
+                    newself._data[n++] = new Bucket { Key = ikey++, Value = value.DeepCopy() };
                 }
             }
 
