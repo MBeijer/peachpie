@@ -1589,26 +1589,77 @@ namespace Pchp.Library.Standard
         /// <summary>
         /// Internal method common for all functions.
         /// </summary>
-        private static PhpArray SetOperation(SetOperations op, PhpArray array, PhpArray[] arrays, IComparer<KeyValuePair<IntStringKey, PhpValue>> comparer)
+        private static bool ValidateSetInputs(PhpArray array, PhpArray[] arrays)
         {
             if (array == null)
             {
                 PhpException.ArgumentNull(nameof(array));
-                return null;
+                return false;
             }
 
             if (arrays == null || arrays.Length == 0)
             {
                 PhpException.ArgumentNull(nameof(arrays));
-                return null;
+                return false;
             }
 
-            Debug.Assert(comparer != null);
+            return true;
+        }
 
-            return array.SetOperation(op, arrays, comparer);
+        private static PhpArray SetOperation(SetOperations op, PhpArray array, PhpArray[] arrays, IComparer<KeyValuePair<IntStringKey, PhpValue>> comparer)
+            => ValidateSetInputs(array, arrays) ? array.SetOperation(op, arrays, comparer) : null;
 
-            // the result is inplace deeply copied on return to PHP code:
-            //result.InplaceCopyOnReturn = true;
+        // Only the built-in key operations can use the existing hash indexes.
+        // Walk the first array in insertion order, including entries with null values.
+        private static PhpArray SetOperationByKey(SetOperations op, PhpArray array, PhpArray[] others)
+        {
+            if (!ValidateSetInputs(array, others)) return null;
+
+            bool intersect = op == SetOperations.Intersection;
+            int capacity = array.Count;
+            if (intersect)
+            {
+                foreach (var other in others)
+                {
+                    capacity = Math.Min(capacity, other?.Count ?? 0);
+                }
+            }
+
+            PhpArray result = null;
+            if (capacity > 0)
+            {
+                var iterator = array.GetFastEnumerator();
+                while (iterator.MoveNext())
+                {
+                    var key = iterator.CurrentKey;
+                    if (Keep(key))
+                    {
+                        result ??= new PhpArray(capacity);
+                        result.Add(key, iterator.CurrentValue.DeepCopy());
+                    }
+                }
+            }
+            return result ?? new PhpArray();
+
+            bool Keep(IntStringKey key)
+            {
+                foreach (var other in others)
+                {
+                    bool found = other != null && other.Count != 0 && Contains(other, key);
+                    if (found != intersect) return false;
+                }
+                return true;
+            }
+
+            static bool Contains(PhpArray other, IntStringKey key)
+            {
+                if (other.ContainsKey(key)) return true;
+                // CLR callers can insert an unconverted numeric string key.
+                // PHP compares the string forms, so "1" matches 1 but "01" does not.
+                if (key.IsInteger) return other.ContainsKey(new IntStringKey(key.ToString()));
+                var numeric = IntStringKey.FromString(key.String);
+                return numeric.IsInteger && other.ContainsKey(numeric);
+            }
         }
 
         // TODO: specific parameters instead of 'params PhpValue[] arraysAndComparer'
@@ -1729,7 +1780,7 @@ namespace Pchp.Library.Standard
         //[return: PhpDeepCopy]
         public static PhpArray array_diff_key(Context ctx, PhpArray array, params PhpArray[] arrays)
         {
-            return SetOperation(SetOperations.Difference, array, arrays, KeyComparer.String(ctx, false));
+            return SetOperationByKey(SetOperations.Difference, array, arrays);
         }
 
         /// <summary>
@@ -1738,7 +1789,7 @@ namespace Pchp.Library.Standard
         //[return: PhpDeepCopy]
         public static PhpArray array_intersect_key(Context ctx, PhpArray array, params PhpArray[] arrays)
         {
-            return SetOperation(SetOperations.Intersection, array, arrays, KeyComparer.String(ctx, false));
+            return SetOperationByKey(SetOperations.Intersection, array, arrays);
         }
 
         /// <summary>
