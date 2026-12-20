@@ -621,16 +621,37 @@ namespace Pchp.Library
                 /// directly and allocate an alias only when a reference is encountered.
                 /// </summary>
                 private List<object> _lazyObjects;
+                private bool _skipReferences;
 
                 private int AddSeq()
                 {
-                    _lazyObjects ??= new List<object>();
+                    if (_skipReferences) return -1;
+
+                    if (_lazyObjects == null)
+                    {
+                        // Only scan small, read-only buffers. A marker inside string data
+                        // just means we keep the normal reference table.
+                        if (_stream is MemoryStream { CanWrite: false, Length: <= 65536 } memory &&
+                            memory.TryGetBuffer(out var buffer))
+                        {
+                            var remaining = buffer.AsSpan((int)memory.Position);
+                            if (remaining.IndexOf("R:"u8) < 0 && remaining.IndexOf("r:"u8) < 0)
+                            {
+                                _skipReferences = true;
+                                return -1;
+                            }
+                        }
+
+                        _lazyObjects = new List<object>();
+                    }
                     _lazyObjects.Add(null);
                     return _lazyObjects.Count - 1;
                 }
 
                 private void CompleteSeq(int index, PhpValue value)
                 {
+                    if (index < 0) return;
+
                     // A nested value can refer to its parent before parsing
                     // completes. Update the alias already handed to that child.
                     if (_lazyObjects[index] is PhpAlias alias)
@@ -774,7 +795,7 @@ namespace Pchp.Library
                 /// Reads a signed 64-bit integer number from the <see cref="_stream"/>.
                 /// </summary>
                 /// <returns>The integer.</returns>
-                private long ReadInteger()
+                private long ReadInteger(char terminator)
                 {
                     // pattern:
                     // [+-]?[0-9]+
@@ -815,11 +836,17 @@ namespace Pchp.Library
 
                     } while ((digit = Digit(ch)) != -1);
 
-                    // seek one back
-                    _stream.Seek(-1, SeekOrigin.Current);
+                    // The first non-digit is already consumed.
+                    if (ch != terminator) ThrowUnexpected();
 
-                    //
                     return minus ? unchecked(-number) : number;
+                }
+
+                private int ReadLength()
+                {
+                    var size = ReadInteger(Tokens.Colon);
+                    if (size < 0 || size > int.MaxValue) ThrowInvalidLength();
+                    return (int)size;
                 }
 
                 /// <summary>
@@ -829,10 +856,7 @@ namespace Pchp.Library
                 private PhpValue ReadString()
                 {
                     // <length>
-                    var size = ReadInteger();
-                    if (size < 0 || size > int.MaxValue) ThrowInvalidLength();
-                    var length = (int)size;
-                    Consume(Tokens.Colon);
+                    var length = ReadLength();
                     Consume(Tokens.Quote);
                     if (length == 0)
                     {
@@ -932,11 +956,7 @@ namespace Pchp.Library
                 private long ParseInteger()
                 {
                     Consume(Tokens.Colon);
-                    var i = ReadInteger();
-                    Consume(Tokens.Semicolon);
-
-                    //
-                    return i;
+                    return ReadInteger(Tokens.Semicolon);
                 }
 
                 /// <summary>
@@ -1020,13 +1040,10 @@ namespace Pchp.Library
                     var seq = AddSeq();
 
                     Consume(Tokens.Colon);
-                    var length = unchecked((int)ReadInteger());
-                    if (length < 0) ThrowInvalidLength();
+                    var length = ReadLength();
+                    Consume(Tokens.BraceOpen);
 
                     var arr = new PhpArray(length);
-
-                    Consume(Tokens.Colon);
-                    Consume(Tokens.BraceOpen);
 
                     while (length-- > 0)
                     {
@@ -1068,9 +1085,7 @@ namespace Pchp.Library
 
                     // :{count}:
                     Consume(Tokens.Colon);  // :
-                    var count = (unchecked((int)ReadInteger()));
-                    if (count < 0) ThrowInvalidLength();
-                    Consume(Tokens.Colon);
+                    var count = ReadLength();
 
                     // bind to the specified class
                     object obj;
@@ -1178,13 +1193,11 @@ namespace Pchp.Library
                 {
                     Consume(Tokens.Colon);
 
-                    var seqref = ReadInteger();
+                    var seqref = ReadInteger(Tokens.Semicolon);
                     if (_lazyObjects == null || seqref <= 0 || seqref > _lazyObjects.Count)
                     {
                         throw InvalidReferenceException();
                     }
-
-                    Consume(Tokens.Semicolon);
 
                     var index = (int)seqref - 1;
                     if (_lazyObjects[index] is not PhpAlias alias)
@@ -1251,6 +1264,60 @@ namespace Pchp.Library
             return PhpSerializer.Instance.Serialize(ctx, value, caller);
         }
 
+        // A PHP context can read the same serialized option many times. Keep only
+        // plain data, and never expose the cached arrays, even to nested C# writes.
+        private sealed class ArrayReadCache
+        {
+            private static readonly SearchValues<string> SpecialTokens =
+                SearchValues.Create(["O:", "C:", "R:", "r:"], StringComparison.Ordinal);
+
+            private readonly Dictionary<string, PhpArray> _arrays = new(StringComparer.Ordinal);
+            private int _remaining = 128 * 1024;
+
+            public PhpValue Read(Context ctx, RuntimeTypeHandle caller, string text)
+            {
+                var seen = _arrays.TryGetValue(text, out var cached);
+                if (cached != null) return Copy(cached);
+
+                var result = PhpSerializer.Instance.Deserialize(ctx, text, caller);
+                if (!result.IsPhpArray(out var array)) return result;
+
+                if (seen)
+                {
+                    if (Copy(array) is { } snapshot) _arrays[text] = snapshot;
+                }
+                else if (_arrays.Count < 64 && text.Length <= _remaining && !text.AsSpan().ContainsAny(SpecialTokens))
+                {
+                    // Only build a snapshot on a second use. Never cache object
+                    // hooks or references, even if a duplicate key overwrites them.
+                    _arrays.Add(text, null);
+                    _remaining -= text.Length;
+                }
+
+                return result;
+            }
+
+            private static PhpArray Copy(PhpArray source, int depth = 0)
+            {
+                if (depth >= 32) return null;
+                var copy = new PhpArray(source.Count);
+                var e = source.GetFastEnumerator();
+                while (e.MoveNext())
+                {
+                    var value = e.CurrentValue;
+                    if (value.IsPhpArray(out var child))
+                    {
+                        var nested = Copy(child, depth + 1);
+                        if (nested == null) return null;
+                        value = nested;
+                    }
+
+                    copy.Add(e.CurrentKey, value);
+                }
+                return copy;
+            }
+        }
+
         /// <summary>
         /// Creates a PHP value from a stored representation.
         /// </summary>
@@ -1264,6 +1331,12 @@ namespace Pchp.Library
         /// </returns>
         public static PhpValue unserialize(Context ctx, [ImportValue(ImportValueAttribute.ValueSpec.CallerClass)] RuntimeTypeHandle caller, PhpString str, PhpArray options = null)
         {
+            if (options == null && str.TryGetString(out var text) && text.Length is >= 32 and <= 65536 &&
+                text.StartsWith("a:", StringComparison.Ordinal) && ReferenceEquals(ctx.StringEncoding, Encoding.UTF8))
+            {
+                return ctx.GetStatic<ArrayReadCache>().Read(ctx, caller, text);
+            }
+
             return PhpSerializer.Instance.Deserialize(ctx, str, caller);
         }
 

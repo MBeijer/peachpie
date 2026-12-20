@@ -2075,6 +2075,13 @@ namespace Pchp.Core
 
         public string ToString(Encoding encoding) => _data is Blob b ? b.ToString(encoding) : _data is string str ? str : string.Empty;
 
+        /// <summary>Gets the underlying immutable text without flattening or decoding a blob.</summary>
+        public readonly bool TryGetString(out string value)
+        {
+            value = _data as string;
+            return value != null;
+        }
+
         public byte[] ToBytes(Context ctx) => ToBytes(ctx.StringEncoding);
 
         /// <summary>

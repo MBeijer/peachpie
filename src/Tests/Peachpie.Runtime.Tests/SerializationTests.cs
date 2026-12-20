@@ -69,6 +69,94 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void RepeatedTextArraysReuseOnlyImmutableDataWithinTheContext()
+        {
+            using var ctx = Context.CreateEmpty();
+            const string data = "a:2:{i:8;a:1:{s:3:\"key\";s:6:\"åtext\";}i:1;i:-42;}";
+            PhpArray Load(Context context) => PhpSerialization.unserialize(context, default, data).Array;
+
+            var first = Load(ctx);
+            first[8].Array["key"] = "changed";
+            var second = Load(ctx);
+            var text = second[8].Array["key"].String;
+            Assert.AreEqual("åtext", text);
+            second[8].Array.Clear();
+            second.Remove(new IntStringKey(1));
+            var third = Load(ctx);
+            Assert.AreSame(text, third[8].Array["key"].String);
+            Assert.AreEqual(-42L, third[1].Long);
+            third[8].Array["key"] = "another change";
+            var fourth = Load(ctx);
+            Assert.AreSame(text, fourth[8].Array["key"].String);
+            fourth.AddValue("last");
+            Assert.AreEqual("last", fourth[9].String);
+            Assert.AreEqual(2, third.Count);
+
+            using var other = Context.CreateEmpty();
+            Assert.AreNotSame(text, Load(other)[8].Array["key"].String);
+        }
+
+        [TestMethod]
+        public void RepeatedObjectsAndReferencesKeepTheirOwnIdentities()
+        {
+            using var ctx = Context.CreateEmpty();
+            if (ctx.GetDeclaredType(nameof(stdClass)) == null) ctx.DeclareType<stdClass>();
+            const string data = "a:2:{i:0;O:8:\"stdClass\":0:{}i:1;r:2;}";
+            const string cycle = "a:2:{i:0;s:9:\"somevalue\";i:1;R:1;}";
+            const string single = "a:1:{s:6:\"object\";O:8:\"stdClass\":0:{}}";
+            object previousSingle = null;
+            object previous = null;
+            for (int i = 0; i < 5; i++)
+            {
+                var instance = PhpSerialization.unserialize(ctx, default, single).Array["object"].AsObject();
+                Assert.AreNotSame(previousSingle, instance);
+                previousSingle = instance;
+                var objects = PhpSerialization.unserialize(ctx, default, data).Array;
+                Assert.AreNotSame(previous, objects[0].AsObject());
+                Assert.AreSame(objects[0].AsObject(), objects[1].GetValue().AsObject());
+                previous = objects[0].AsObject();
+                var root = PhpSerialization.unserialize(ctx, default, cycle).Array;
+                Assert.AreSame(root, root[1].GetValue().Array);
+            }
+        }
+
+        [TestMethod]
+        public void RepeatedBinaryAndDeepInputsRemainIndependent()
+        {
+            using var ctx = Context.CreateEmpty();
+            var bytes = Encoding.UTF8.GetBytes("a:1:{s:5:\"title\";s:8:\"original\";}");
+            var deep = "i:7;";
+            for (int i = 0; i < 40; i++) deep = "a:1:{i:0;" + deep + "}";
+
+            for (int i = 0; i < 4; i++)
+            {
+                var binary = PhpSerialization.unserialize(ctx, default, new PhpString(bytes)).Array;
+                Assert.AreEqual("original", binary["title"].String);
+                var nested = PhpSerialization.unserialize(ctx, default, deep).Array;
+                for (int j = 1; j < 40; j++) nested = nested[0].Array;
+                Assert.AreEqual(7L, nested[0].Long);
+                nested[0] = 8;
+            }
+
+            bytes[^4] = (byte)'X';
+            Assert.AreEqual("originaX", PhpSerialization.unserialize(ctx, default, new PhpString(bytes)).Array["title"].String);
+        }
+
+        [TestMethod]
+        public void NumericFieldsConsumeExactlyOneRequiredDelimiter()
+        {
+            using var ctx = Context.CreateEmpty();
+            var array = Read(ctx, "a:+2:{i:+0;i:-9223372036854775808;i:1;s:+1:\"x\";}");
+            Assert.AreEqual(long.MinValue, array[0].Long);
+            Assert.AreEqual("x", array[1].String);
+            foreach (var data in new[] { "i:1:", "i:2", "i:+;", "s:1;\"x\";", "a:0;{}", "a:4294967296:{}",
+                         "a:1:{i:0;R:1:}", "O:8:\"stdClass\":4294967296:{}" })
+            {
+                Assert.IsFalse(PhpSerialization.PhpSerializer.Instance.TryDeserialize(ctx, Encoding.UTF8.GetBytes(data), out _), data);
+            }
+        }
+
+        [TestMethod]
         public void InvalidReferenceNumbersFailDeserialization()
         {
             using var ctx = Context.CreateConsole(string.Empty);
