@@ -22,6 +22,54 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
+        public void RepeatedMatchesBuildFreshCapturesForEachFlagCombination()
+        {
+            var prefix = new string('x', 2048);
+            var text = prefix + "bc";
+            const string pattern = "/(a)?(b)()c$/";
+            Assert.AreEqual(1, PCRE.preg_match(pattern, text, out var first));
+            Assert.AreEqual(4, first.Count);
+            Assert.AreEqual(string.Empty, first[1].String);
+            first[2] = "changed";
+
+            var flags = PCRE.PREG_OFFSET_CAPTURE | PCRE.PREG_UNMATCHED_AS_NULL;
+            Assert.AreEqual(1, PCRE.preg_match(pattern, new string(text.ToCharArray()), out var second, flags));
+            Assert.AreEqual("bc", second[0].Array[0].String);
+            Assert.AreEqual(2048L, second[0].Array[1].ToLong());
+            Assert.IsTrue(second[1].Array[0].IsNull);
+            Assert.AreEqual(-1L, second[1].Array[1].ToLong());
+            Assert.AreEqual("b", second[2].Array[0].String);
+            Assert.AreEqual(string.Empty, second[3].Array[0].String);
+            Assert.AreEqual(2049L, second[3].Array[1].ToLong());
+            second[2].Array[0] = "changed";
+
+            Assert.AreEqual(1, PCRE.preg_match(pattern, text, out var third, PCRE.PREG_OFFSET_CAPTURE));
+            Assert.AreEqual(string.Empty, third[1].Array[0].String);
+            Assert.AreEqual("b", third[2].Array[0].String);
+            Assert.AreEqual(1, PCRE.preg_match(pattern, text));
+            Assert.AreEqual(0, PCRE.preg_match(pattern, text, out _, offset: 2049));
+            Assert.AreEqual(0, PCRE.preg_match(pattern, prefix + "ba"));
+        }
+
+        [TestMethod]
+        public void RepeatedMatchesKeepNamedGroupsGlobalMatchesAndLargeGroupSets()
+        {
+            string text = new string('x', 2048) + "ab ab";
+            var many = "/" + string.Concat(System.Linq.Enumerable.Repeat("(x)", 17)) + "/";
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(1, PCRE.preg_match("/(?<letter>a)b/", text, out var named));
+                Assert.AreEqual("a", named["letter"].String);
+                Assert.AreEqual("a", named[1].String);
+                Assert.AreEqual(1, PCRE.preg_match(many, text, out var large));
+                Assert.AreEqual("x", large[17].String);
+                Assert.AreEqual(1, PCRE.preg_match("/(a)b/", text, out _));
+                Assert.AreEqual(2, PCRE.preg_match_all("/(a)b/", text, out var all));
+                Assert.AreEqual(2, all[1].Array.Count);
+            }
+        }
+
+        [TestMethod]
         public void RepeatedMissesRespectInputsOffsetsAndCaptureShape()
         {
             string text = new string('a', 4096) + "b";

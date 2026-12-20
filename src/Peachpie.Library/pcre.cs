@@ -542,8 +542,8 @@ namespace Pchp.Library
         public static int preg_match(string pattern, string subject)
         {
             subject ??= string.Empty;
-            bool remember = RegexMissKey.TryCreate(pattern, subject, out var key);
-            if (remember && key.IsKnownMiss) return 0;
+            bool remember = RegexScanKey.TryCreate(pattern, subject, out var key);
+            if (remember && key.TryGet(out var ranges)) return ranges.IsEmpty ? 0 : 1;
             if (!TryParseRegexp(pattern, out var regex)) return 0;
             if (regex.IsMatch(subject)) return 1;
             if (remember) key.Remember();
@@ -568,12 +568,26 @@ namespace Pchp.Library
 
             // Nonzero offsets change the search. Global matches have a different
             // empty result shape and still need the group information.
-            RegexMissKey key = default;
-            bool remember = !matchAll && offset == 0 && RegexMissKey.TryCreate(pattern, subject, out key);
-            if (remember && key.IsKnownMiss)
+            RegexScanKey key = default;
+            bool remember = !matchAll && offset == 0 && RegexScanKey.TryCreate(pattern, subject, out key);
+            if (remember && key.TryGet(out var ranges))
             {
-                matches = PhpArray.NewEmpty();
-                return 0;
+                if (ranges.IsEmpty)
+                {
+                    matches = PhpArray.NewEmpty();
+                    return 0;
+                }
+
+                // Flags affect the shape of the result, not the scan. Always
+                // materialize fresh values, including the nested offset arrays.
+                matches = new PhpArray(ranges.Length);
+                foreach (var (index, length) in ranges)
+                {
+                    var value = index >= 0 ? subject.Substring(index, length)
+                        : (flags & PREG_UNMATCHED_AS_NULL) != 0 ? null : string.Empty;
+                    matches.Add(NewArrayItem(value, index, (flags & PREG_OFFSET_CAPTURE) != 0));
+                }
+                return 1;
             }
 
             if (!TryParseRegexp(pattern, out var regex))
@@ -603,7 +617,8 @@ namespace Pchp.Library
 
                 if (!matchAll)
                 {
-                    GroupsToPhpArray(m.PcreGroups, (flags & PREG_OFFSET_CAPTURE) != 0, (flags & PREG_UNMATCHED_AS_NULL) != 0, matches);
+                    GroupsToPhpArray(m.PcreGroups, (flags & PREG_OFFSET_CAPTURE) != 0,
+                        (flags & PREG_UNMATCHED_AS_NULL) != 0, matches, remember ? subject : null, key);
                     return 1;
                 }
 
@@ -994,8 +1009,13 @@ namespace Pchp.Library
             }
         }
 
-        private static void GroupsToPhpArray(PerlRegex.PcreGroupCollection groups, bool offsetCapture, bool unmatchedAsNull, PhpArray result)
+        private static void GroupsToPhpArray(PerlRegex.PcreGroupCollection groups, bool offsetCapture, bool unmatchedAsNull,
+            PhpArray result, string subject = null, in RegexScanKey key = default)
         {
+            // Bound the size of each entry. Only keep offsets that reproduce
+            // the engine's exact text without retaining the subject or names.
+            Span<(int, int)> ranges = subject != null && groups.Count is > 0 and <= 16
+                ? stackalloc (int, int)[groups.Count] : default;
             for (var i = 0; i < groups.Count; i++)
             {
                 var g = groups[i];
@@ -1006,11 +1026,24 @@ namespace Pchp.Library
                 // All groups should be named.
                 if (g.IsNamedGroup)
                 {
+                    ranges = default;
                     result[g.Name] = item.DeepCopy();
+                }
+                else if (!ranges.IsEmpty)
+                {
+                    if (!g.Success)
+                        ranges[i] = (-1, 0);
+                    else if ((uint)index <= (uint)subject.Length &&
+                        subject.AsSpan(index).StartsWith(value.AsSpan(), StringComparison.Ordinal))
+                        ranges[i] = (index, value.Length);
+                    else
+                        ranges = default;
                 }
 
                 result[i] = item;
             }
+
+            if (!ranges.IsEmpty) key.Remember(ranges);
         }
     }
 }
