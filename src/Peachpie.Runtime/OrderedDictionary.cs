@@ -271,6 +271,10 @@ namespace Pchp.Core
         /// </summary>
         private int _refs;
 
+        // Empty literals share this table for the lifetime of the process. Keep it
+        // permanently shared without contending on its reference count per request.
+        internal static readonly OrderedDictionary SharedEmpty = new OrderedDictionary { _refs = 1 };
+
         private static bool _isPowerOfTwo(uint x) => (x & (x - 1)) == 0;
 
         private static uint _tableSize(uint capacity)
@@ -308,47 +312,53 @@ namespace Pchp.Core
         /// <summary>
         /// Creates clone of the given object.
         /// </summary>
-        private OrderedDictionary(OrderedDictionary/*<TValue>*/ from)
+        private OrderedDictionary(OrderedDictionary from, bool grow)
         {
             if (from == null) throw new ArgumentNullException(nameof(from));
 
-            _mask = from._mask;
-            _size = from._size;
+            // A full shared table would otherwise be copied and immediately resized.
+            _size = grow ? from.NextSize() : from._size;
+            _mask = grow ? _size - 1 : from._mask;
             _dataUsed = from._dataUsed;
-
+            _dataDeleted = from._dataDeleted;
+            _maxIntKey = from._maxIntKey;
             _data = ArrayHelper.GetBucketArray(_size);
+            CopyBucketsFrom(from);
 
             if (from._hash != null)
             {
                 _hash = ArrayHelper.GetIntArray(_size);
-                Array.Copy(from._hash, 0, _hash, 0, _size);
+                if (grow)
+                    _rehash();
+                else
+                    Array.Copy(from._hash, 0, _hash, 0, _size);
             }
-
-            _dataDeleted = from._dataDeleted;
-            //nInternalPointer = from.nInternalPointer;
-            _maxIntKey = from._maxIntKey;
-            CopyBucketsFrom(from);
         }
 
         internal OrderedDictionary/*!*/AddRef()
         {
-            Interlocked.Increment(ref _refs);
+            if (this != SharedEmpty)
+                Interlocked.Increment(ref _refs);
             return this;
         }
 
-        private void _decRef()
+        internal void DropRef()
         {
-            Interlocked.Decrement(ref _refs);
+            if (this != SharedEmpty)
+                Interlocked.Decrement(ref _refs);
         }
 
         /// <summary>
         /// Releases one <see cref="_refs"/> and creates new deeply copied instance of <see cref="OrderedDictionary"/>.
         /// </summary>
-        internal OrderedDictionary/*!*/ReleaseRef()
+        internal OrderedDictionary ReleaseRef(bool append = false)
         {
-            var clone = new OrderedDictionary(this);
+            if (this == SharedEmpty)
+                return new OrderedDictionary();
 
-            _decRef();
+            var clone = new OrderedDictionary(this, append && _dataUsed == _size);
+
+            DropRef();
 
             Debug.Assert(_refs >= 0);
 
@@ -356,6 +366,9 @@ namespace Pchp.Core
 
             return clone;
         }
+
+        internal OrderedDictionary ReleaseRefForWrite(IntStringKey key) =>
+            ReleaseRef(append: _dataUsed != 0 && _dataUsed == _size && !ContainsKey(key));
 
         private void CopyBucketsFrom(OrderedDictionary cloned_from)
         {
@@ -403,9 +416,11 @@ namespace Pchp.Core
             _maxIntKey = -1;
         }
 
+        private uint NextSize() => _size == 0 ? _defaultCapacity : checked(_size * 2);
+
         private void _resize()
         {
-            uint size = _size == 0 ? _defaultCapacity : checked(_size * 2);
+            uint size = NextSize();
             Debug.Assert(size > _size);
             Debug.Assert(_isPowerOfTwo(size));
 
@@ -1833,7 +1848,7 @@ namespace Pchp.Core
 
             public override void Dispose()
             {
-                UnderlayingArray._decRef();
+                UnderlayingArray.DropRef();
                 base.Dispose();
             }
         }

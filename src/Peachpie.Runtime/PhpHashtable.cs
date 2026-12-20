@@ -48,6 +48,12 @@ namespace Pchp.Core
             this.table = this.table.ReleaseRef();
         }
 
+        internal void EnsureWritable(IntStringKey key)
+        {
+            if (table.IsShared)
+                table = table.ReleaseRefForWrite(key);
+        }
+
         #endregion
 
         #region Constructors
@@ -382,9 +388,17 @@ namespace Pchp.Core
         /// </summary>
         public virtual void Clear()
         {
-            this.EnsureWritable();
-
-            table.Clear();
+            if (table.IsShared)
+            {
+                // Other owners keep their snapshot. No values need to be copied.
+                var previous = table;
+                table = OrderedDictionary.SharedEmpty;
+                previous.DropRef();
+            }
+            else
+            {
+                table.Clear();
+            }
         }
 
         /// <summary>
@@ -493,7 +507,8 @@ namespace Pchp.Core
 
         public int Add(PhpValue value)
         {
-            this.EnsureWritable();
+            if (table.IsShared)
+                table = table.ReleaseRef(append: true);
 
             table.Add(value);
 
@@ -552,7 +567,11 @@ namespace Pchp.Core
 
         public virtual bool Remove(IntStringKey key)
         {
-            this.EnsureWritable();
+            if (table.IsShared)
+            {
+                if (!table.ContainsKey(key)) return false;
+                Unshare();
+            }
             return this.table.Remove(key);
         }
 
@@ -619,14 +638,7 @@ namespace Pchp.Core
         /// Add an item onto the end of this array.
         /// </summary>
         /// <param name="value">Value to be added.</param>
-        /// <remarks>This method is supposed to be called on newly created arrays. Several checks are not performed to enhance performance of arrays initialization.</remarks>
-        protected void AddToEnd(PhpValue value)
-        {
-            Debug.Assert(!this.table.IsShared, "This method is supposed to be called on newly created arrays which cannot be shared!");
-            Debug.Assert(this.GetType() == typeof(PhpArray), "This method is not supposed to be called on PHpArray's inherited class!");
-
-            table.Add(value);
-        }
+        protected void AddToEnd(PhpValue value) => Add(value);
 
         /// <summary>
         /// Adds an entry into the table at its logical end. 
@@ -809,11 +821,7 @@ namespace Pchp.Core
         public PhpValue this[string skey]
         {
             get => table[skey];
-            set
-            {
-                this.EnsureWritable();
-                table[skey] = value;
-            }
+            set => this[IntStringKey.FromString(skey)] = value;
         }
 
         /// <summary>
@@ -824,11 +832,7 @@ namespace Pchp.Core
         public PhpValue this[int ikey]
         {
             get => table[ikey];
-            set
-            {
-                this.EnsureWritable();
-                table[ikey] = value;
-            }
+            set => this[new IntStringKey(ikey)] = value;
         }
 
         /// <summary>
@@ -839,11 +843,7 @@ namespace Pchp.Core
         public PhpValue this[long lkey]
         {
             get => table[lkey];
-            set
-            {
-                this.EnsureWritable();
-                table[lkey] = value;
-            }
+            set => this[new IntStringKey(lkey)] = value;
         }
 
         /// <summary>
@@ -856,7 +856,7 @@ namespace Pchp.Core
             get => table[key];
             set
             {
-                this.EnsureWritable();
+                EnsureWritable(key);
                 table[key] = value;
             }
         }

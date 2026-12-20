@@ -8,6 +8,125 @@ namespace Peachpie.Runtime.Tests
     public class SmallArrayTests
     {
         [TestMethod]
+        public void EmptyLiteralsAndSharedRangesDetachBeforeWriting()
+        {
+            var first = PhpArray.NewEmpty();
+            var other = first.DeepCopy();
+            first.AddRange(new[] { "one", "two" });
+            other.GetItemRef(new IntStringKey("key")) = "value";
+            var copy = first.DeepCopy();
+            copy.AddRange(new PhpValue[] { "three" });
+            Assert.AreEqual(2, first.Count);
+            Assert.AreEqual("three", copy[2].String);
+            Assert.AreEqual(1, other.Count);
+            Assert.AreEqual("value", other["key"].String);
+            Assert.AreEqual(0, PhpArray.Empty.Count);
+            Assert.AreEqual(0, PhpArray.NewEmpty().Count);
+        }
+
+        [TestMethod]
+        public void ConcurrentEmptyLiteralsDoNotShareWrites()
+        {
+            System.Threading.Tasks.Parallel.For(0, 1000, i =>
+            {
+                var array = PhpArray.NewEmpty();
+                array.AddValue(i);
+                array["key"] = i;
+                Assert.AreEqual(2, array.Count);
+                Assert.AreEqual((long)i, array[0].Long);
+                Assert.AreEqual((long)i, array["key"].Long);
+            });
+            Assert.AreEqual(0, PhpArray.Empty.Count);
+        }
+
+        [TestMethod]
+        public void GrowingSharedTableRehashesCollisionsAndPreservesHoles()
+        {
+            var original = new PhpArray(4) { [8] = "one", [16] = "drop", [24] = "three", ["nested"] = new PhpArray { "old" } };
+            original.Remove(new IntStringKey(16));
+            var copy = original.DeepCopy();
+            copy.SetItemValue(new IntStringKey("added"), "four");
+            copy.AddValue("five");
+            ((PhpArray)copy.EnsureItemArray(new IntStringKey("nested")))[0] = "new";
+
+            Assert.AreEqual("one", copy[8].String);
+            Assert.AreEqual("three", copy[24].String);
+            Assert.IsFalse(copy.ContainsKey(new IntStringKey(16)));
+            Assert.AreEqual("four", copy["added"].String);
+            Assert.AreEqual("five", copy[25].String);
+            Assert.AreEqual("old", original["nested"].Array[0].String);
+            Assert.AreEqual(3, original.Count);
+            Assert.AreEqual(5, copy.Count);
+        }
+
+        [TestMethod]
+        public void SharedPackedWritesKeepNumericKeysAndReferencesIndependent()
+        {
+            var original = new PhpArray(2) { "a", "b" };
+            var appended = original.DeepCopy();
+            appended.AddValue("c");
+            Assert.AreEqual("c", appended[2].String);
+
+            var keyed = original.DeepCopy();
+            keyed["1"] = "changed";
+            keyed["2"] = "new";
+            Assert.AreEqual(3, keyed.Count);
+            Assert.AreEqual("changed", keyed[1].String);
+            Assert.AreEqual("new", keyed[2].String);
+
+            var byRef = original.DeepCopy();
+            byRef.GetItemRef(new IntStringKey(0)) = "updated";
+            var extended = original.DeepCopy();
+            extended.GetItemRef(new IntStringKey(8)) = "extra";
+            Assert.AreEqual("updated", byRef[0].String);
+            Assert.AreEqual("extra", extended[8].String);
+            Assert.AreEqual("a", original[0].String);
+            Assert.AreEqual("b", original[1].String);
+            Assert.AreEqual(2, original.Count);
+        }
+
+        [TestMethod]
+        public void MissingRemovalKeepsSharedTableAndClearDropsOnlyOneOwner()
+        {
+            var table = new OrderedDictionary();
+            var original = new PhpArray(table) { ["present"] = PhpValue.Null, [10] = "ten" };
+            var copy = original.DeepCopy();
+            Assert.IsFalse(copy.Remove(new IntStringKey("missing")));
+            Assert.IsTrue(table.IsShared);
+            copy.Clear();
+            Assert.IsFalse(table.IsShared);
+            copy.AddValue("reset");
+            Assert.AreEqual("reset", copy[0].String);
+            Assert.AreEqual("ten", original[10].String);
+            var second = original.DeepCopy();
+            Assert.IsTrue(second.Remove(new IntStringKey("present")));
+            Assert.IsTrue(original.ContainsKey(new IntStringKey("present")));
+            Assert.AreEqual(1, second.Count);
+        }
+
+        [TestMethod]
+        public void FullSharedAppendAllocatesNoMoreThanAnAlreadyReservedCopy()
+        {
+            static long Measure(PhpArray source)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++)
+                {
+                    var copy = source.DeepCopy();
+                    copy.AddValue("next");
+                    GC.KeepAlive(copy);
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            var full = new PhpArray(4) { "a", "b", "c", "d" };
+            var reserved = new PhpArray(8) { "a", "b", "c", "d" };
+            Measure(full);
+            Measure(reserved);
+            Assert.IsTrue(Measure(full) <= Measure(reserved));
+        }
+
+        [TestMethod]
         public void SmallArraysGrowFromPackedToMixedAndKeepInsertionOrder()
         {
             for (int capacity = 0; capacity <= 8; capacity++)

@@ -34,13 +34,13 @@ namespace Pchp.Core
         /// Empty array singleton.
         /// Must not be modified.
         /// </summary>
-        public static readonly PhpArray Empty = new PhpArray();
+        public static readonly PhpArray Empty = new PhpArray(OrderedDictionary.SharedEmpty);
 
         /// <summary>
         /// Fast creation of an empty array
         /// by referencing internal structure of empty singleton.
         /// </summary>
-        public static PhpArray NewEmpty() => Empty.DeepCopy();
+        public static PhpArray NewEmpty() => new PhpArray(OrderedDictionary.SharedEmpty);
 
         /// <summary>
         /// Helper property used by visitor algorithms.
@@ -335,7 +335,11 @@ namespace Pchp.Core
         /// <summary>
         /// Gets reference (<c>ref</c> <see cref="PhpValue"/>) to the item at given index.
         /// </summary>
-        public ref PhpValue GetItemRef(IntStringKey key) => ref table.EnsureValue(key);
+        public ref PhpValue GetItemRef(IntStringKey key)
+        {
+            EnsureWritable(key);
+            return ref table.EnsureValue(key);
+        }
 
         /// <summary>
         /// Gets value indicating the PHP variable is empty (empty array).
@@ -815,7 +819,7 @@ namespace Pchp.Core
 
         public void SetItemValue(IntStringKey key, PhpValue value)
         {
-            this.EnsureWritable();
+            EnsureWritable(key);
             table.AssignValue(key, value);
         }
 
@@ -833,7 +837,7 @@ namespace Pchp.Core
 
         public void SetItemAlias(IntStringKey key, PhpAlias alias)
         {
-            this.EnsureWritable();
+            EnsureWritable(key);
 
             // TODO: ReleaseRef of previous value if any
 
@@ -867,20 +871,17 @@ namespace Pchp.Core
 
         public PhpAlias EnsureItemAlias(IntStringKey key)
         {
-            this.EnsureWritable();
-            return PhpValue.EnsureAlias(ref table.EnsureValue(key));
+            return PhpValue.EnsureAlias(ref GetItemRef(key));
         }
 
         public object EnsureItemObject(IntStringKey key)
         {
-            this.EnsureWritable();
-            return PhpValue.EnsureObject(ref table.EnsureValue(key));
+            return PhpValue.EnsureObject(ref GetItemRef(key));
         }
 
         public IPhpArray EnsureItemArray(IntStringKey key)
         {
-            this.EnsureWritable();
-            return PhpValue.EnsureArray(ref table.EnsureValue(key));
+            return PhpValue.EnsureArray(ref GetItemRef(key));
         }
 
         public void RemoveKey(IntStringKey key) => this.Remove(key);
