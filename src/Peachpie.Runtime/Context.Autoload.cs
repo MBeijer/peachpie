@@ -91,14 +91,8 @@ namespace Pchp.Core
                 fullName = fullName[1..];
             }
 
-            if (s_typeMap.TryGetType(fullName, out var tinfo, out var autoload) && tinfo != null)
+            if (s_typeMap.TryGetType(fullName, onlyAllowed, out var tinfo, out var autoload) && tinfo != null)
             {
-                if (onlyAllowed && autoload == 0)
-                {
-                    // type was not marked as to be autoloaded
-                    return null;
-                }
-
                 if (autoload == PhpTypeAttribute.AutoloadAllowNoSideEffect)
                 {
                     _types.DeclareType(tinfo);

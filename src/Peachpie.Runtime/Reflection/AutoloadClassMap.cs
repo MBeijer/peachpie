@@ -16,6 +16,10 @@ namespace Pchp.Core.Reflection
     {
         private readonly Dictionary<string, TypeNode> _typemap = new Dictionary<string, TypeNode>(StringComparer.InvariantCultureIgnoreCase);
 
+        // Registrations are additive. Until the first allowed declaration is loaded,
+        // restricted lookups can pass straight through to the SPL autoloaders.
+        private bool _hasAutoloadableTypes;
+
         private struct TypeNode
         {
             public readonly byte   AutoloadFlag;
@@ -103,14 +107,16 @@ namespace Pchp.Core.Reflection
             }
 
             _typemap[tinfo.Name] = node;
+            _hasAutoloadableTypes |= node.AutoloadFlag != 0;
 
             //
             return node.AutoloadFlag;
         }
 
-        public bool TryGetType(string fullName, out PhpTypeInfo? tinfo, out byte autoload)
+        public bool TryGetType(string fullName, bool onlyAllowed, out PhpTypeInfo? tinfo, out byte autoload)
         {
-            if (_typemap.TryGetValue(fullName, out var node))
+            if ((!onlyAllowed || _hasAutoloadableTypes) && _typemap.TryGetValue(fullName, out var node) &&
+                (!onlyAllowed || node.AutoloadFlag != 0))
             {
                 autoload = node.AutoloadFlag;
                 tinfo = node.SingleTypeInfo();
