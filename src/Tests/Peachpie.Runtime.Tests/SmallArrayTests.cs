@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pchp.Core;
 
@@ -7,6 +8,98 @@ namespace Peachpie.Runtime.Tests
     [TestClass]
     public class SmallArrayTests
     {
+        [TestMethod]
+        public void SizedArraysCanReserveFewerBucketsThanTheHashCapacity()
+        {
+            static long Measure(int capacity, int count)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++)
+                {
+                    var array = new PhpArray(capacity);
+                    for (int j = 0; j < count; j++) array.AddValue(j);
+                    GC.KeepAlive(array);
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            Measure(17, 17);
+            Measure(32, 17);
+            Assert.IsTrue(Measure(17, 17) < Measure(32, 17));
+            // Near a power of two, leave space for the next append.
+            Assert.IsTrue(Measure(127, 128) <= Measure(128, 128));
+        }
+
+        [TestMethod]
+        public void SizedArraysGrowAcrossHashBoundariesWithoutLosingCollisions()
+        {
+            // Hash slot 7 lies outside the initial six data buckets.
+            var source = new PhpArray(6);
+            for (int i = 0; i < 6; i++) source[7 + i * 32] = i;
+            source.Remove(new IntStringKey(39));
+            var updated = source.DeepCopy();
+            updated[71] = 100;
+            Assert.AreEqual(2L, source[71].Long);
+            Assert.AreEqual(100L, updated[71].Long);
+
+            var shared = source.DeepCopy();
+            foreach (var array in new[] { shared, source })
+            {
+                for (int i = 6; i < 18; i++)
+                {
+                    array[7 + i * 32] = i;
+                    Assert.IsFalse(array.ContainsKey(new IntStringKey(39)));
+                    for (int j = 0; j <= i; j++)
+                        if (j != 1) Assert.AreEqual((long)j, array[7 + j * 32].Long);
+                }
+                array.AddValue("last");
+                Assert.AreEqual("last", array[7 + 17 * 32 + 1].String);
+            }
+            Assert.AreEqual(5, updated.Count);
+        }
+
+        [TestMethod]
+        public void ReorderingAndSplicingMaintainSizedArrayIndexes()
+        {
+            var array = new PhpArray(5) { "a", "b", "c", "d", "e" };
+            array.Reverse();
+            array.Shuffle(new Random(42));
+            var byKey = Comparer<KeyValuePair<IntStringKey, PhpValue>>.Create((x, y) => x.Key.CompareTo(y.Key));
+            array.Sort(byKey);
+            for (int i = 0; i < 5; i++) Assert.AreEqual(((char)('a' + i)).ToString(), array[i].String);
+
+            array.Prepend("prefix", "start");
+            var removed = array.ReindexAndReplace(2, 3, new PhpValue[] { "x", "y" });
+            Assert.AreEqual("b", removed[0].String);
+            Assert.AreEqual("d", removed[2].String);
+            Assert.AreEqual("start", array["prefix"].String);
+            Assert.AreEqual("y", array[2].String);
+            Assert.AreEqual("e", array[3].String);
+            array.AddValue("last");
+            Assert.AreEqual("last", array[4].String);
+        }
+
+        [TestMethod]
+        public void SetOperationsCompactSparseInputAndSupportSubsequentGrowth()
+        {
+            static int Key(int i) => i * 16 + 7;
+            var input = new PhpArray(64);
+            for (int i = 0; i < 30; i++) input[Key(i)] = i;
+            for (int i = 1; i < 25; i++) input.Remove(new IntStringKey(Key(i)));
+
+            var byKey = Comparer<KeyValuePair<IntStringKey, PhpValue>>.Create((x, y) => x.Key.CompareTo(y.Key));
+            var result = input.SetOperation(SetOperations.Difference, new[] { new PhpArray { [Key(25)] = 25 } }, byKey);
+            Assert.AreEqual(5, result.Count);
+            Assert.IsFalse(result.ContainsKey(new IntStringKey(Key(25))));
+            Assert.AreEqual(25L, input[Key(25)].Long);
+            result["next"] = "value";
+            result.AddValue(30);
+            Assert.AreEqual(0L, result[Key(0)].Long);
+            Assert.AreEqual(29L, result[Key(29)].Long);
+            Assert.AreEqual(30L, result[Key(29) + 1].Long);
+            Assert.AreEqual("value", result["next"].String);
+        }
+
         [TestMethod]
         public void EmptyLiteralsAndSharedRangesDetachBeforeWriting()
         {

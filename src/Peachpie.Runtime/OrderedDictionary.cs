@@ -255,13 +255,12 @@ namespace Pchp.Core
 
         private const int _invalidIndex = -1;
 
-        private uint          _mask;             // (_size - 1) bit mask of the table physical size
+        private int           _mask;              // _hash.Length - 1 when indexed
         private Bucket[]/*!*/ _data;     // table
         private int[]/*!*/    _hash;        // hash indices
         private int           _dataUsed;          // number of used elements so far => Index for next insertion
         private int           _dataDeleted;       // number of deleted elements within (0.._dataUsed] => Count = _dataUsed - _dataDeleted
 
-        private uint          _size;             // physical size of the table (power of 2)
         //int nInternalPointer;   // intrinsic enumerator pointer
         private long _maxIntKey;        // the maximum used integer key, used for adding elements at the end of collection. Always greater or equal to -1.
 
@@ -279,7 +278,6 @@ namespace Pchp.Core
 
         private static uint _tableSize(uint capacity)
         {
-            // Sized literals and slices can start with just one or two buckets.
             return System.Numerics.BitOperations.RoundUpToPowerOf2(capacity);
         }
 
@@ -301,7 +299,7 @@ namespace Pchp.Core
 
         public OrderedDictionary(uint capacity)
         {
-            _initialize(_tableSize(capacity));
+            _initialize(capacity);
         }
 
         public OrderedDictionary()
@@ -317,21 +315,22 @@ namespace Pchp.Core
             if (from == null) throw new ArgumentNullException(nameof(from));
 
             // A full shared table would otherwise be copied and immediately resized.
-            _size = grow ? from.NextSize() : from._size;
-            _mask = grow ? _size - 1 : from._mask;
             _dataUsed = from._dataUsed;
             _dataDeleted = from._dataDeleted;
             _maxIntKey = from._maxIntKey;
-            _data = ArrayHelper.GetBucketArray(_size);
+            _data = ArrayHelper.GetBucketArray(grow ? from.NextSize() : (uint)from._data.Length);
             CopyBucketsFrom(from);
 
             if (from._hash != null)
             {
-                _hash = ArrayHelper.GetIntArray(_size);
-                if (grow)
+                if (_data.Length > from._hash.Length)
                     _rehash();
                 else
-                    Array.Copy(from._hash, 0, _hash, 0, _size);
+                {
+                    _mask = from._mask;
+                    _hash = ArrayHelper.GetIntArray((uint)from._hash.Length);
+                    Array.Copy(from._hash, _hash, _hash.Length);
+                }
             }
         }
 
@@ -356,7 +355,7 @@ namespace Pchp.Core
             if (this == SharedEmpty)
                 return new OrderedDictionary();
 
-            var clone = new OrderedDictionary(this, append && _dataUsed == _size);
+            var clone = new OrderedDictionary(this, append && _dataUsed == _data.Length);
 
             DropRef();
 
@@ -368,7 +367,7 @@ namespace Pchp.Core
         }
 
         internal OrderedDictionary ReleaseRefForWrite(IntStringKey key) =>
-            ReleaseRef(append: _dataUsed != 0 && _dataUsed == _size && !ContainsKey(key));
+            ReleaseRef(append: _dataUsed != 0 && _dataUsed == _data.Length && !ContainsKey(key));
 
         private void CopyBucketsFrom(OrderedDictionary cloned_from)
         {
@@ -403,28 +402,27 @@ namespace Pchp.Core
 
         private void _initialize(uint size)
         {
-            // Empty arrays stay packed and share only the zero-length backing array.
-            Debug.Assert(size == 0 || _isPowerOfTwo(size));
-
-            _mask = size == 0 ? 0 : size - 1;
-            _data = ArrayHelper.GetBucketArray(size);
+            // Only the index needs a power of two. Offer an intermediate bucket
+            // capacity (3, 6, 12, ...) without forcing a resize just below each power.
+            uint full = _tableSize(size);
+            uint compact = full - (full >> 2);
+            _data = ArrayHelper.GetBucketArray(size <= compact ? compact : full);
             _hash = null; // no keys
             _dataUsed = 0;
             _dataDeleted = 0;
-            _size = size;
             //nInternalPointer = _invalidIndex;
             _maxIntKey = -1;
         }
 
-        private uint NextSize() => _size == 0 ? _defaultCapacity : checked(_size * 2);
+        private uint NextSize() => _data.Length == 0 ? _defaultCapacity : _tableSize((uint)_data.Length + 1);
 
         private void _resize()
         {
             uint size = NextSize();
-            Debug.Assert(size > _size);
+            Debug.Assert(size > _data.Length);
             Debug.Assert(_isPowerOfTwo(size));
 
-            if (_size == 0)
+            if (_data.Length == 0)
             {
                 _data = ArrayHelper.GetBucketArray(size);
             }
@@ -433,23 +431,25 @@ namespace Pchp.Core
                 ArrayHelper.Resize(ref _data, _dataUsed, size);
             }
 
-            _mask = size - 1;
-            _size = size;
-
-            if (this._hash != null)
+            // Growing into the existing index range preserves all collision chains.
+            if (_hash != null && size > _hash.Length)
             {
-                _createhash();
+                _rehash();
             }
         }
 
         private void _rehash()
         {
-            var data = this._data.AsSpan(0, (int)_size);
-            var hash = this._hash.AsSpan(0, (int)_size);
+            // Reuse the index when the buckets have grown within its existing range.
+            if (_hash == null || _hash.Length < _data.Length)
+            {
+                var size = _tableSize((uint)_data.Length);
+                _mask = (int)(size - 1);
+                ArrayHelper.Free(Interlocked.Exchange(ref _hash, ArrayHelper.GetIntArray(size)));
+            }
 
-            Debug.Assert(hash.Length != 0, "no hash");
-            Debug.Assert(data.Length == hash.Length, "internal array size mismatch");
-
+            var data = _data.AsSpan();
+            var hash = _hash.AsSpan();
             hash.Fill(_invalidIndex);  // some optimizations
             //Array.Fill(hash, _invalidIndex);  // simple for-loop
 
@@ -474,16 +474,7 @@ namespace Pchp.Core
             _debug_check();
         }
 
-        private void _createhash()
-        {
-            ArrayHelper.Free(
-                Interlocked.Exchange(ref this._hash, ArrayHelper.GetIntArray(this._size))
-            );
-
-            _rehash();
-        }
-
-        private int _index(IntStringKey key) => unchecked((int)_mask & (int)key.Integer);
+        private int _index(IntStringKey key) => unchecked(_mask & (int)key.Integer);
 
         [Conditional("DEBUG")]
         private void _debug_check()
@@ -826,7 +817,7 @@ namespace Pchp.Core
             */
 
             var i = _dataUsed;
-            if (i == _size)
+            if (i == _data.Length)
             {
                 _resize();
             }
@@ -845,7 +836,7 @@ namespace Pchp.Core
                 if (key.Integer != i || key.IsString)
                 {
                     // upgrade to index array:
-                    _createhash();
+                    _rehash();
                 }
             }
             else
@@ -898,7 +889,7 @@ namespace Pchp.Core
                         // deleting somewhere inside the allocated array:
                         _dataDeleted++;
 
-                        _createhash();
+                        _rehash();
                     }
 
                     return true;
@@ -1006,18 +997,11 @@ namespace Pchp.Core
             int count = values.Length;
             int used = checked(_dataUsed + count);
             var old = _data;
-            if (used > _size)
+            if (used > _data.Length)
             {
                 // Grow directly into the final layout, without copying or hashing twice.
                 uint size = _tableSize((uint)used);
                 _data = ArrayHelper.GetBucketArray(size);
-                _size = size;
-                _mask = size - 1;
-                if (_hash != null)
-                {
-                    ArrayHelper.Free(_hash);
-                    _hash = ArrayHelper.GetIntArray(size);
-                }
             }
 
             if (IsPacked)
@@ -1069,7 +1053,7 @@ namespace Pchp.Core
             if (this._dataDeleted == 0 || !this._data[0].IsDeleted)
             {
                 // move items and create hole at beginning:
-                if (this._dataUsed == this._size)
+                if (this._dataUsed == this._data.Length)
                 {
                     _resize();
                 }
@@ -1082,14 +1066,7 @@ namespace Pchp.Core
                 this._dataUsed++;
                 this._dataDeleted++;
 
-                if (this._hash == null)
-                {
-                    _createhash();
-                }
-                else
-                {
-                    _rehash();
-                }
+                _rehash();
             }
 
             Debug.Assert(this._hash != null); // must be indexed array (Count != 0 && there is deleted a bucket)
@@ -1195,7 +1172,7 @@ namespace Pchp.Core
 
             // shuffle and compact elements:
 
-            var newData = ArrayHelper.GetBucketArray(_size);
+            var newData = ArrayHelper.GetBucketArray((uint)_data.Length);
             var i = 0; // where to put next element
 
             var enumerator = GetEnumerator();
@@ -1227,13 +1204,6 @@ namespace Pchp.Core
             _dataUsed = i;
             //nInternalPointer = 0;
 
-            // always indexed array after shuffle:
-
-            if (this._hash == null)
-            {
-                this._hash = ArrayHelper.GetIntArray(this._size);
-            }
-
             _rehash();
         }
 
@@ -1249,7 +1219,7 @@ namespace Pchp.Core
 
             // copy elements in reverse order and compact:
 
-            var newData = ArrayHelper.GetBucketArray(_size);
+            var newData = ArrayHelper.GetBucketArray((uint)_data.Length);
             var i = Count; // where to put next element
 
             var enumerator = GetEnumerator();
@@ -1269,13 +1239,6 @@ namespace Pchp.Core
             _dataUsed = Count; // before changing _dataDeleted !!
             _dataDeleted = 0;
             //nInternalPointer = 0;
-
-            // always indexed array after shuffle:
-
-            if (this._hash == null)
-            {
-                this._hash = ArrayHelper.GetIntArray(this._size);
-            }
 
             _rehash();
         }
@@ -1326,15 +1289,7 @@ namespace Pchp.Core
                 this._dataDeleted = 0;
                 //this.nInternalPointer = 0;
 
-                //if (bucketcomparer.DidSwap) // TODO: is it correct?   // check the comparer swapped something, if not we don't have to _rehash()
-                {
-                    if (this._hash == null)
-                    {
-                        this._hash = ArrayHelper.GetIntArray(this._size);
-                    }
-
-                    _rehash();
-                }
+                _rehash();
             }
         }
 
@@ -1466,7 +1421,7 @@ namespace Pchp.Core
             // array_N[0..[N]._dataUsed]
             //
 
-            var result = new OrderedDictionary/*<TValue>*/(this._size)
+            var result = new OrderedDictionary((uint)Count)
             {
                 _dataUsed = this.Count
             };
@@ -1578,7 +1533,7 @@ namespace Pchp.Core
                 Array.Sort(resultIndexes, resultData, 0, result._dataUsed);
 
                 // create hash (result is most probably not packed array)
-                result._createhash();
+                result._rehash();
             }
 
             //
@@ -1651,8 +1606,7 @@ namespace Pchp.Core
             {
                 this._maxIntKey = key - 1;
 
-                if (_hash == null) this._createhash();
-                else this._rehash();
+                _rehash();
             }
         }
 
@@ -1754,11 +1708,10 @@ namespace Pchp.Core
             newself._dataDeleted = 0;
             if (n != 0)
             {
-                newself._createhash();
+                newself._rehash();
             }
             newself._debug_check();
 
-            _size = newself._size;
             _mask = newself._mask;
             _data = newself._data;
             _hash = newself._hash;
