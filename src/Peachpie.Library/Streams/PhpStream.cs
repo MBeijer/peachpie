@@ -646,7 +646,7 @@ namespace Pchp.Library.Streams
 
         #region Buffered Reading
 
-        private int ReadBufferScan(out int nlpos)
+        private int ReadBufferScan(bool findLineEnd, out int nlpos)
         {
             var total = 0;
             nlpos = -1;
@@ -657,7 +657,7 @@ namespace Pchp.Library.Streams
             {
                 var read = o.Length;
 
-                if ((nlpos == -1) && (total <= readPosition) && (total + read > readPosition))
+                if (findLineEnd && (nlpos == -1) && (total <= readPosition) && (total + read > readPosition))
                 {
                     // Find the first occurence of \n.
                     nlpos = total + FindEoln(o, readPosition - total);
@@ -675,14 +675,7 @@ namespace Pchp.Library.Streams
         /// Gets the number of <c>byte</c>s or <c>char</c>s available
         /// in the <see cref="readBuffers"/>.
         /// </summary>
-        protected int ReadBufferLength
-        {
-            get
-            {
-                int nlpos;
-                return ReadBufferScan(out nlpos);
-            }
-        }
+        protected int ReadBufferLength => ReadBufferScan(false, out _);
 
         /// <summary>
         /// Fills the <see cref="readBuffers"/> with more data from the underlying stream
@@ -693,13 +686,13 @@ namespace Pchp.Library.Streams
         /// data as returned from the last stream filter or <b>null</b> in case of an error or <c>EOF</c>.</returns>
         protected TextElement ReadFiltered(int chunkSize)
         {
-            var chunk = new byte[chunkSize];
             var filtered = TextElement.Null;
 
             while (filtered.IsNull)
             {
                 // Read data until there is an output or error or EOF.
                 if (RawEof) return TextElement.Null;
+                var chunk = new byte[chunkSize];
                 var read = RawRead(chunk, 0, chunkSize);
                 if (read <= 0)
                 {
@@ -715,6 +708,9 @@ namespace Pchp.Library.Streams
                 }
                 filtered = new TextElement(chunk);
 
+                // Checking the file length again is only needed to signal the
+                // final chunk to filters.
+                if (!IsReadFiltered) return filtered;
                 var closing = RawEof;
 
                 if (textReadFilter != null)
@@ -861,6 +857,14 @@ namespace Pchp.Library.Streams
 
             var peek = readBuffers.Peek().AsBytes(_encoding.StringEncoding);
             Debug.Assert(peek.Length >= readPosition);
+
+            // ReadFiltered owns unfiltered chunks. Transfer a whole chunk once
+            // dequeued, but never expose storage a filter could be reusing.
+            if (readPosition == 0 && peek.Length == length && readFilters == null && textReadFilter == null)
+            {
+                DropReadBuffer();
+                return peek;
+            }
 
             //
             var data = new byte[length];
@@ -1072,7 +1076,7 @@ namespace Pchp.Library.Streams
             }
 
             // Try to fill the buffers with enough data (to satisfy length).
-            int nlpos, buffered = ReadBufferScan(out nlpos), read = 0, newLength = length;
+            int nlpos, buffered = ReadBufferScan(ending, out nlpos), read = 0, newLength = length;
             var data = TextElement.Null;
 
             if (ending && (nlpos >= readPosition))
@@ -1403,29 +1407,31 @@ namespace Pchp.Library.Streams
                 return null;
             }
 
-            var result = new MemoryStream();
+            if (maxLength == 0 || Eof) return Array.Empty<byte>();
 
-            if (maxLength >= 0)
+            MemoryStream result = null;
+            while (true)
             {
-                while (maxLength > 0 && !Eof)
-                {
-                    var data = ReadBytes(maxLength);
-                    if (data.Length == 0) break; // EOF or error.
-                    maxLength -= data.Length;
-                    result.Write(data, 0, data.Length);
-                }
-            }
-            else
-            {
-                while (!Eof)
-                {
-                    var data = ReadMaximumBytes();
-                    if (data.Length == 0) break; // EOF or error.
-                    result.Write(data, 0, data.Length);
-                }
+                // ReadMaximumBytes consumes a whole packet, including its prefix.
+                // Respect the current position when a previous read split it.
+                var data = maxLength > 0 ? ReadBytes(maxLength)
+                    : readPosition > 0 ? ReadBytes(GetNextDataLength() - readPosition)
+                    : ReadMaximumBytes();
+                if (data.Length == 0) break;
+                if (maxLength > 0) maxLength = Math.Max(0, maxLength - data.Length);
+
+                // Most files and bounded reads fit in one packet. Only allocate
+                // an accumulator when there is more data or a filter owns it.
+                var done = maxLength == 0 || Eof;
+                if (done && result == null && readFilters == null && textReadFilter == null)
+                    return data;
+
+                result ??= new MemoryStream();
+                result.Write(data, 0, data.Length);
+                if (done) break;
             }
 
-            return result.ToArray();
+            return result?.ToArray() ?? Array.Empty<byte>();
         }
 
         #endregion
