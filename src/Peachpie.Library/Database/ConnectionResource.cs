@@ -276,28 +276,29 @@ namespace Pchp.Library.Database
 
             try
             {
-                var/*!*/reader = _pendingReader = command.ExecuteReader();
-
-                if (skipResults)
+                // The result owns buffered rows and metadata, not the live reader.
+                // Release the provider before returning control to PHP or the host.
+                using (var reader = command.ExecuteReader())
                 {
-                    // reads all data:
-                    do { while (reader.Read()) ; } while (reader.NextResult());
+                    if (skipResults)
+                    {
+                        do { while (reader.Read()) ; } while (reader.NextResult());
+                    }
+                    else
+                    {
+                        LastResult = null;
+                        result = GetResult(reader, convertTypes);
+                        result.Reader = null;
+                        result.command = command;
+                    }
                 }
-                else
-                {
-                    LastResult = null;
 
-                    // read all data into PhpDbResult:
-                    result = GetResult(reader, convertTypes);
-                    result.command = command;
-
-                    LastResult = result;
-                }
-
+                if (!skipResults) LastResult = result;
                 OnSuccess();
             }
             catch (Exception e)
             {
+                result = null;
                 OnException(e, string.Format(LibResources.command_execution_failed, GetExceptionMessage(e)));
             }
 
@@ -309,21 +310,22 @@ namespace Pchp.Library.Database
 		/// Re-executes a command associated with a specified result resource to get schema of the command result.
 		/// </summary>
 		/// <param name="result">The result resource.</param>
-		internal void ReexecuteSchemaQuery(ResultResource/*!*/ result)
+		internal IDataReader ReexecuteSchemaQuery(ResultResource/*!*/ result)
         {
-            if (!Connect() || result.Command == null) return;
+            if (!Connect() || result.Command == null) return null;
 
             ClosePendingReader();
 
             try
             {
-                result.Reader = _pendingReader = result.Command.ExecuteReader(CommandBehavior.KeyInfo | CommandBehavior.SchemaOnly);
-
+                var reader = result.Command.ExecuteReader(CommandBehavior.KeyInfo | CommandBehavior.SchemaOnly);
                 OnSuccess();
+                return reader;
             }
             catch (Exception e)
             {
                 OnException(e, string.Format(LibResources.command_execution_failed, GetExceptionMessage(e)));
+                return null;
             }
         }
 

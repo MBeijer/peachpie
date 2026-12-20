@@ -17,6 +17,10 @@ namespace Pchp.Library
     [PhpExtension(PhpExtensionAttribute.KnownExtensionNames.Standard)]
     public static partial class PhpSerialization
     {
+        // The built-in reader can decode string slices directly from this buffer.
+        private static MemoryStream OpenInput(byte[] bytes) =>
+            new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
+
         #region Serializer
 
         /// <summary>
@@ -69,7 +73,8 @@ namespace Pchp.Library
             /// <returns>The deserialized object graph or <B>false</B> on error.</returns>
             public PhpValue Deserialize(Context ctx, PhpString data, RuntimeTypeHandle caller /*, allowed_classes */)
             {
-                var stream = new MemoryStream(data.ToBytes(ctx));
+                var bytes = data.ToBytes(ctx);
+                var stream = this is PhpSerializer ? OpenInput(bytes) : new MemoryStream(bytes);
 
                 try
                 {
@@ -612,15 +617,26 @@ namespace Pchp.Library
                 private readonly RuntimeTypeHandle _caller;
 
                 /// <summary>
-                /// Deserialized objects map.
+                /// Back-references are numbered consecutively from one. Store values
+                /// directly and allocate an alias only when a reference is encountered.
                 /// </summary>
-                private Dictionary<int, PhpAlias> _lazyObjects;
+                private List<object> _lazyObjects;
 
-                private PhpAlias/*!*/AddSeq()
+                private int AddSeq()
                 {
-                    _lazyObjects ??= new Dictionary<int, PhpAlias>();
+                    _lazyObjects ??= new List<object>();
+                    _lazyObjects.Add(null);
+                    return _lazyObjects.Count - 1;
+                }
 
-                    return _lazyObjects[_lazyObjects.Count + 1] = PhpAlias.Create(PhpValue.Null);
+                private void CompleteSeq(int index, PhpValue value)
+                {
+                    // A nested value can refer to its parent before parsing
+                    // completes. Update the alias already handed to that child.
+                    if (_lazyObjects[index] is PhpAlias alias)
+                        alias.Value = value;
+                    else
+                        _lazyObjects[index] = value.Object;
                 }
 
                 public ObjectReader(Context ctx, Stream stream, RuntimeTypeHandle caller)
@@ -813,52 +829,49 @@ namespace Pchp.Library
                 private PhpValue ReadString()
                 {
                     // <length>
-                    var length = (unchecked((int)ReadInteger()));
-                    if (length < 0) ThrowInvalidLength();
-
-                    if (length != 0)
+                    var size = ReadInteger();
+                    if (size < 0 || size > int.MaxValue) ThrowInvalidLength();
+                    var length = (int)size;
+                    Consume(Tokens.Colon);
+                    Consume(Tokens.Quote);
+                    if (length == 0)
                     {
-                        var bytesBuffer = ArrayPool<byte>.Shared.Rent(length);
-                        
-                        try
-                        {
-                            var bytes = bytesBuffer.AsSpan(0, length);
-                            
-                            // :"<bytes>";
-                            Consume(Tokens.Colon);
-                            Consume(Tokens.Quote);
-                            if (_stream.Read(bytes) != length)
-                            {
-                                ThrowEndOfStream();
-                            }
-                            Consume(Tokens.Quote);
-
-                            //
-                            try
-                            {
-                                // unicode string
-                                return PhpValue.Create(_encoding.GetString(bytes));
-                            }
-                            catch (DecoderFallbackException)
-                            {
-                                // binary string
-                                return PhpValue.Create(new PhpString(bytes.ToArray()));
-                            }
-                        }
-                        finally
-                        {
-                            ArrayPool<byte>.Shared.Return(bytesBuffer);
-                        }
-                    }
-                    else
-                    {
-                        // :"";
-                        Consume(Tokens.Colon);
                         Consume(Tokens.Quote);
-                        Consume(Tokens.Quote);
-
-                        //
                         return PhpValue.Create(string.Empty);
+                    }
+
+                    if (_stream is MemoryStream memory && memory.TryGetBuffer(out var buffer))
+                    {
+                        var start = memory.Position;
+                        if (length > buffer.Count - start) ThrowEndOfStream();
+                        memory.Position = start + length;
+                        Consume(Tokens.Quote);
+                        return DecodeString(buffer.AsSpan((int)start, length));
+                    }
+
+                    var rented = ArrayPool<byte>.Shared.Rent(length);
+                    try
+                    {
+                        var bytes = rented.AsSpan(0, length);
+                        _stream.ReadExactly(bytes);
+                        Consume(Tokens.Quote);
+                        return DecodeString(bytes);
+                    }
+                    finally
+                    {
+                        ArrayPool<byte>.Shared.Return(rented);
+                    }
+                }
+
+                private PhpValue DecodeString(ReadOnlySpan<byte> bytes)
+                {
+                    try
+                    {
+                        return PhpValue.Create(_encoding.GetString(bytes));
+                    }
+                    catch (DecoderFallbackException)
+                    {
+                        return PhpValue.Create(new PhpString(bytes.ToArray()));
                     }
                 }
 
@@ -1034,7 +1047,7 @@ namespace Pchp.Library
                     Consume(Tokens.BraceClose);
 
                     //
-                    seq.Value = arr;
+                    CompleteSeq(seq, arr);
                     return arr;
                 }
 
@@ -1157,25 +1170,30 @@ namespace Pchp.Library
                     Consume(Tokens.BraceClose);
 
                     //
-                    seq.Value = PhpValue.FromClass(obj);
+                    CompleteSeq(seq, PhpValue.FromClass(obj));
                     return obj;
                 }
 
                 private PhpAlias ParseObjectRef()
                 {
-                    var seq = AddSeq();
-
                     Consume(Tokens.Colon);
 
-                    var seqref = (int)ReadInteger();
-                    if (_lazyObjects == null || !_lazyObjects.TryGetValue(seqref, out var alias))
+                    var seqref = ReadInteger();
+                    if (_lazyObjects == null || seqref <= 0 || seqref > _lazyObjects.Count)
                     {
                         throw InvalidReferenceException();
                     }
 
                     Consume(Tokens.Semicolon);
 
-                    //
+                    var index = (int)seqref - 1;
+                    if (_lazyObjects[index] is not PhpAlias alias)
+                    {
+                        alias = PhpAlias.Create(PhpValue.FromClr(_lazyObjects[index]));
+                        _lazyObjects[index] = alias;
+                    }
+                    // A reference also occupies a position in the sequence.
+                    _lazyObjects.Add(alias);
                     return alias;
                 }
             }
@@ -1204,7 +1222,7 @@ namespace Pchp.Library
             {
                 try
                 {
-                    value = CommonDeserialize(ctx, new MemoryStream(data), default);
+                    value = CommonDeserialize(ctx, OpenInput(data), default);
                 }
                 catch
                 {

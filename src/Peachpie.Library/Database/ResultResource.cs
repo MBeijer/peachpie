@@ -51,7 +51,7 @@ namespace Pchp.Library.Database
         }
 
         /// <summary>
-        /// Source data reader.
+        /// Source data reader, available while loading the buffered result.
         /// </summary>
         internal protected IDataReader Reader { get; internal set; }
 
@@ -441,19 +441,20 @@ namespace Pchp.Library.Database
             // loads schema if not loaded yet:
             if (_schemaTables == null)
             {
-                Connection.ReexecuteSchemaQuery(this);
-                if (Reader.IsClosed)
+                using var reader = Connection.ReexecuteSchemaQuery(this);
+                if (reader == null || reader.IsClosed)
                 {
                     PhpException.Throw(PhpError.Warning, Resources.LibResources.cannot_retrieve_schema);
                     return null;
                 }
 
-                _schemaTables = new List<DataTable>();
+                var tables = new List<DataTable>();
                 do
                 {
-                    _schemaTables.Add(Reader.GetSchemaTable());
+                    tables.Add(reader.GetSchemaTable());
                 }
-                while (Reader.NextResult());
+                while (reader.NextResult());
+                _schemaTables = tables;
             }
 
             return _schemaTables[currentSetIndex];

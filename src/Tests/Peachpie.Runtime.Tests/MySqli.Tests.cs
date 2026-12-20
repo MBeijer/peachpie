@@ -12,6 +12,39 @@ namespace Peachpie.Runtime.Tests
     public class MySqliTests
     {
         [TestMethod]
+        public void BufferedResultReleasesBorrowedConnectionBeforeFetch()
+        {
+            var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
+            if (string.IsNullOrEmpty(connectionString))
+                Assert.Inconclusive("Set PEACHPIE_TEST_MYSQL to a test connection string.");
+
+            using var ctx = Context.CreateConsole(string.Empty);
+            using var connection = new MySqlConnection(connectionString);
+            connection.Open();
+            var link = mysqli_connect(ctx, connection);
+            var result = (mysqli_result)link.query("SELECT 17 AS n UNION ALL SELECT 23").AsObject();
+
+            // The host can run its own command while PHP holds the buffered rows.
+            using (var command = new MySqlCommand("SELECT 42", connection))
+            using (var reader = command.ExecuteReader())
+            {
+                Assert.AreEqual(2, result.num_rows);
+                Assert.AreEqual(1, result.fetch_fields().Count);
+                Assert.AreEqual(17L, result.fetch_assoc()["n"].ToLong());
+                Assert.AreEqual(23L, result.fetch_column().ToLong());
+                Assert.IsTrue(result.data_seek(0));
+                Assert.AreEqual(17L, result.fetch_row()[0].ToLong());
+                result.close();
+
+                Assert.IsTrue(reader.Read());
+                Assert.AreEqual(42, reader.GetInt32(0));
+            }
+
+            link.close();
+            Assert.AreEqual(System.Data.ConnectionState.Open, connection.State);
+        }
+
+        [TestMethod]
         public void BufferedRowsKeepColumnKeysAcrossFetchModesAndSeeks()
         {
             var connectionString = Environment.GetEnvironmentVariable("PEACHPIE_TEST_MYSQL");
