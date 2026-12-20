@@ -197,11 +197,7 @@ namespace Pchp.Core
         {
             public static Bucket[] GetBucketArray(uint size) => size == 0 ? Array.Empty<Bucket>() : new Bucket[size];
 
-            public static int[] GetIntArray(uint size) => new int[size]; // ArrayPool<int>.Shared.Rent(unchecked((int)size));
-
             public static void Free(Bucket[] array) { } // ArrayPool<Bucket>.Shared.Return(array, clearArray: true);
-
-            public static void Free(int[] array) { }
 
             public static void Resize<T>(ref T[] array, int oldsize, uint newsize)
             {
@@ -226,6 +222,10 @@ namespace Pchp.Core
             /// Collision detection chain.
             /// </summary>
             public int Next;
+
+            // This slot owns the chain head for its physical index, independently
+            // of the entry stored here. It stays live even when the entry is deleted.
+            public int Head;
 
             /// <summary>
             /// The bucket key.
@@ -255,9 +255,8 @@ namespace Pchp.Core
 
         private const int _invalidIndex = -1;
 
-        private int           _mask;              // _hash.Length - 1 when indexed
+        private int           _mask = -1; // negative for packed arrays, otherwise the chain head mask
         private Bucket[]/*!*/ _data;     // table
-        private int[]/*!*/    _hash;        // hash indices
         private int           _dataUsed;          // number of used elements so far => Index for next insertion
         private int           _dataDeleted;       // number of deleted elements within (0.._dataUsed] => Count = _dataUsed - _dataDeleted
 
@@ -321,15 +320,17 @@ namespace Pchp.Core
             _data = ArrayHelper.GetBucketArray(grow ? from.NextSize() : (uint)from._data.Length);
             CopyBucketsFrom(from);
 
-            if (from._hash != null)
+            _mask = from._mask;
+            if (!IsPacked && grow)
             {
-                if (_data.Length > from._hash.Length)
-                    _rehash();
-                else
+                _rehash();
+            }
+            else
+            {
+                // Even unused slots can hold chain heads for entries in the used range.
+                for (int i = _dataUsed; i <= _mask; i++)
                 {
-                    _mask = from._mask;
-                    _hash = ArrayHelper.GetIntArray((uint)from._hash.Length);
-                    Array.Copy(from._hash, _hash, _hash.Length);
+                    _data[i].Head = from._data[i].Head;
                 }
             }
         }
@@ -378,10 +379,11 @@ namespace Pchp.Core
 
             for (var i = 0; i < num; i++)
             {
-                // Copy the chain and the final value in one pass, including deleted slots.
+                // A deleted slot can still index an unrelated key.
                 ref readonly var source = ref cloned_from._data[i];
                 ref var bucket = ref data[i];
                 bucket.Key = source.Key;
+                bucket.Head = source.Head;
                 bucket.Next = source.Next;
 
                 if (source.IsDeleted)
@@ -407,7 +409,7 @@ namespace Pchp.Core
             uint full = _tableSize(size);
             uint compact = full - (full >> 2);
             _data = ArrayHelper.GetBucketArray(size <= compact ? compact : full);
-            _hash = null; // no keys
+            _mask = -1; // no keys
             _dataUsed = 0;
             _dataDeleted = 0;
             //nInternalPointer = _invalidIndex;
@@ -431,8 +433,7 @@ namespace Pchp.Core
                 ArrayHelper.Resize(ref _data, _dataUsed, size);
             }
 
-            // Growing into the existing index range preserves all collision chains.
-            if (_hash != null && size > _hash.Length)
+            if (!IsPacked)
             {
                 _rehash();
             }
@@ -440,18 +441,20 @@ namespace Pchp.Core
 
         private void _rehash()
         {
-            // Reuse the index when the buckets have grown within its existing range.
-            if (_hash == null || _hash.Length < _data.Length)
+            var data = _data.AsSpan();
+            if (data.IsEmpty)
             {
-                var size = _tableSize((uint)_data.Length);
-                _mask = (int)(size - 1);
-                ArrayHelper.Free(Interlocked.Exchange(ref _hash, ArrayHelper.GetIntArray(size)));
+                _mask = -1;
+                return;
             }
 
-            var data = _data.AsSpan();
-            var hash = _hash.AsSpan();
-            hash.Fill(_invalidIndex);  // some optimizations
-            //Array.Fill(hash, _invalidIndex);  // simple for-loop
+            // Use the largest power of two that fits in the bucket array.
+            // Compact capacities (3, 6, 12, ...) have at most 1.5 entries per head on average.
+            _mask = (1 << System.Numerics.BitOperations.Log2((uint)data.Length)) - 1;
+            for (int i = 0; i <= _mask; i++)
+            {
+                data[i].Head = _invalidIndex;
+            }
 
             for (var i = this._dataUsed - 1; i >= 0; i--)
             {
@@ -463,7 +466,7 @@ namespace Pchp.Core
                     continue;
                 }
 
-                ref var index = ref hash[_index(bucket.Key)];
+                ref var index = ref data[_index(bucket.Key)].Head;
 
                 bucket.Next = index;
                 index = i;
@@ -474,12 +477,14 @@ namespace Pchp.Core
             _debug_check();
         }
 
+        private ref int _hashHead(IntStringKey key) => ref _data[_index(key)].Head;
+
         private int _index(IntStringKey key) => unchecked(_mask & (int)key.Integer);
 
         [Conditional("DEBUG")]
         private void _debug_check()
         {
-            if (this._hash == null)
+            if (IsPacked)
             {
                 Debug.Assert(this._dataDeleted == 0, "packed array has holes!");
             }
@@ -507,7 +512,7 @@ namespace Pchp.Core
         /// so it only contains numeric keys (0..Count] in ascending order.
         /// </summary>
         /// <remarks>Such a data structure does not need a hash table.</remarks>
-        public bool IsPacked => _hash == null;
+        public bool IsPacked => _mask < 0;
 
         /// <summary>
         /// Gets value indicating the object is being shared.
@@ -654,7 +659,7 @@ namespace Pchp.Core
             {
                 // indexed array
 
-                var index = _hash[_index(key)];
+                var index = _hashHead(key);
 
                 while (index >= 0)
                 {
@@ -831,7 +836,7 @@ namespace Pchp.Core
 
             // hash table
 
-            if (_hash == null)
+            if (IsPacked)
             {
                 if (key.Integer != i || key.IsString)
                 {
@@ -841,7 +846,7 @@ namespace Pchp.Core
             }
             else
             {
-                ref var index = ref _hash[_index(key)];
+                ref var index = ref _hashHead(key);
 
                 bucket.Next = index;
                 index = i;
@@ -903,7 +908,7 @@ namespace Pchp.Core
             {
                 // indexed array
 
-                ref var i = ref this._hash[_index(key)];
+                ref var i = ref _hashHead(key);
                 while (i >= 0)
                 {
                     ref var bucket = ref this._data[i];
@@ -1069,13 +1074,13 @@ namespace Pchp.Core
                 _rehash();
             }
 
-            Debug.Assert(this._hash != null); // must be indexed array (Count != 0 && there is deleted a bucket)
+            Debug.Assert(!IsPacked); // must be indexed array (Count != 0 && there is deleted a bucket)
 
             ref var bucket = ref this._data[0];
             bucket.Key = key;
             bucket.Value = value;
 
-            ref var index = ref _hash[_index(key)];
+            ref var index = ref _hashHead(key);
             bucket.Next = index;
             index = 0;
 
@@ -1388,11 +1393,11 @@ namespace Pchp.Core
 
                 if (ikey == count)
                 {
-                    table._hash = null; // packed now for sure
+                    table._mask = -1; // packed now for sure
                 }
                 else
                 {
-                    Debug.Assert(table._hash != null);
+                    Debug.Assert(!table.IsPacked);
                     table._rehash();
                 }
             }
@@ -1555,7 +1560,7 @@ namespace Pchp.Core
                 return;
             }
 
-            Debug.Assert(_hash != null);
+            Debug.Assert(!IsPacked);
 
             var data = this._data;
             var key = 0;
@@ -1714,7 +1719,6 @@ namespace Pchp.Core
 
             _mask = newself._mask;
             _data = newself._data;
-            _hash = newself._hash;
             _dataUsed = newself._dataUsed;
             _dataDeleted = newself._dataDeleted; // 0
             _maxIntKey = newself._maxIntKey; // ikey - 1

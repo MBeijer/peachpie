@@ -33,7 +33,7 @@ namespace Peachpie.Runtime.Tests
         [TestMethod]
         public void SizedArraysGrowAcrossHashBoundariesWithoutLosingCollisions()
         {
-            // Hash slot 7 lies outside the initial six data buckets.
+            // These keys keep colliding as the six-bucket table grows.
             var source = new PhpArray(6);
             for (int i = 0; i < 6; i++) source[7 + i * 32] = i;
             source.Remove(new IntStringKey(39));
@@ -56,6 +56,55 @@ namespace Peachpie.Runtime.Tests
                 Assert.AreEqual("last", array[7 + 17 * 32 + 1].String);
             }
             Assert.AreEqual(5, updated.Count);
+        }
+
+        [TestMethod]
+        public void ChainHeadsSurviveHolesUnusedSlotsAndCopyOnWrite()
+        {
+            var source = new PhpArray(8);
+            source[7] = "seven";
+            source[8] = "eight";
+            source[16] = "sixteen";
+            source[15] = "fifteen";
+
+            // Slot zero indexes 8 and 16 even after deleting 7. Slot seven
+            // indexes 15 even though no entry has ever occupied that slot.
+            Assert.IsTrue(source.Remove(new IntStringKey(7)));
+            var copy = source.DeepCopy();
+            copy[8] = "changed";
+            Assert.AreEqual("fifteen", copy[15].String);
+            Assert.AreEqual("sixteen", copy[16].String);
+            Assert.AreEqual(3, copy.Count);
+            Assert.IsTrue(copy.Remove(new IntStringKey(16)));
+            Assert.AreEqual("changed", copy[8].String);
+            for (int i = 4; i <= 8; i++) copy[i + 32] = i;
+            Assert.AreEqual("fifteen", copy[15].String);
+            Assert.AreEqual("changed", copy[8].String);
+            Assert.IsFalse(copy.ContainsKey(new IntStringKey(16)));
+            Assert.AreEqual("eight", source[8].String);
+            Assert.AreEqual("sixteen", source[16].String);
+            Assert.AreEqual("fifteen", source[15].String);
+        }
+
+        [TestMethod]
+        public void IndexedArraysUseTheSameStorageAsPackedArrays()
+        {
+            static long Measure(int capacity, int offset)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++)
+                {
+                    var array = new PhpArray(capacity);
+                    for (int j = 0; j < capacity; j++) array[j + offset] = j;
+                    GC.KeepAlive(array);
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            Measure(4, 0);
+            Measure(4, 1);
+            foreach (int capacity in new[] { 1, 3, 4, 6, 8, 24, 128 })
+                Assert.AreEqual(Measure(capacity, 0), Measure(capacity, 1));
         }
 
         [TestMethod]
