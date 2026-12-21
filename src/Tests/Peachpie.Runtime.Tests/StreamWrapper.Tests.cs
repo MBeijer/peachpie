@@ -24,9 +24,11 @@ namespace Peachpie.Runtime.Tests
             try
             {
                 var path = Path.Combine(root.FullName, "résumé.dat");
+                Assert.IsNull(PhpPath.realpath(ctx, path));
                 Assert.IsFalse(PhpPath.is_file(ctx, path));
                 Assert.IsFalse(PhpPath.is_readable(ctx, path));
                 File.WriteAllBytes(path, new byte[7]);
+                Assert.AreEqual(path, PhpPath.realpath(ctx, Path.Combine(root.FullName, ".", "résumé.dat")));
                 Assert.IsTrue(PhpPath.is_file(ctx, path));
                 Assert.IsTrue(PhpPath.is_readable(ctx, path));
                 Assert.IsFalse(PhpPath.is_dir(ctx, path));
@@ -35,8 +37,10 @@ namespace Peachpie.Runtime.Tests
                 File.WriteAllBytes(path, new byte[11]);
                 Assert.AreEqual(11L, PhpPath.filesize(ctx, path));
                 File.Delete(path);
+                Assert.IsNull(PhpPath.realpath(ctx, path));
                 Assert.IsFalse(PhpPath.is_readable(ctx, path));
                 System.IO.Directory.CreateDirectory(path);
+                Assert.AreEqual(path, PhpPath.realpath(ctx, path + Path.DirectorySeparatorChar));
                 Assert.IsFalse(PhpPath.is_file(ctx, path));
                 Assert.IsTrue(PhpPath.is_dir(ctx, path));
             }

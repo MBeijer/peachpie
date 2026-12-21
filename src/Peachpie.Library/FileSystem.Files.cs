@@ -560,7 +560,7 @@ namespace Pchp.Library
         {
             if (!string.IsNullOrEmpty(path) && path.IndexOfAny(s_invalidPathChars) < 0 && ResolvePath(ctx, ref path, false, out _))
             {
-                return System.IO.Directory.Exists(path) || Context.HasScriptsInDirectory(ctx.RootPath, path);
+                return Context.HasScriptsInDirectory(ctx.RootPath, path) || System.IO.Directory.Exists(path);
             }
 
             return false;

@@ -361,20 +361,11 @@ namespace Pchp.Library
             // string ending slash
             path = path.TrimEndSeparator();
 
-            //
             var realpath = FileSystemUtils.AbsolutePath(ctx, path);
-
-            if (CurrentPlatform.GetFileAttributes(realpath, out _, out _))
-            {
-                return realpath;
-            }
-
-            if (Context.TryResolveScript(ctx.RootPath, realpath).IsValid)   // check a compiled script
-            {
-                return realpath;
-            }
-
-            return null;
+            // Only existence matters. Checking the kind separately probes every
+            // directory and missing path twice on Unix.
+            return Path.Exists(realpath) || Context.TryResolveScript(ctx.RootPath, realpath).IsValid
+                ? realpath : null;
         }
 
         #endregion

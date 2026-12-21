@@ -22,6 +22,8 @@ namespace Peachpie.Runtime.Tests
             Context.DeclareScript(Path.Combine(folder, "second.inc"), (c, l, o, h) => ++calls);
 
             Assert.IsTrue(PhpPath.file_exists(ctx, path));
+            Assert.AreEqual(path, PhpPath.realpath(ctx, path));
+            Assert.IsNull(PhpPath.realpath(ctx, path + ".missing"));
             Assert.IsTrue(PhpPath.file_exists(ctx, directory));
             Assert.IsTrue(PhpPath.is_file(ctx, path));
             Assert.IsTrue(PhpPath.is_readable(ctx, path));
