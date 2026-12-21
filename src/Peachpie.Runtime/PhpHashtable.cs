@@ -508,7 +508,7 @@ namespace Pchp.Core
         public int Add(PhpValue value)
         {
             if (table.IsShared)
-                table = table.ReleaseRefForAppend();
+                table = table.ReleaseRef(append: true);
 
             table.Add(value);
 

@@ -251,11 +251,7 @@ namespace Pchp.Core
         private static Bucket s_missingBucket = new Bucket { Key = IntStringKey.InvalidKey, Value = default/*NULL*/ };
 
         /// <summary>Initial capacity when the caller provides no size. Must be power of 2.</summary>
-        private const uint _defaultCapacity = 4;
-
-        // Short lists often end after one or two appends. Keep the larger initial
-        // allocation for keyed inserts, which also need room for hash chains.
-        private const uint _appendCapacity = 2;
+        private const uint _defaultCapacity = 2;
 
         private const int _invalidIndex = -1;
 
@@ -371,9 +367,6 @@ namespace Pchp.Core
             return clone;
         }
 
-        internal OrderedDictionary ReleaseRefForAppend() =>
-            this == SharedEmpty ? new OrderedDictionary(_appendCapacity) : ReleaseRef(append: true);
-
         internal OrderedDictionary ReleaseRefForWrite(IntStringKey key) =>
             ReleaseRef(append: _dataUsed == _data.Length && (_dataUsed == 0 || !ContainsKey(key)));
 
@@ -423,12 +416,20 @@ namespace Pchp.Core
             _maxIntKey = -1;
         }
 
-        private uint NextSize(uint initialCapacity = _defaultCapacity) =>
-            _data.Length == 0 ? initialCapacity : _tableSize((uint)_data.Length + 1);
-
-        private void _resize(uint initialCapacity = _defaultCapacity)
+        private uint NextSize()
         {
-            uint size = NextSize(initialCapacity);
+            if (_data.Length == 0) return _defaultCapacity;
+
+            // Growing an indexed table also rebuilds every collision chain.
+            // Skip one small rehash for maps growing beyond four entries.
+            // Packed lists only copy buckets, so keep their usual doubling.
+            if (_data.Length == 4 && !IsPacked) return 16;
+            return _tableSize((uint)_data.Length + 1);
+        }
+
+        private void _resize()
+        {
+            uint size = NextSize();
             Debug.Assert(size > _data.Length);
             Debug.Assert(_isPowerOfTwo(size));
 
@@ -436,12 +437,13 @@ namespace Pchp.Core
             {
                 _data = ArrayHelper.GetBucketArray(size);
             }
-            else if (_data.Length == 2 && IsPacked)
+            else if (_data.Length == 2)
             {
                 var previous = _data;
                 _data = ArrayHelper.GetBucketArray(size);
                 _data[0] = previous[0];
                 _data[1] = previous[1];
+                if (!IsPacked) _rehash(2);
             }
             else
             {
@@ -798,7 +800,7 @@ namespace Pchp.Core
             int i = _dataUsed;
             if (IsPacked && key == i - 1)
             {
-                if (i == _data.Length) _resize(_appendCapacity);
+                if (i == _data.Length) _resize();
                 ref var bucket = ref _data[i];
                 bucket.Key = i;
                 bucket.Value = value;

@@ -9,6 +9,56 @@ namespace Peachpie.Runtime.Tests
     public class SmallArrayTests
     {
         [TestMethod]
+        public void GrowingIndexedArraysSeparatesCollisionsAcrossDeletedAndUnusedSlots()
+        {
+            // These share one chain at four slots. After growth, the chain
+            // heads include a deleted bucket and slots beyond the last entry.
+            var source = new PhpArray(4) { [1] = "one", [5] = "five", [9] = "nine", [13] = "thirteen" };
+            Assert.IsTrue(source.Remove(new IntStringKey(5)));
+            var copy = source.DeepCopy();
+            copy.SetItemValue(new IntStringKey(17), "copy");
+            Assert.IsTrue(source[17].IsNull);
+            source[17] = "original";
+
+            foreach (var array in new[] { source, copy })
+            {
+                Assert.IsTrue(array[5].IsNull);
+                for (int i = 0; i < 16; i++) array[32 + i] = i;
+                Assert.AreEqual("one", array[1].String);
+                Assert.AreEqual("nine", array[9].String);
+                Assert.AreEqual("thirteen", array[13].String);
+                var values = array.GetValues();
+                Assert.AreEqual("one", values[0].String);
+                Assert.AreEqual("nine", values[1].String);
+                Assert.AreEqual("thirteen", values[2].String);
+                array.AddValue("last");
+                Assert.AreEqual("last", array[48].String);
+            }
+            Assert.AreEqual("copy", copy[17].String);
+            Assert.AreEqual("original", source[17].String);
+        }
+
+        [TestMethod]
+        public void IndexedGrowthAvoidsAnIntermediateAllocation()
+        {
+            static long Measure(int capacity)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++)
+                {
+                    var array = new PhpArray(capacity);
+                    for (int j = 0; j < 16; j++) array[1 + j] = j;
+                    GC.KeepAlive(array);
+                }
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            Measure(4);
+            Measure(8);
+            Assert.IsTrue(Measure(4) < Measure(8));
+        }
+
+        [TestMethod]
         public void RepackedTablesDropOldChainsBeforeIndexingAgain()
         {
             var array = new PhpArray(16) { [15] = 3, [31] = 2, [47] = 1 };
@@ -492,25 +542,36 @@ namespace Peachpie.Runtime.Tests
         }
 
         [TestMethod]
-        public void ShortListsAllocateLessThanFourSlotsOnFirstAppend()
+        public void ShortListsAndMapsAllocateLessThanFourSlotsOnFirstWrite()
         {
-            static long Measure(Func<PhpArray> create)
+            static long Measure(Func<PhpArray> create, bool keyed)
             {
                 var before = GC.GetAllocatedBytesForCurrentThread();
                 for (int i = 0; i < 100; i++)
                 {
                     var list = create();
-                    list.AddValue(i);
-                    list.AddValue(i + 1);
+                    if (keyed)
+                    {
+                        list["a"] = i;
+                        list["b"] = i + 1;
+                    }
+                    else
+                    {
+                        list.AddValue(i);
+                        list.AddValue(i + 1);
+                    }
                     GC.KeepAlive(list);
                 }
                 return GC.GetAllocatedBytesForCurrentThread() - before;
             }
 
-            Measure(PhpArray.NewEmpty);
-            long reserved = Measure(() => new PhpArray(4));
-            Assert.IsTrue(Measure(PhpArray.NewEmpty) < reserved);
-            Assert.IsTrue(Measure(() => new PhpArray()) < reserved);
+            foreach (bool keyed in new[] { false, true })
+            {
+                Measure(PhpArray.NewEmpty, keyed);
+                long reserved = Measure(() => new PhpArray(4), keyed);
+                Assert.IsTrue(Measure(PhpArray.NewEmpty, keyed) < reserved);
+                Assert.IsTrue(Measure(() => new PhpArray(), keyed) < reserved);
+            }
         }
 
         [TestMethod]
